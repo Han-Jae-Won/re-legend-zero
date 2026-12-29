@@ -14,7 +14,13 @@ function resolveNpcPose(
   archetype: CharacterArchetype
 ): "gongsu" | "artisan" | "commander" {
   if (archetype === "kim") return "artisan";
-  if (archetype === "kwonyul" || archetype === "nadaeyong") return "commander";
+  if (
+    archetype === "kwonyul" ||
+    archetype === "nadaeyong" ||
+    archetype === "goguryeo_general"
+  ) {
+    return "commander";
+  }
   return "gongsu";
 }
 

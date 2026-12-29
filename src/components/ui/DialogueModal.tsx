@@ -14,6 +14,10 @@ function resolvePortraitPath(
   if (explicitPortrait) return explicitPortrait;
   if (speaker.includes("세종")) return "/images/portraits/sejong.jpg";
   if (speaker.includes("이순신")) return "/images/portraits/yisunsin.jpg";
+  if (speaker.includes("광개토")) return "/images/portraits/gwanggaeto.svg";
+  if (speaker.includes("유관순")) return "/images/portraits/yugwansun.svg";
+  if (speaker.includes("김구")) return "/images/portraits/kimgu.svg";
+  if (speaker.includes("안창호")) return "/images/portraits/ahnchangho.svg";
   if (speaker.includes("나대용")) return "/images/portraits/nadaeyong.jpg";
   if (speaker.includes("권율")) return "/images/portraits/kwonyul.jpg";
   if (speaker.includes("유성룡")) return "/images/portraits/ryuseongryong.jpg";

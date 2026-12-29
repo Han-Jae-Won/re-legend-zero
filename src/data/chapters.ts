@@ -1,4 +1,8 @@
 import {
+  EXTRA_GREAT_FIGURES,
+  EXTRA_HERO_CHAPTERS,
+} from "@/data/extraChapters";
+import {
   evaluateEnding as evaluateSejongEnding,
   INITIAL_STATS as SEJONG_INITIAL_STATS,
   NPCS as SEJONG_NPCS,
@@ -1371,6 +1375,7 @@ export const HERO_CHAPTERS: Record<HeroId, HeroChapterDefinition> = {
       "경복궁을 거닐며 목공 김서방·장영실·정인지·최만리와 대화하고, 혼천의와 훈민정음 창제의 역사적 결단을 내립니다.",
     heroPortrait: "/images/portraits/sejong.jpg",
     heroArchetype: "sejong",
+    themeColor: "#d5a956",
     statLabels: {
       people: "민심",
       scholarship: "학문",
@@ -1394,13 +1399,14 @@ export const HERO_CHAPTERS: Record<HeroId, HeroChapterDefinition> = {
     heroName: "충무공 이순신",
     heroTitle: "삼도수군통제사 · 불멸의 성웅",
     eraLabel: "1592 — 1597 · 임진왜란",
-    locationLabel: "한산도 통제영 · 제승당 · 거북선 선창",
+    locationLabel: "한산도 통제영 · 남해 바다 · 거북선",
     chapterTitle: "이순신 챕터 · 필사즉생의 바다",
     chapterSubtitle: "거북선과 학익진, 열두 척의 기적으로 나라를 구하다",
     summary:
-      "한산도 통제영에서 나대용·서애 유성룡·권율 도원수와 함께 옥포·한산도·명량 해전의 운명을 지휘합니다.",
+      "푸른 남해 바다 위의 한산도 통제영에서 나대용·서애 유성룡·권율 도원수와 함께 옥포·한산도·명량 해전을 지휘합니다.",
     heroPortrait: "/images/portraits/yisunsin.jpg",
     heroArchetype: "yisunsin",
+    themeColor: "#4f94c4",
     statLabels: {
       people: "군심",
       scholarship: "전술",
@@ -1420,13 +1426,14 @@ export const HERO_CHAPTERS: Record<HeroId, HeroChapterDefinition> = {
     heroName: "정조대왕 (이산)",
     heroTitle: "조선 제22대 국왕 · 조선 르네상스의 개혁군주",
     eraLabel: "1776 — 1796 · 조선 후기",
-    locationLabel: "수원 화성 · 규장각 · 거중기 축성단",
+    locationLabel: "수원 화성 성곽 · 규장각 · 거중기",
     chapterTitle: "정조대왕 챕터 · 화성과 실학의 빛",
     chapterSubtitle: "정약용의 거중기, 박제가의 북학으로 새 조선을 설계하다",
     summary:
-      "수원 화성과 규장각에서 다산 정약용·초정 박제가·장인들과 함께 탕평과 이용후생의 개혁 조선을 열어 갑니다.",
+      "단풍 든 수원 화성 성곽과 규장각에서 다산 정약용·초정 박제가와 함께 탕평과 이용후생의 개혁 조선을 열어 갑니다.",
     heroPortrait: "/images/portraits/jeongjo.jpg",
     heroArchetype: "jeongjo",
+    themeColor: "#d9894a",
     statLabels: {
       people: "애민",
       scholarship: "실학",
@@ -1441,12 +1448,15 @@ export const HERO_CHAPTERS: Record<HeroId, HeroChapterDefinition> = {
     quests: JEONGJO_QUESTS,
     evaluateEnding: evaluateJeongjoEnding,
   },
+  ...EXTRA_HERO_CHAPTERS,
 };
 
 export const HERO_LIST: HeroChapterDefinition[] = [
   HERO_CHAPTERS.sejong,
   HERO_CHAPTERS.yisunsin,
   HERO_CHAPTERS.jeongjo,
+  HERO_CHAPTERS.gwanggaeto,
+  HERO_CHAPTERS.yugwansun,
 ];
 
 export function getHeroChapter(heroId: HeroId): HeroChapterDefinition {
@@ -1454,6 +1464,7 @@ export function getHeroChapter(heroId: HeroId): HeroChapterDefinition {
 }
 
 export const GREAT_FIGURES_CATALOG: GreatFigureProfile[] = [
+  ...EXTRA_GREAT_FIGURES.slice(0, 2),
   {
     id: "sejong",
     name: "세종대왕 (이도)",
@@ -1575,4 +1586,5 @@ export const GREAT_FIGURES_CATALOG: GreatFigureProfile[] = [
     bio: "훈민정음 창제에 반대 상소를 올려 세종과 역사적 논변을 벌이며 문자 창제의 논리적 정당성을 더욱 깊게 만들었습니다.",
     quote: "“전하, 통촉하시어 선왕의 문물과 예법을 살피시옵소서.”",
   },
+  ...EXTRA_GREAT_FIGURES.slice(2),
 ];

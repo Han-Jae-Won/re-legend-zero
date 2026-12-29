@@ -55,7 +55,7 @@ export function TitleScreen() {
   };
 
   return (
-    <section className="title-overlay" aria-label="RE:LEGEND ZERO 타이틀 화면">
+    <section className="title-overlay" aria-label="RE:LEGEND ZERO 메인 페이지">
       <div
         className="title-backdrop"
         style={{
@@ -64,10 +64,10 @@ export function TitleScreen() {
       />
       <div className="title-vignette" />
 
-      <div className="title-content" style={{ maxWidth: "880px" }}>
+      <div className="title-content title-content-wide">
         <div className="title-seal-row">
           <span className="title-seal-line" />
-          <span>JOSEON GREAT FIGURES · INTERACTIVE 3D CHRONICLE</span>
+          <span>KOREAN GREAT FIGURES · 5대 위인 3D 역사 RPG</span>
           <span className="title-seal-line" />
         </div>
 
@@ -76,8 +76,12 @@ export function TitleScreen() {
           <p className="title-chapter">{activeChapter.chapterTitle}</p>
         </div>
 
-        {/* Playable Great Figures Selector Grid */}
-        <div className="hero-selector-grid" role="radiogroup" aria-label="플레이할 위인 선택">
+        {/* 5 Playable Great Figures Compact Selector Strip */}
+        <div
+          className="hero-selector-strip"
+          role="radiogroup"
+          aria-label="플레이할 위인 선택"
+        >
           {HERO_LIST.map((hero) => {
             const isSelected = hero.id === selectedHeroId;
             const savedInfo = savedHeroSummary[hero.id];
@@ -88,31 +92,45 @@ export function TitleScreen() {
                 type="button"
                 role="radio"
                 aria-checked={isSelected}
-                className={`hero-select-card ${isSelected ? "selected" : ""}`}
+                className={`hero-strip-card ${isSelected ? "selected" : ""}`}
                 onClick={() => void selectHeroChapter(hero.id)}
               >
-                <div className="hero-select-portrait">
+                <div className="hero-strip-portrait">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={assetUrl(hero.heroPortrait)} alt={hero.heroName} />
                 </div>
-                <div className="hero-select-meta">
-                  <div className="hero-select-era">{hero.eraLabel}</div>
-                  <div className="hero-select-name">{hero.heroName}</div>
-                  <div className="hero-select-sub">{hero.locationLabel}</div>
-                  {savedInfo && (
-                    <span className="hero-saved-pill">
-                      {savedInfo.currentAct >= 5
-                        ? "엔딩 완료"
-                        : `제${savedInfo.currentAct}장 저장됨`}
-                    </span>
-                  )}
+                <div className="hero-strip-name">
+                  {hero.heroName.replace(/\s*\([^)]*\)/, "")}
                 </div>
+                <div className="hero-strip-era">
+                  {hero.eraLabel.split("·")[1]?.trim() ?? hero.eraLabel}
+                </div>
+                {savedInfo && (
+                  <span className="hero-strip-dot" title="저장 기록 있음" />
+                )}
               </button>
             );
           })}
         </div>
 
-        <p className="title-desc">{activeChapter.summary}</p>
+        {/* Active Hero Spotlight Banner */}
+        <div className="hero-spotlight-box">
+          <div className="hero-spotlight-avatar">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={assetUrl(activeChapter.heroPortrait)}
+              alt={activeChapter.heroName}
+            />
+          </div>
+          <div className="hero-spotlight-copy">
+            <div className="hero-spotlight-meta">
+              <span>{activeChapter.eraLabel}</span>
+              <span>·</span>
+              <span>{activeChapter.locationLabel}</span>
+            </div>
+            <p className="hero-spotlight-desc">{activeChapter.summary}</p>
+          </div>
+        </div>
 
         <div className="title-actions">
           {isHydrated && hasSavedData && (
@@ -122,7 +140,7 @@ export function TitleScreen() {
               className="btn-primary"
               onClick={continueGame}
             >
-              <Play size={17} />
+              <Play size={16} />
               이어하기 (
               {currentAct >= 5 ? "엔딩 완료" : `제${currentAct}장`}
               {formattedSavedTime ? ` · ${formattedSavedTime}` : ""})
@@ -135,10 +153,10 @@ export function TitleScreen() {
             className={hasSavedData ? "btn-secondary" : "btn-primary"}
             onClick={() => void startNewGame()}
           >
-            {hasSavedData ? <RotateCcw size={16} /> : <BookOpen size={17} />}
+            {hasSavedData ? <RotateCcw size={15} /> : <BookOpen size={16} />}
             {hasSavedData
-              ? `${activeChapter.heroName.split(" ")[0]} 새 여정 시작`
-              : `${activeChapter.heroName.split(" ")[0]} 챕터 시작하기`}
+              ? "새 여정 시작"
+              : `${activeChapter.heroName.replace(/\s*\([^)]*\)/, "")} 챕터 입장`}
           </button>
 
           <button
@@ -147,8 +165,8 @@ export function TitleScreen() {
             className="btn-secondary"
             onClick={() => fileInputRef.current?.click()}
           >
-            <Upload size={16} />
-            JSON 백업 불러오기
+            <Upload size={15} />
+            JSON 복원
           </button>
           <input
             ref={fileInputRef}
@@ -161,16 +179,10 @@ export function TitleScreen() {
 
         <div className="title-controls-strip">
           <span>
-            <span className="kbd">WASD / 방향키</span> 이동
+            <span className="kbd">5개 고유 3D 배경</span> 경복궁·남해 바다·수원 화성·고구려 설원·아우내 벚꽃 장터
           </span>
           <span>
-            <span className="kbd">마우스 드래그</span> 시점 회전
-          </span>
-          <span>
-            <span className="kbd">E / Space</span> 대화 · 유물 조사
-          </span>
-          <span>
-            <span className="kbd">3대 위인 · 11인 도감</span> 세종대왕 · 이순신 · 정조대왕
+            <span className="kbd">자동 저장</span> 위인별 IndexedDB + JSON 백업
           </span>
         </div>
       </div>

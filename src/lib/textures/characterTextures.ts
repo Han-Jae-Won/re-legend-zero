@@ -151,6 +151,57 @@ function createFabricTextures(archetype: CharacterArchetype): FabricTextureSet {
       motif: "rgba(252, 232, 184, 0.13)",
       mode: "silk",
     },
+    gwanggaeto: {
+      base: "#2c2b30",
+      deep: "#17161a",
+      highlight: "#45434b",
+      motif: "rgba(232, 192, 92, 0.3)",
+      mode: "armor",
+      studColor: "#e8bd5e",
+    },
+    goguryeo_general: {
+      base: "#3d2624",
+      deep: "#241514",
+      highlight: "#573633",
+      motif: "rgba(218, 178, 86, 0.25)",
+      mode: "armor",
+      studColor: "#cfa452",
+    },
+    goguryeo_scholar: {
+      base: "#6e292b",
+      deep: "#471719",
+      highlight: "#8b393b",
+      motif: "rgba(236, 198, 118, 0.15)",
+      mode: "silk",
+    },
+    yugwansun: {
+      base: "#f2ede4",
+      deep: "#ddd5c7",
+      highlight: "#ffffff",
+      motif: "rgba(255, 255, 255, 0.15)",
+      mode: "hemp",
+    },
+    kimgu: {
+      base: "#333942",
+      deep: "#1f2329",
+      highlight: "#474f5b",
+      motif: "rgba(210, 218, 230, 0.08)",
+      mode: "silk",
+    },
+    ahnchangho: {
+      base: "#242c38",
+      deep: "#161b23",
+      highlight: "#364254",
+      motif: "rgba(200, 212, 228, 0.08)",
+      mode: "silk",
+    },
+    yunbonggil: {
+      base: "#384047",
+      deep: "#23282d",
+      highlight: "#4f5963",
+      motif: "rgba(210, 218, 224, 0.08)",
+      mode: "silk",
+    },
   };
 
   const p = palette[archetype];
@@ -519,6 +570,70 @@ function createFaceTexture(archetype: CharacterArchetype): THREE.CanvasTexture {
       beardDensity: 0.85,
       ageLines: true,
     },
+    gwanggaeto: {
+      base: "#d5a27a",
+      cheek: "rgba(184, 102, 76, 0.24)",
+      shadow: "rgba(98, 60, 38, 0.3)",
+      hair: "#1a1715",
+      beard: "#211c19",
+      beardDensity: 1.05,
+      ageLines: true,
+    },
+    goguryeo_general: {
+      base: "#cf9b74",
+      cheek: "rgba(178, 98, 74, 0.24)",
+      shadow: "rgba(96, 58, 38, 0.3)",
+      hair: "#24201e",
+      beard: "#2d2825",
+      beardDensity: 1.0,
+      ageLines: true,
+    },
+    goguryeo_scholar: {
+      base: "#ddb28e",
+      cheek: "rgba(190, 116, 92, 0.22)",
+      shadow: "rgba(110, 72, 48, 0.24)",
+      hair: "#2a2624",
+      beard: "#3a3532",
+      beardDensity: 0.9,
+      ageLines: true,
+    },
+    yugwansun: {
+      base: "#f0d2b8",
+      cheek: "rgba(222, 138, 134, 0.26)",
+      shadow: "rgba(146, 98, 76, 0.16)",
+      hair: "#1c191a",
+      beard: "#1c191a",
+      beardDensity: 0,
+      ageLines: false,
+    },
+    kimgu: {
+      base: "#ddb18b",
+      cheek: "rgba(186, 114, 90, 0.2)",
+      shadow: "rgba(108, 70, 48, 0.26)",
+      hair: "#3c3b3a",
+      beard: "#3a3836",
+      beardDensity: 0.4,
+      ageLines: true,
+      silverStreaks: true,
+    },
+    ahnchangho: {
+      base: "#e0b590",
+      cheek: "rgba(192, 118, 94, 0.2)",
+      shadow: "rgba(110, 72, 48, 0.22)",
+      hair: "#1f1c1a",
+      beard: "#24201d",
+      beardDensity: 0.45,
+      ageLines: false,
+    },
+    yunbonggil: {
+      base: "#e2b995",
+      cheek: "rgba(198, 122, 98, 0.22)",
+      shadow: "rgba(112, 74, 52, 0.2)",
+      hair: "#1d1a18",
+      beard: "#1d1a18",
+      beardDensity: 0,
+      ageLines: false,
+    },
   };
 
   const s = skinConfig[archetype];
@@ -624,30 +739,35 @@ function createFaceTexture(archetype: CharacterArchetype): THREE.CanvasTexture {
   ctx.quadraticCurveTo(256, 338, 234, 326);
   ctx.fill();
 
-  // Mustache & Beard strands
-  const strands = Math.round(88 * s.beardDensity);
-  ctx.strokeStyle = s.beard;
-  for (let i = 0; i < strands; i++) {
-    const t = i / strands;
-    const x = 224 + t * 64;
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(x, 314);
-    ctx.lineTo(x + (x < 256 ? -4 : 4), 325 + (i % 4));
-    ctx.stroke();
-  }
-  for (let i = 0; i < strands * 1.4; i++) {
-    const t = i / (strands * 1.4);
-    const x = 212 + t * 88;
-    const distFromCenter = Math.abs(x - 256) / 44;
-    const startY = 338 + (1 - distFromCenter) * 4;
-    const len = (1 - distFromCenter * 0.55) * 42 * s.beardDensity;
-    ctx.strokeStyle = s.silverStreaks && i % 3 === 0 ? "#b8b5b0" : s.beard;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(x, startY);
-    ctx.lineTo(x + Math.sin(i) * 2.5, startY + len);
-    ctx.stroke();
+  // Mustache & Beard strands (skipped for Yu Gwan-sun & clean-shaven youth)
+  if (s.beardDensity > 0) {
+    const strands = Math.round(88 * s.beardDensity);
+    ctx.strokeStyle = s.beard;
+    for (let i = 0; i < strands; i++) {
+      const t = i / strands;
+      const x = 224 + t * 64;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(x, 314);
+      ctx.lineTo(x + (x < 256 ? -4 : 4), 325 + (i % 4));
+      ctx.stroke();
+    }
+    if (s.beardDensity >= 0.6) {
+      for (let i = 0; i < strands * 1.4; i++) {
+        const t = i / (strands * 1.4);
+        const x = 212 + t * 88;
+        const distFromCenter = Math.abs(x - 256) / 44;
+        const startY = 338 + (1 - distFromCenter) * 4;
+        const len = (1 - distFromCenter * 0.55) * 42 * s.beardDensity;
+        ctx.strokeStyle =
+          s.silverStreaks && i % 3 === 0 ? "#b8b5b0" : s.beard;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x, startY);
+        ctx.lineTo(x + Math.sin(i) * 2.5, startY + len);
+        ctx.stroke();
+      }
+    }
   }
 
   return configureTexture(canvas, true);
@@ -674,7 +794,6 @@ function createHatTextures(
       bCtx.fillRect(0, y, 256, 3);
     }
   } else if (style === "steel") {
-    // Dark forged iron & bronze filigree for Admiral Yi Sun-sin's Tugu helmet
     const g = ctx.createLinearGradient(0, 0, 256, 256);
     g.addColorStop(0, "#464a50");
     g.addColorStop(0.5, "#2b2e33");
@@ -683,7 +802,6 @@ function createHatTextures(
     ctx.fillRect(0, 0, 256, 256);
     bCtx.fillStyle = "#808080";
     bCtx.fillRect(0, 0, 256, 256);
-    // Ornamental bronze ribs
     ctx.fillStyle = "#b89249";
     bCtx.fillStyle = "#dadada";
     for (let x = 0; x < 256; x += 64) {
@@ -719,7 +837,9 @@ export function getCharacterTextures(
   const hatStyle =
     archetype === "kim"
       ? "bamboo"
-      : archetype === "yisunsin"
+      : archetype === "yisunsin" ||
+          archetype === "gwanggaeto" ||
+          archetype === "goguryeo_general"
         ? "steel"
         : "horsehair";
   const hat = createHatTextures(hatStyle);

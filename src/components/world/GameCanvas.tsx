@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import * as THREE from "three";
 import { GyeongbokgungWorld } from "./GyeongbokgungWorld";
+import { MissionEffects3D } from "./MissionEffects3D";
 import { PalaceNpcs } from "./PalaceNpcs";
 import { SejongController } from "./SejongCharacter";
 
@@ -57,6 +58,7 @@ export function GameCanvas() {
         <GyeongbokgungWorld />
         <SejongController />
         <PalaceNpcs />
+        <MissionEffects3D />
       </Canvas>
     </div>
   );

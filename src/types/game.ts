@@ -1,4 +1,9 @@
-export type HeroId = "sejong" | "yisunsin" | "jeongjo";
+export type HeroId =
+  | "sejong"
+  | "yisunsin"
+  | "jeongjo"
+  | "gwanggaeto"
+  | "yugwansun";
 
 export type CharacterArchetype =
   | "sejong"
@@ -12,7 +17,14 @@ export type CharacterArchetype =
   | "ryuseongryong"
   | "jeongjo"
   | "jeongyakyong"
-  | "pakjega";
+  | "pakjega"
+  | "gwanggaeto"
+  | "goguryeo_general"
+  | "goguryeo_scholar"
+  | "yugwansun"
+  | "kimgu"
+  | "ahnchangho"
+  | "yunbonggil";
 
 export type StatKey = "people" | "scholarship" | "science" | "authority";
 
@@ -74,7 +86,15 @@ export interface NpcDefinition {
   rotationY: number;
   robeColor: string;
   trimColor: string;
-  hatType: "samo" | "gat" | "paeraengi" | "jeollip" | "tugu";
+  hatType:
+    | "samo"
+    | "gat"
+    | "paeraengi"
+    | "jeollip"
+    | "tugu"
+    | "jougwan"
+    | "modern"
+    | "none";
   actAvailable: number;
   greetings: Record<number, DialogueLine[]>;
   afterActLines: DialogueLine[];
@@ -136,6 +156,7 @@ export interface HeroChapterDefinition {
   summary: string;
   heroPortrait: string;
   heroArchetype: CharacterArchetype;
+  themeColor: string;
   statLabels: Record<StatKey, string>;
   initialStats: KingdomStats;
   mapLabels: {
@@ -166,13 +187,23 @@ export interface GreatFigureProfile {
   quote: string;
 }
 
+export interface MissionFxEvent {
+  id: number;
+  kind: "choice" | "mission-start" | "quest-complete";
+  title: string;
+  subtitle: string;
+  stampText: string;
+  accentColor: string;
+  statDeltas: { label: string; delta: number }[];
+}
+
 export interface SavePayloadV1 {
   schemaVersion: 1;
   heroId?: HeroId;
   savedAt: string;
   playerPosition: [number, number, number];
   playerRotationY: number;
-  currentAct: number; // 1..4, 5 means completed
+  currentAct: number;
   stats: KingdomStats;
   historyAlignment: number;
   completedSceneIds: string[];

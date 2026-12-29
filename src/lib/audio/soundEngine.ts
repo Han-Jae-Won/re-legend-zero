@@ -73,6 +73,17 @@ class SoundEngine {
       this.playTone(n, 0.45, "triangle", 0.075, idx * 0.09);
     });
   }
+
+  public playMissionBurst() {
+    // Low ceremonial Korean drum (대고) resonance
+    this.playTone(110, 0.42, "sine", 0.16, 0);
+    this.playTone(82.4, 0.5, "triangle", 0.12, 0.04);
+    // Ascending pentatonic Pyeongyeong fanfare
+    const fanfare = [523.25, 587.33, 659.25, 783.99, 1046.5];
+    fanfare.forEach((n, idx) => {
+      this.playTone(n, 0.5, "triangle", 0.08, 0.06 + idx * 0.075);
+    });
+  }
 }
 
 export const soundEngine = new SoundEngine();

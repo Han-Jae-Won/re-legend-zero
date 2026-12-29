@@ -8,6 +8,7 @@ import {
   ChevronUp,
   Compass,
   HardDriveDownload,
+  Home,
   ScrollText,
   Users,
   Volume2,
@@ -255,6 +256,7 @@ export function GameHud() {
   const completedQuestIds = useGameStore((s) => s.completedQuestIds);
 
   const setActiveDrawer = useGameStore((s) => s.setActiveDrawer);
+  const returnToTitle = useGameStore((s) => s.returnToTitle);
   const toggleAudioMuted = useGameStore((s) => s.toggleAudioMuted);
   const triggerNearbyInteraction = useGameStore(
     (s) => s.triggerNearbyInteraction
@@ -444,6 +446,16 @@ export function GameHud() {
                   <span className="toolbar-label">자동 저장됨</span>
                 </span>
               )}
+              <button
+                id="btn-return-title"
+                type="button"
+                className="btn-ghost toolbar-btn"
+                title="메인 페이지로"
+                onClick={returnToTitle}
+              >
+                <Home size={15} />
+                <span className="toolbar-label">메인</span>
+              </button>
               <button
                 id="btn-open-heroes"
                 type="button"

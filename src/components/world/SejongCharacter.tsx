@@ -30,7 +30,11 @@ function ProceduralHeroMesh({
         archetype={chapter.heroArchetype}
         isMovingRef={isMovingRef}
         speedRatioRef={speedRatioRef}
-        idlePose={selectedHeroId === "yisunsin" ? "commander" : "royal"}
+        idlePose={
+          selectedHeroId === "yisunsin" || selectedHeroId === "gwanggaeto"
+            ? "commander"
+            : "royal"
+        }
       />
     </group>
   );

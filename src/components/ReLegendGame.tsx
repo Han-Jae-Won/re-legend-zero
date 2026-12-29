@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { DialogueModal } from "@/components/ui/DialogueModal";
 import { GameDrawers } from "@/components/ui/GameDrawers";
 import { GameHud } from "@/components/ui/GameHud";
+import { MissionFxOverlay } from "@/components/ui/MissionFxOverlay";
 import { TitleScreen } from "@/components/ui/TitleScreen";
 import { useGameStore } from "@/store/gameStore";
 
@@ -25,7 +26,7 @@ const GameCanvas = dynamic(
           fontSize: "16px",
         }}
       >
-        경복궁 3D 월드를 불러오는 중입니다...
+        역사 3D 월드를 불러오는 중입니다...
       </div>
     ),
   }
@@ -43,6 +44,7 @@ export function ReLegendGame() {
       <GameCanvas />
       <TitleScreen />
       <GameHud />
+      <MissionFxOverlay />
       <DialogueModal />
       <GameDrawers />
     </main>

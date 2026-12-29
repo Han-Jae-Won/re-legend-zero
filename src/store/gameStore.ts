@@ -14,6 +14,7 @@ import type {
   DialogueLine,
   HeroId,
   KingdomStats,
+  MissionFxEvent,
   NpcId,
   RelicId,
   SavePayloadV1,
@@ -83,6 +84,7 @@ interface GameStoreState {
   nearbyInteractable: NearbyInteractable | null;
   activeDialogue: ActiveDialogue | null;
   activeDrawer: DrawerTab;
+  activeMissionFx: MissionFxEvent | null;
   toasts: ToastMessage[];
   audioMuted: boolean;
 
@@ -100,6 +102,7 @@ interface GameStoreState {
   ) => Promise<void>;
   startNewGame: () => Promise<void>;
   continueGame: () => void;
+  returnToTitle: () => void;
   setPlayerTransform: (pos: [number, number, number], rotY: number) => void;
   teleportPlayer: (pos: [number, number, number], rotY?: number) => void;
   setNearbyInteractable: (target: NearbyInteractable | null) => void;
@@ -108,6 +111,7 @@ interface GameStoreState {
   setActiveDrawer: (drawer: DrawerTab) => void;
   toggleAudioMuted: () => void;
   pushToast: (text: string) => void;
+  triggerMissionFx: (fx: Omit<MissionFxEvent, "id">) => void;
 
   // Interactions & Story
   triggerNearbyInteraction: () => void;
@@ -176,6 +180,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   nearbyInteractable: null,
   activeDialogue: null,
   activeDrawer: "none",
+  activeMissionFx: null,
   toasts: [],
   audioMuted: false,
 
@@ -320,6 +325,17 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     get().pushToast(`${chapter.heroName}의 저장된 여정을 이어갑니다.`);
   },
 
+  returnToTitle: () => {
+    soundEngine.playClick();
+    void get().persistNow();
+    set({
+      hasStarted: false,
+      activeDialogue: null,
+      activeDrawer: "none",
+      nearbyInteractable: null,
+    });
+  },
+
   setPlayerTransform: (pos, rotY) => {
     set({ playerPosition: pos, playerRotationY: rotY });
   },
@@ -383,6 +399,18 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       window.setTimeout(() => {
         set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }));
       }, 3600);
+    }
+  },
+
+  triggerMissionFx: (fx) => {
+    const id = Date.now() + Math.floor(Math.random() * 1000);
+    set({ activeMissionFx: { ...fx, id } });
+    if (typeof window !== "undefined") {
+      window.setTimeout(() => {
+        set((s) =>
+          s.activeMissionFx?.id === id ? { activeMissionFx: null } : s
+        );
+      }, 2600);
     }
   },
 
@@ -495,8 +523,18 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         inspectedRelicIds: nextInspected,
         completedQuestIds: nextCompletedQuests,
       });
-      soundEngine.playQuestComplete();
-      get().pushToast(`서브 퀘스트 완료: ${relic.name} 조사!`);
+      soundEngine.playMissionBurst();
+      get().triggerMissionFx({
+        kind: "quest-complete",
+        title: `${relic.name} 조사 완료`,
+        subtitle: relic.subtitle,
+        stampText: "완수",
+        accentColor: chapter.themeColor,
+        statDeltas: Object.entries(relic.rewardStats).map(([k, v]) => ({
+          label: chapter.statLabels[k as keyof KingdomStats],
+          delta: v ?? 0,
+        })),
+      });
       void get().persistNow();
     }
 
@@ -520,7 +558,15 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const chapter = getHeroChapter(state.selectedHeroId);
     const scene = chapter.scenes.find((s) => s.actNumber === state.currentAct);
     if (!scene) return;
-    soundEngine.playDialogue();
+    soundEngine.playMissionBurst();
+    get().triggerMissionFx({
+      kind: "mission-start",
+      title: scene.title,
+      subtitle: `${scene.yearLabel} · ${scene.locationName}`,
+      stampText: "임무",
+      accentColor: chapter.themeColor,
+      statDeltas: [],
+    });
     set({
       activeDrawer: "none",
       activeDialogue: {
@@ -564,7 +610,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   selectStoryChoice: (scene, choice) => {
     const state = get();
     const chapter = getHeroChapter(state.selectedHeroId);
-    soundEngine.playQuestComplete();
+    soundEngine.playMissionBurst();
 
     const nextStats = applyStatDelta(state.stats, choice.effects);
     const mainQuestId = `main-act-${scene.actNumber}`;
@@ -599,6 +645,18 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       activeDialogue: null,
       endingSeen: finishedChapter ? true : state.endingSeen,
       activeDrawer: finishedChapter ? "ending" : "none",
+    });
+
+    get().triggerMissionFx({
+      kind: "choice",
+      title: `${scene.title} 결단`,
+      subtitle: choice.epilogueNote,
+      stampText: finishedChapter ? "완결" : "결단",
+      accentColor: chapter.themeColor,
+      statDeltas: Object.entries(choice.effects).map(([k, v]) => ({
+        label: chapter.statLabels[k as keyof KingdomStats],
+        delta: v ?? 0,
+      })),
     });
 
     if (finishedChapter) {

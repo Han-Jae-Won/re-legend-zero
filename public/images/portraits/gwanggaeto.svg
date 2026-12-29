@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#4e2e20"/>
+      <stop offset="65%" stop-color="#221714"/>
+      <stop offset="100%" stop-color="#110c0b"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f7da88"/>
+      <stop offset="50%" stop-color="#c9953b"/>
+      <stop offset="100%" stop-color="#875d1c"/>
+    </linearGradient>
+    <linearGradient id="armor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3c3a3e"/>
+      <stop offset="100%" stop-color="#1a191c"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" fill="url(#bg)"/>
+  <!-- Sun Halo & Samjoko Emblem Motif -->
+  <circle cx="128" cy="96" r="72" fill="none" stroke="url(#gold)" stroke-width="2" opacity="0.45"/>
+  <circle cx="128" cy="96" r="64" fill="rgba(213,169,86,0.08)"/>
+  <!-- Crimson Cape -->
+  <path d="M40 256 Q55 182 128 174 Q201 182 216 256 Z" fill="#7c1e1d"/>
+  <!-- Goguryeo Iron Lamellar Armor -->
+  <path d="M62 256 Q72 188 128 182 Q184 188 194 256 Z" fill="url(#armor)" stroke="url(#gold)" stroke-width="2.5"/>
+  <path d="M88 206 H168 M84 222 H172 M80 238 H176" stroke="#c9953b" stroke-width="1.5" opacity="0.7"/>
+  <!-- Neck & Face -->
+  <rect x="114" y="148" width="28" height="32" rx="8" fill="#d3a078"/>
+  <ellipse cx="128" cy="116" rx="34" ry="42" fill="#dca980"/>
+  <!-- Fierce Brows, Eyes, Mustache & Royal Goguryeo Beard -->
+  <path d="M105 103 Q114 98 122 103" stroke="#1e1714" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <path d="M134 103 Q142 98 151 103" stroke="#1e1714" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <ellipse cx="114" cy="111" rx="5.5" ry="3" fill="#fff"/>
+  <circle cx="114" cy="111" r="2.6" fill="#1b1411"/>
+  <ellipse cx="142" cy="111" rx="5.5" ry="3" fill="#fff"/>
+  <circle cx="142" cy="111" r="2.6" fill="#1b1411"/>
+  <path d="M128 112 L125 126 L131 126" fill="none" stroke="#b37f57" stroke-width="2"/>
+  <path d="M111 135 Q128 128 145 135 Q138 140 128 138 Q118 140 111 135 Z" fill="#231c18"/>
+  <path d="M106 142 Q128 176 150 142 Q142 158 128 164 Q114 158 106 142 Z" fill="#231c18"/>
+  <!-- Goguryeo Gold Crown Helmet (조우관 투구) with Twin Feathers -->
+  <path d="M90 95 Q92 48 128 42 Q164 48 166 95 Z" fill="url(#armor)" stroke="url(#gold)" stroke-width="3"/>
+  <path d="M84 95 Q128 84 172 95 L168 103 Q128 94 88 103 Z" fill="url(#gold)"/>
+  <!-- Twin Pheasant Feathers (조우) -->
+  <path d="M116 48 Q86 18 60 12 Q84 34 106 54 Z" fill="url(#gold)"/>
+  <path d="M140 48 Q170 18 196 12 Q172 34 150 54 Z" fill="url(#gold)"/>
+  <!-- Center Gold Sun Crest -->
+  <circle cx="128" cy="68" r="10" fill="url(#gold)"/>
+  <circle cx="128" cy="68" r="5" fill="#7c1e1d"/>
+</svg>

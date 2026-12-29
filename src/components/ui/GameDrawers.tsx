@@ -133,7 +133,7 @@ export function GameDrawers() {
             <>
               <div>
                 <div className="section-heading">
-                  플레이 가능한 주역 위인 (3대 챕터 — 각 챕터별 독립 저장)
+                  플레이 가능한 주역 위인 (5대 챕터 — 각 챕터별 독립 저장)
                 </div>
                 <div className="hero-selector-grid">
                   {HERO_LIST.map((hero) => {
@@ -295,13 +295,21 @@ export function GameDrawers() {
                               <button
                                 type="button"
                                 className="quest-action-link"
-                                onClick={() =>
+                                onClick={() => {
+                                  useGameStore.getState().triggerMissionFx({
+                                    kind: "mission-start",
+                                    title: q.title,
+                                    subtitle: `${q.targetLabel}로 이동합니다`,
+                                    stampText: "임무",
+                                    accentColor: chapter.themeColor,
+                                    statDeltas: [],
+                                  });
                                   teleportPlayer([
                                     q.targetPosition[0],
                                     q.targetPosition[1],
                                     q.targetPosition[2] + 2.0,
-                                  ])
-                                }
+                                  ]);
+                                }}
                               >
                                 <Compass size={13} />
                                 {q.targetLabel}로 이동

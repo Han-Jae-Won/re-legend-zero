@@ -29,6 +29,13 @@ const SKIN_TONES: Record<CharacterArchetype, string> = {
   jeongjo: "#e2b996",
   jeongyakyong: "#e3bc9a",
   pakjega: "#d9ab84",
+  gwanggaeto: "#d5a27a",
+  goguryeo_general: "#cf9b74",
+  goguryeo_scholar: "#ddb28e",
+  yugwansun: "#f0d2b8",
+  kimgu: "#ddb18b",
+  ahnchangho: "#e0b590",
+  yunbonggil: "#e2b995",
 };
 
 const BEARD_COLORS: Record<CharacterArchetype, string> = {
@@ -44,6 +51,13 @@ const BEARD_COLORS: Record<CharacterArchetype, string> = {
   jeongjo: "#231e1b",
   jeongyakyong: "#25201d",
   pakjega: "#26211e",
+  gwanggaeto: "#211c19",
+  goguryeo_general: "#2d2825",
+  goguryeo_scholar: "#3a3532",
+  yugwansun: "#1c191a",
+  kimgu: "#4c4946",
+  ahnchangho: "#24201d",
+  yunbonggil: "#1d1a18",
 };
 
 function createPleatedRobeGeometry(): THREE.BufferGeometry {
@@ -173,11 +187,25 @@ export function RealisticJoseonCharacter({
   const tuguGeo = useMemo(() => createTuguHelmetGeometry(), []);
 
   const isRoyalKing = archetype === "sejong" || archetype === "jeongjo";
-  const isArmored = archetype === "yisunsin" || archetype === "kwonyul";
+  const isGoguryeoWarrior =
+    archetype === "gwanggaeto" || archetype === "goguryeo_general";
+  const isArmored =
+    archetype === "yisunsin" || archetype === "kwonyul" || isGoguryeoWarrior;
   const hasSword =
     archetype === "yisunsin" ||
     archetype === "kwonyul" ||
-    archetype === "nadaeyong";
+    archetype === "nadaeyong" ||
+    isGoguryeoWarrior;
+  const isYuGwanSun = archetype === "yugwansun";
+  const isModernHero =
+    archetype === "kimgu" ||
+    archetype === "ahnchangho" ||
+    archetype === "yunbonggil";
+  const hasChinBeard =
+    !isYuGwanSun &&
+    archetype !== "kimgu" &&
+    archetype !== "ahnchangho" &&
+    archetype !== "yunbonggil";
   const isCarpenter = archetype === "kim";
   const isGatScholar =
     archetype === "jeongyakyong" || archetype === "pakjega";
@@ -320,17 +348,18 @@ export function RealisticJoseonCharacter({
         </group>
       ))}
 
-      {/* LOWER GARMENT: Silk Robe / Armor Tassets / Carpenter Trousers */}
+      {/* LOWER GARMENT: Silk Robe / Black Chima (Yu Gwan-sun) / Armor / Carpenter Trousers */}
       {!isCarpenter ? (
         <group position={[0, 0.12, 0]}>
           <mesh geometry={robeSkirtGeo} castShadow receiveShadow>
             <meshPhysicalMaterial
-              map={textures.robe.map}
+              color={isYuGwanSun ? "#1d1e22" : "#ffffff"}
+              map={isYuGwanSun ? undefined : textures.robe.map}
               bumpMap={textures.robe.bumpMap}
               bumpScale={isArmored ? 0.04 : 0.025}
-              roughness={isArmored ? 0.5 : 0.64}
+              roughness={isArmored ? 0.5 : isYuGwanSun ? 0.78 : 0.64}
               metalness={isArmored ? 0.24 : 0.05}
-              sheen={isArmored ? 0.2 : 0.55}
+              sheen={isArmored ? 0.2 : 0.45}
               sheenRoughness={0.55}
               sheenColor={isRoyalKing ? "#d96c5b" : "#9db8b2"}
             />
@@ -338,7 +367,7 @@ export function RealisticJoseonCharacter({
           <mesh position={[0, 0.02, 0]}>
             <cylinderGeometry args={[0.36, 0.38, 0.055, 24]} />
             <meshStandardMaterial
-              color={isArmored ? "#38241d" : "#ebe3d5"}
+              color={isArmored ? "#38241d" : isYuGwanSun ? "#f2ede4" : "#ebe3d5"}
               roughness={0.82}
             />
           </mesh>
@@ -641,23 +670,127 @@ export function RealisticJoseonCharacter({
               <meshStandardMaterial color={skinColor} roughness={0.72} />
             </mesh>
 
-            {/* 3D Tapered Chin Beard (pointing downward naturally) */}
-            <mesh
-              position={[0, -0.132, 0.068]}
-              rotation={[Math.PI - 0.18, 0, 0]}
-              scale={[1.05, 1.0, 0.52]}
-            >
-              <coneGeometry
-                args={[
-                  isCarpenter ? 0.03 : 0.042,
-                  archetype === "choi" || archetype === "kwonyul"
-                    ? 0.115
-                    : 0.088,
-                  10,
-                ]}
-              />
-              <meshStandardMaterial color={beardColor} roughness={0.92} />
-            </mesh>
+            {/* 3D Tapered Chin Beard (only for bearded historical heroes) */}
+            {hasChinBeard && (
+              <mesh
+                position={[0, -0.132, 0.068]}
+                rotation={[Math.PI - 0.18, 0, 0]}
+                scale={[1.05, 1.0, 0.52]}
+              >
+                <coneGeometry
+                  args={[
+                    isCarpenter ? 0.03 : 0.042,
+                    archetype === "choi" || archetype === "kwonyul"
+                      ? 0.115
+                      : 0.088,
+                    10,
+                  ]}
+                />
+                <meshStandardMaterial color={beardColor} roughness={0.92} />
+              </mesh>
+            )}
+
+            {/* Baekbeom Kim Gu's Iconic Round Gold Glasses */}
+            {archetype === "kimgu" && (
+              <group position={[0, 0.008, 0.122]}>
+                <mesh position={[-0.042, 0, 0]}>
+                  <torusGeometry args={[0.028, 0.004, 8, 20]} />
+                  <meshStandardMaterial color="#d8b058" metalness={0.8} roughness={0.25} />
+                </mesh>
+                <mesh position={[0.042, 0, 0]}>
+                  <torusGeometry args={[0.028, 0.004, 8, 20]} />
+                  <meshStandardMaterial color="#d8b058" metalness={0.8} roughness={0.25} />
+                </mesh>
+              </group>
+            )}
+
+            {/* Yu Gwan-sun's Dark Braided Hair & Handheld Taegeukgi Flag */}
+            {isYuGwanSun && (
+              <group>
+                <mesh position={[0, -0.14, -0.11]} rotation={[0.15, 0, 0]} castShadow>
+                  <cylinderGeometry args={[0.032, 0.022, 0.34, 10]} />
+                  <meshStandardMaterial color="#1a1718" roughness={0.85} />
+                </mesh>
+                {/* Taegeukgi Flag held aloft beside right shoulder */}
+                <group position={[0.38, -0.18, 0.18]} rotation={[0.1, 0, -0.18]}>
+                  <mesh position={[0, 0.25, 0]}>
+                    <cylinderGeometry args={[0.012, 0.014, 0.95, 8]} />
+                    <meshStandardMaterial color="#6e4b2e" roughness={0.8} />
+                  </mesh>
+                  <mesh position={[0.2, 0.56, 0]}>
+                    <boxGeometry args={[0.38, 0.25, 0.012]} />
+                    <meshStandardMaterial color="#f7f4ee" roughness={0.7} />
+                  </mesh>
+                  <mesh position={[0.2, 0.56, 0.009]}>
+                    <circleGeometry args={[0.065, 18]} />
+                    <meshStandardMaterial color="#c93636" roughness={0.6} />
+                  </mesh>
+                </group>
+              </group>
+            )}
+
+            {/* GOGURYEO WARRIORS (Gwanggaeto & General Gomu): Feathered Gold Crown Helmet (조우관 투구) */}
+            {isGoguryeoWarrior && (
+              <group position={[0, 0.052, -0.004]}>
+                <mesh geometry={tuguGeo} castShadow>
+                  <meshStandardMaterial
+                    map={textures.hatMap}
+                    bumpMap={textures.hatBumpMap}
+                    bumpScale={0.015}
+                    metalness={0.76}
+                    roughness={0.32}
+                  />
+                </mesh>
+                {/* Gold Forehead Diadem Band */}
+                <mesh position={[0, 0.025, 0]}>
+                  <torusGeometry args={[0.128, 0.014, 8, 24]} />
+                  <meshStandardMaterial
+                    color="#e6bd62"
+                    metalness={0.85}
+                    roughness={0.25}
+                  />
+                </mesh>
+                {/* Twin Tall Golden Pheasant Feathers (조우) */}
+                <mesh
+                  position={[-0.08, 0.34, -0.02]}
+                  rotation={[0.08, 0, 0.42]}
+                  castShadow
+                >
+                  <coneGeometry args={[0.026, 0.32, 8]} />
+                  <meshStandardMaterial
+                    color="#e8be63"
+                    metalness={0.65}
+                    roughness={0.32}
+                  />
+                </mesh>
+                <mesh
+                  position={[0.08, 0.34, -0.02]}
+                  rotation={[0.08, 0, -0.42]}
+                  castShadow
+                >
+                  <coneGeometry args={[0.026, 0.32, 8]} />
+                  <meshStandardMaterial
+                    color="#e8be63"
+                    metalness={0.65}
+                    roughness={0.32}
+                  />
+                </mesh>
+              </group>
+            )}
+
+            {/* EARLY-MODERN HEROES (Ahn Chang-ho & Yun Bong-gil): Classic 1919 Fedora */}
+            {isModernHero && archetype !== "kimgu" && (
+              <group position={[0, 0.068, 0]}>
+                <mesh position={[0, 0.01, 0]} castShadow>
+                  <cylinderGeometry args={[0.19, 0.2, 0.016, 24]} />
+                  <meshStandardMaterial color="#2a282c" roughness={0.8} />
+                </mesh>
+                <mesh position={[0, 0.08, 0]} castShadow>
+                  <cylinderGeometry args={[0.115, 0.125, 0.13, 20]} />
+                  <meshStandardMaterial color="#252328" roughness={0.78} />
+                </mesh>
+              </group>
+            )}
 
             {/* 1. KING SEJONG: IKSEONGWAN */}
             {archetype === "sejong" && (

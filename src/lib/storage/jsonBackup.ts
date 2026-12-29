@@ -5,7 +5,13 @@ function clampStat(value: unknown, fallback: number): number {
   return Math.max(0, Math.min(100, Math.round(value)));
 }
 
-const VALID_HEROES = new Set<HeroId>(["sejong", "yisunsin", "jeongjo"]);
+const VALID_HEROES = new Set<HeroId>([
+  "sejong",
+  "yisunsin",
+  "jeongjo",
+  "gwanggaeto",
+  "yugwansun",
+]);
 
 export function downloadSaveJson(payload: SavePayloadV1): void {
   const now = new Date();

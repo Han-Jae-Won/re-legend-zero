@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#47343a"/>
+      <stop offset="65%" stop-color="#221c22"/>
+      <stop offset="100%" stop-color="#131015"/>
+    </radialGradient>
+  </defs>
+  <rect width="256" height="256" fill="url(#bg)"/>
+  <!-- Soft Spring Cherry Blossom Petals & Taegeuk Halo -->
+  <circle cx="128" cy="100" r="76" fill="rgba(255,220,228,0.08)" stroke="rgba(242,190,204,0.35)" stroke-width="1.5"/>
+  <circle cx="48" cy="54" r="7" fill="#f7b7c6" opacity="0.65"/>
+  <circle cx="206" cy="66" r="6" fill="#f7b7c6" opacity="0.55"/>
+  <circle cx="192" cy="40" r="4" fill="#ffd9e2" opacity="0.7"/>
+  <!-- Small Taegeukgi Flag held behind shoulder -->
+  <g transform="translate(174, 92) rotate(12)">
+    <rect x="0" y="0" width="54" height="36" rx="2" fill="#f7f4ee" stroke="#d5c9b8" stroke-width="1"/>
+    <circle cx="27" cy="18" r="9" fill="#c93636"/>
+    <path d="M18 18 A9 9 0 0 0 36 18 A4.5 4.5 0 0 1 27 18 A4.5 4.5 0 0 0 18 18 Z" fill="#234f8c"/>
+    <line x1="-2" y1="-8" x2="-2" y2="120" stroke="#7d5b3b" stroke-width="4"/>
+  </g>
+  <!-- Black Chima Skirt & Classic White Hanbok Jeogori -->
+  <path d="M52 256 Q62 204 128 198 Q194 204 204 256 Z" fill="#1b1c20"/>
+  <path d="M68 232 Q78 176 128 170 Q178 176 188 232 Z" fill="#f4efe6" stroke="#d4cab8" stroke-width="2"/>
+  <path d="M108 172 L128 200 L148 172" fill="none" stroke="#d8cfc0" stroke-width="5"/>
+  <path d="M126 196 L112 246 M130 196 L142 238" stroke="#e4dccb" stroke-width="6" stroke-linecap="round"/>
+  <!-- Hair (Center-Parted Traditional Braid) -->
+  <ellipse cx="128" cy="108" rx="40" ry="46" fill="#1c191a"/>
+  <!-- Neck & Face -->
+  <rect x="117" y="148" width="22" height="28" rx="7" fill="#ecd0b5"/>
+  <ellipse cx="128" cy="116" rx="31" ry="38" fill="#f2d6bc"/>
+  <!-- Parted Hair Bangs -->
+  <path d="M95 110 Q96 74 128 76 Q110 86 100 112 Z" fill="#1c191a"/>
+  <path d="M161 110 Q160 74 128 76 Q146 86 156 112 Z" fill="#1c191a"/>
+  <!-- Resolute Compassionate Eyes, Nose & Lips -->
+  <path d="M108 106 Q116 102 123 106" stroke="#241c1a" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+  <path d="M133 106 Q140 102 148 106" stroke="#241c1a" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+  <ellipse cx="115" cy="114" rx="5.2" ry="3.2" fill="#fff"/>
+  <circle cx="115" cy="114" r="2.7" fill="#1b1412"/>
+  <circle cx="114" cy="113" r="0.9" fill="#fff"/>
+  <ellipse cx="141" cy="114" rx="5.2" ry="3.2" fill="#fff"/>
+  <circle cx="141" cy="114" r="2.7" fill="#1b1412"/>
+  <circle cx="140" cy="113" r="0.9" fill="#fff"/>
+  <path d="M128 116 L126 127 L130 127" fill="none" stroke="#c89e7c" stroke-width="1.6"/>
+  <path d="M119 137 Q128 142 137 137" stroke="#b5675e" stroke-width="3" fill="none" stroke-linecap="round"/>
+</svg>
