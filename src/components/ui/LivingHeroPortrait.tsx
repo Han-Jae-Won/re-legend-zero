@@ -66,7 +66,6 @@ export function LivingHeroPortrait({
   className = "",
 }: LivingHeroPortraitProps) {
   const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
-  const [burstTick, setBurstTick] = useState(0);
   const particleCfg = HERO_PARTICLES[heroId] ?? HERO_PARTICLES.sejong;
   const delay = HERO_MOTION_DELAY[heroId] ?? "0s";
   const resolvedSrc =
@@ -90,7 +89,6 @@ export function LivingHeroPortrait({
       className={`living-frame living-frame-${variant} ${isActive ? "is-active" : ""} ${className}`}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
-      onPointerDown={() => setBurstTick((n) => n + 1)}
       style={
         {
           "--living-delay": delay,
@@ -99,8 +97,7 @@ export function LivingHeroPortrait({
       }
     >
       <div
-        key={burstTick}
-        className={`living-portrait-stage ${burstTick > 0 ? "is-bursting" : ""}`}
+        className="living-portrait-stage"
         style={{
           transform:
             tilt.rx !== 0 || tilt.ry !== 0
@@ -119,7 +116,7 @@ export function LivingHeroPortrait({
         {/* Dynamic shifting candlelight & rim-light aura */}
         <span className="living-warmth-glow" aria-hidden="true" />
 
-        {/* 5 lively era-specific floating particles inside the frame */}
+        {/* Calm era-specific floating particles inside the frame */}
         <span className="living-particles" aria-hidden="true">
           {particleCfg.items.map((sym, idx) => (
             <span

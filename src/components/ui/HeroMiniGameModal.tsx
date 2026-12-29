@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Gamepad2, RotateCcw, Trophy, X } from "lucide-react";
 import { getHeroChapter } from "@/data/chapters";
+import { CHRONO_LEGACY_ORDER, CHRONO_LEGACY_SKILLS } from "@/data/chronoLegacy";
 import { HERO_MINIGAMES, type MiniGameRank } from "@/data/contestMeta";
 import { soundEngine } from "@/lib/audio/soundEngine";
 import { useGameStore } from "@/store/gameStore";
@@ -10,7 +11,16 @@ import type { HeroId } from "@/types/game";
 
 const GAME_DURATION_SEC = 22;
 
+interface MiniGameLegacyBuffs {
+  extraTimeSec: number;
+  hasShield: boolean;
+  precisionBoost: number;
+  comboMultiplier: number;
+  scoreMultiplier: number;
+}
+
 interface MiniGamePlayProps {
+  legacyBuffs: MiniGameLegacyBuffs;
   onScoreChange: (score: number, combo: number, feedback: string) => void;
   onFinish: (finalScore: number) => void;
 }
@@ -66,16 +76,22 @@ function buildSejongBoard(wordIndex: number) {
   return { entry, chars, tiles: pool };
 }
 
-function SejongHangulGame({ onScoreChange, onFinish }: MiniGamePlayProps) {
+function SejongHangulGame({
+  legacyBuffs,
+  onScoreChange,
+  onFinish,
+}: MiniGamePlayProps) {
+  const totalDuration = GAME_DURATION_SEC + legacyBuffs.extraTimeSec;
   const [wordIdx, setWordIdx] = useState(0);
   const [board, setBoard] = useState(() => buildSejongBoard(0));
   const [matchedCount, setMatchedCount] = useState(0);
   const [wrongIdx, setWrongIdx] = useState<number | null>(null);
   const [cursorIdx, setCursorIdx] = useState(4);
-  const [timeLeft, setTimeLeft] = useState(GAME_DURATION_SEC);
+  const [timeLeft, setTimeLeft] = useState(totalDuration);
 
   const scoreRef = useRef(0);
   const comboRef = useRef(0);
+  const shieldReadyRef = useRef(legacyBuffs.hasShield);
   const finishedRef = useRef(false);
 
   useEffect(() => {
@@ -101,7 +117,10 @@ function SejongHangulGame({ onScoreChange, onFinish }: MiniGamePlayProps) {
         comboRef.current += 1;
         const nextMatched = matchedCount + 1;
         const isWordDone = nextMatched >= board.chars.length;
-        const gained = (isWordDone ? 180 : 65) + comboRef.current * 18;
+        const comboPts = Math.round(
+          comboRef.current * 18 * legacyBuffs.comboMultiplier
+        );
+        const gained = (isWordDone ? 180 : 65) + comboPts;
         scoreRef.current += gained;
         soundEngine.playCombo(comboRef.current);
         onScoreChange(
@@ -120,6 +139,18 @@ function SejongHangulGame({ onScoreChange, onFinish }: MiniGamePlayProps) {
           setMatchedCount(nextMatched);
         }
       } else {
+        if (shieldReadyRef.current) {
+          shieldReadyRef.current = false;
+          soundEngine.playHit();
+          setWrongIdx(idx);
+          onScoreChange(
+            scoreRef.current,
+            comboRef.current,
+            "🛡️ 학익진 방어막 발동! 콤보 유지"
+          );
+          window.setTimeout(() => setWrongIdx(null), 260);
+          return;
+        }
         comboRef.current = 0;
         soundEngine.playMiss();
         setWrongIdx(idx);
@@ -127,7 +158,7 @@ function SejongHangulGame({ onScoreChange, onFinish }: MiniGamePlayProps) {
         window.setTimeout(() => setWrongIdx(null), 260);
       }
     },
-    [board, matchedCount, onScoreChange, wordIdx]
+    [board, legacyBuffs.comboMultiplier, matchedCount, onScoreChange, wordIdx]
   );
 
   // Full keyboard support: 1-9 / Numpad1-9 / QWE·ASD·ZXC + Arrow cursor + Space/Enter
@@ -169,7 +200,7 @@ function SejongHangulGame({ onScoreChange, onFinish }: MiniGamePlayProps) {
       <div className="minigame-timer-bar">
         <div
           className="minigame-timer-fill"
-          style={{ width: `${(timeLeft / GAME_DURATION_SEC) * 100}%` }}
+          style={{ width: `${(timeLeft / totalDuration) * 100}%` }}
         />
       </div>
       <div className="sejong-target-box">
@@ -433,10 +464,16 @@ function drawEnemyWarshipUnit(
   ctx.restore();
 }
 
-function YiSunSinNavalGame({ onScoreChange, onFinish }: MiniGamePlayProps) {
+function YiSunSinNavalGame({
+  legacyBuffs,
+  onScoreChange,
+  onFinish,
+}: MiniGamePlayProps) {
+  const totalDuration = GAME_DURATION_SEC + legacyBuffs.extraTimeSec;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const scoreRef = useRef(0);
   const comboRef = useRef(0);
+  const shieldReadyRef = useRef(legacyBuffs.hasShield);
   const shipXRef = useRef(260);
   const shipTiltRef = useRef(0);
   const muzzleFlashRef = useRef(0);
@@ -531,7 +568,7 @@ function YiSunSinNavalGame({ onScoreChange, onFinish }: MiniGamePlayProps) {
       spreadCdRef.current = Math.max(0, spreadCdRef.current - dt);
       muzzleFlashRef.current = Math.max(0, muzzleFlashRef.current - dt * 6);
 
-      if (elapsed >= GAME_DURATION_SEC && !finished) {
+      if (elapsed >= totalDuration && !finished) {
         finished = true;
         onFinish(scoreRef.current);
         return;
@@ -583,13 +620,16 @@ function YiSunSinNavalGame({ onScoreChange, onFinish }: MiniGamePlayProps) {
         const s = shotsRef.current[si];
         for (let ei = enemiesRef.current.length - 1; ei >= 0; ei--) {
           const e = enemiesRef.current[ei];
-          if (Math.hypot(s.x - e.x, s.y - e.y) < e.r + 11) {
+          if (Math.hypot(s.x - e.x, s.y - e.y) < (e.r + 11) * legacyBuffs.precisionBoost) {
             shotsRef.current.splice(si, 1);
             e.hp -= 1;
             if (e.hp <= 0) {
               enemiesRef.current.splice(ei, 1);
               comboRef.current += 1;
-              const pts = (e.maxHp > 1 ? 180 : 110) + comboRef.current * 22;
+              const comboPts = Math.round(
+                comboRef.current * 22 * legacyBuffs.comboMultiplier
+              );
+              const pts = (e.maxHp > 1 ? 180 : 110) + comboPts;
               scoreRef.current += pts;
               soundEngine.playCombo(comboRef.current);
               burstsRef.current.push({
@@ -612,8 +652,18 @@ function YiSunSinNavalGame({ onScoreChange, onFinish }: MiniGamePlayProps) {
       const before = enemiesRef.current.length;
       enemiesRef.current = enemiesRef.current.filter((e) => e.y < H + 22);
       if (enemiesRef.current.length < before) {
-        comboRef.current = 0;
-        onScoreChange(scoreRef.current, 0, "적선이 방어선을 통과했습니다!");
+        if (shieldReadyRef.current) {
+          shieldReadyRef.current = false;
+          soundEngine.playHit();
+          onScoreChange(
+            scoreRef.current,
+            comboRef.current,
+            "🛡️ 학익진 방어막 발동! 콤보 유지"
+          );
+        } else {
+          comboRef.current = 0;
+          onScoreChange(scoreRef.current, 0, "적선이 방어선을 통과했습니다!");
+        }
       }
 
       // Deep Namhae Ocean backdrop with moonlight sheen
@@ -701,7 +751,7 @@ function YiSunSinNavalGame({ onScoreChange, onFinish }: MiniGamePlayProps) {
       }
 
       // Timer bar
-      const remRatio = Math.max(0, 1 - elapsed / GAME_DURATION_SEC);
+      const remRatio = Math.max(0, 1 - elapsed / totalDuration);
       ctx.fillStyle = "rgba(0,0,0,0.45)";
       ctx.fillRect(14, 10, W - 28, 8);
       ctx.fillStyle = "#56c2f0";
@@ -712,7 +762,14 @@ function YiSunSinNavalGame({ onScoreChange, onFinish }: MiniGamePlayProps) {
 
     rafId = window.requestAnimationFrame(loop);
     return () => window.cancelAnimationFrame(rafId);
-  }, [fireStraight, onFinish, onScoreChange]);
+  }, [
+    fireStraight,
+    legacyBuffs.comboMultiplier,
+    legacyBuffs.precisionBoost,
+    onFinish,
+    onScoreChange,
+    totalDuration,
+  ]);
 
   const fireAt = (clientX: number, clientY: number) => {
     const canvas = canvasRef.current;
@@ -810,10 +867,18 @@ function drawGraniteBlockUnit(
   ctx.strokeRect(x, topY, w, h);
 }
 
-function JeongjoCraneGame({ onScoreChange, onFinish }: MiniGamePlayProps) {
+function JeongjoCraneGame({
+  legacyBuffs,
+  onScoreChange,
+  onFinish,
+}: MiniGamePlayProps) {
+  const totalDuration = GAME_DURATION_SEC + legacyBuffs.extraTimeSec;
+  const perfectWindow = 19 * legacyBuffs.precisionBoost;
+  const goodWindow = 58 * legacyBuffs.precisionBoost;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const scoreRef = useRef(0);
   const comboRef = useRef(0);
+  const shieldReadyRef = useRef(legacyBuffs.hasShield);
   const phaseRef = useRef(0);
   const pulleyAngleRef = useRef(0);
   const blocksRef = useRef<Array<{ x: number; w: number; perfect: boolean }>>([
@@ -834,9 +899,10 @@ function JeongjoCraneGame({ onScoreChange, onFinish }: MiniGamePlayProps) {
     const diff = Math.abs(swingX - topBlock.x);
     const landY = H - 38 - blocksRef.current.length * 30;
 
-    if (diff <= 19) {
+    if (diff <= perfectWindow) {
       comboRef.current += 1;
-      const pts = 180 + comboRef.current * 30;
+      const comboPts = Math.round(comboRef.current * 30 * legacyBuffs.comboMultiplier);
+      const pts = 180 + comboPts;
       scoreRef.current += pts;
       blocksRef.current.push({ x: topBlock.x, w: 112, perfect: true });
       for (let i = 0; i < 12; i++) {
@@ -851,9 +917,10 @@ function JeongjoCraneGame({ onScoreChange, onFinish }: MiniGamePlayProps) {
       soundEngine.playCombo(comboRef.current);
       flashRef.current = { text: `완벽 축성! +${pts}`, alpha: 1, color: "#ffe08a" };
       onScoreChange(scoreRef.current, comboRef.current, `완벽 축성! +${pts}`);
-    } else if (diff <= 58) {
+    } else if (diff <= goodWindow) {
       comboRef.current += 1;
-      const pts = 105 + comboRef.current * 14;
+      const comboPts = Math.round(comboRef.current * 14 * legacyBuffs.comboMultiplier);
+      const pts = 105 + comboPts;
       scoreRef.current += pts;
       blocksRef.current.push({ x: swingX, w: 108, perfect: false });
       for (let i = 0; i < 6; i++) {
@@ -868,6 +935,15 @@ function JeongjoCraneGame({ onScoreChange, onFinish }: MiniGamePlayProps) {
       soundEngine.playHit();
       flashRef.current = { text: `성돌 안착 +${pts}`, alpha: 1, color: "#8fe0cf" };
       onScoreChange(scoreRef.current, comboRef.current, `성돌 안착 +${pts}`);
+    } else if (shieldReadyRef.current) {
+      shieldReadyRef.current = false;
+      soundEngine.playHit();
+      flashRef.current = { text: "🛡️ 학익진 방어막! 콤보 유지", alpha: 1, color: "#7fd4ff" };
+      onScoreChange(
+        scoreRef.current,
+        comboRef.current,
+        "🛡️ 학익진 방어막 발동! 콤보 유지"
+      );
     } else {
       comboRef.current = 0;
       soundEngine.playMiss();
@@ -877,7 +953,7 @@ function JeongjoCraneGame({ onScoreChange, onFinish }: MiniGamePlayProps) {
     if (blocksRef.current.length > 7) {
       blocksRef.current = blocksRef.current.slice(-7);
     }
-  }, [onScoreChange]);
+  }, [goodWindow, legacyBuffs.comboMultiplier, onScoreChange, perfectWindow]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -912,7 +988,7 @@ function JeongjoCraneGame({ onScoreChange, onFinish }: MiniGamePlayProps) {
       lastTs = now;
       elapsed += dt;
 
-      if (elapsed >= GAME_DURATION_SEC && !finished) {
+      if (elapsed >= totalDuration && !finished) {
         finished = true;
         onFinish(scoreRef.current);
         return;
@@ -986,11 +1062,11 @@ function JeongjoCraneGame({ onScoreChange, onFinish }: MiniGamePlayProps) {
       ctx.stroke();
 
       // Suspended Granite Fortress Block
-      drawGraniteBlockUnit(ctx, swingX, 92, 108, 28, Math.abs(swingX - blocksRef.current[blocksRef.current.length - 1].x) <= 19);
+      drawGraniteBlockUnit(ctx, swingX, 92, 108, 28, Math.abs(swingX - blocksRef.current[blocksRef.current.length - 1].x) <= perfectWindow);
 
       // Alignment Guide
       const topBlock = blocksRef.current[blocksRef.current.length - 1];
-      const aligned = Math.abs(swingX - topBlock.x) <= 19;
+      const aligned = Math.abs(swingX - topBlock.x) <= perfectWindow;
       ctx.setLineDash([5, 5]);
       ctx.strokeStyle = aligned ? "rgba(130, 245, 200, 0.85)" : "rgba(255, 214, 118, 0.4)";
       ctx.lineWidth = aligned ? 2.2 : 1.4;
@@ -1032,7 +1108,7 @@ function JeongjoCraneGame({ onScoreChange, onFinish }: MiniGamePlayProps) {
         ctx.globalAlpha = 1;
       }
 
-      const remRatio = Math.max(0, 1 - elapsed / GAME_DURATION_SEC);
+      const remRatio = Math.max(0, 1 - elapsed / totalDuration);
       ctx.fillStyle = "rgba(0,0,0,0.45)";
       ctx.fillRect(14, 10, W - 28, 8);
       ctx.fillStyle = "#e09248";
@@ -1043,7 +1119,7 @@ function JeongjoCraneGame({ onScoreChange, onFinish }: MiniGamePlayProps) {
 
     rafId = window.requestAnimationFrame(loop);
     return () => window.cancelAnimationFrame(rafId);
-  }, [onFinish]);
+  }, [onFinish, perfectWindow, totalDuration]);
 
   return (
     <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: "8px" }}>
@@ -1246,13 +1322,19 @@ function drawSamjokoBannerUnit(
   ctx.restore();
 }
 
-function GwanggaetoCavalryGame({ onScoreChange, onFinish }: MiniGamePlayProps) {
+function GwanggaetoCavalryGame({
+  legacyBuffs,
+  onScoreChange,
+  onFinish,
+}: MiniGamePlayProps) {
+  const totalDuration = GAME_DURATION_SEC + legacyBuffs.extraTimeSec;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const laneRef = useRef(1);
   const visualXRef = useRef(260);
   const dashTimerRef = useRef(0);
   const scoreRef = useRef(0);
   const comboRef = useRef(0);
+  const shieldReadyRef = useRef(legacyBuffs.hasShield);
   const itemsRef = useRef<Array<{ lane: number; y: number; kind: "banner" | "hazard" }>>([]);
   const shakeRef = useRef(0);
 
@@ -1319,7 +1401,7 @@ function GwanggaetoCavalryGame({ onScoreChange, onFinish }: MiniGamePlayProps) {
       dashTimerRef.current = Math.max(0, dashTimerRef.current - dt);
       const dashing = dashTimerRef.current > 0;
 
-      if (elapsed >= GAME_DURATION_SEC && !finished) {
+      if (elapsed >= totalDuration && !finished) {
         finished = true;
         onFinish(scoreRef.current);
         return;
@@ -1347,13 +1429,24 @@ function GwanggaetoCavalryGame({ onScoreChange, onFinish }: MiniGamePlayProps) {
           if (it.kind === "banner") {
             comboRef.current += 1;
             const dashBonus = dashing ? 45 : 0;
-            const pts = 130 + comboRef.current * 24 + dashBonus;
+            const comboPts = Math.round(
+              comboRef.current * 24 * legacyBuffs.comboMultiplier
+            );
+            const pts = 130 + comboPts + dashBonus;
             scoreRef.current += pts;
             soundEngine.playCombo(comboRef.current);
             onScoreChange(
               scoreRef.current,
               comboRef.current,
               dashing ? `개마 돌격 돌파! +${pts}` : `요동 관문 돌파! +${pts}`
+            );
+          } else if (shieldReadyRef.current) {
+            shieldReadyRef.current = false;
+            soundEngine.playHit();
+            onScoreChange(
+              scoreRef.current,
+              comboRef.current,
+              "🛡️ 학익진 방어막 발동! 콤보 유지"
             );
           } else {
             comboRef.current = 0;
@@ -1408,7 +1501,7 @@ function GwanggaetoCavalryGame({ onScoreChange, onFinish }: MiniGamePlayProps) {
       // Detailed Goguryeo Gaemamusa Armored Cavalry Unit
       drawGaemamusaUnit(ctx, visualXRef.current, H - 54, lean, elapsed, dashing);
 
-      const remRatio = Math.max(0, 1 - elapsed / GAME_DURATION_SEC);
+      const remRatio = Math.max(0, 1 - elapsed / totalDuration);
       ctx.fillStyle = "rgba(0,0,0,0.45)";
       ctx.fillRect(14, 10, W - 28, 8);
       ctx.fillStyle = "#8ecae6";
@@ -1420,7 +1513,7 @@ function GwanggaetoCavalryGame({ onScoreChange, onFinish }: MiniGamePlayProps) {
 
     rafId = window.requestAnimationFrame(loop);
     return () => window.cancelAnimationFrame(rafId);
-  }, [onFinish, onScoreChange]);
+  }, [legacyBuffs.comboMultiplier, onFinish, onScoreChange, totalDuration]);
 
   return (
     <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: "8px" }}>
@@ -1504,10 +1597,18 @@ function drawTaegeukNoteUnit(
   ctx.restore();
 }
 
-function YuGwanSunManseGame({ onScoreChange, onFinish }: MiniGamePlayProps) {
+function YuGwanSunManseGame({
+  legacyBuffs,
+  onScoreChange,
+  onFinish,
+}: MiniGamePlayProps) {
+  const totalDuration = GAME_DURATION_SEC + legacyBuffs.extraTimeSec;
+  const hitWindow = 50 * legacyBuffs.precisionBoost;
+  const perfectWindow = 23 * legacyBuffs.precisionBoost;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const scoreRef = useRef(0);
   const comboRef = useRef(0);
+  const shieldReadyRef = useRef(legacyBuffs.hasShield);
   const notesRef = useRef<Array<{ lane: number; y: number }>>([]);
   const ripplesRef = useRef<Array<{ x: number; y: number; r: number; alpha: number; label: string }>>([]);
   const padFlashRef = useRef([0, 0, 0, 0]);
@@ -1532,11 +1633,14 @@ function YuGwanSunManseGame({ onScoreChange, onFinish }: MiniGamePlayProps) {
         }
       });
 
-      if (bestIdx >= 0 && bestDist < 50) {
+      if (bestIdx >= 0 && bestDist < hitWindow) {
         notesRef.current.splice(bestIdx, 1);
         comboRef.current += 1;
-        const perfect = bestDist < 23;
-        const pts = (perfect ? 150 : 95) + comboRef.current * 20;
+        const perfect = bestDist < perfectWindow;
+        const comboPts = Math.round(
+          comboRef.current * 20 * legacyBuffs.comboMultiplier
+        );
+        const pts = (perfect ? 150 : 95) + comboPts;
         scoreRef.current += pts;
         soundEngine.playCombo(comboRef.current);
         ripplesRef.current.push({
@@ -1551,13 +1655,21 @@ function YuGwanSunManseGame({ onScoreChange, onFinish }: MiniGamePlayProps) {
           comboRef.current,
           `${MANSE_LABELS[lane]}! ${perfect ? "PERFECT" : "GOOD"} +${pts}`
         );
+      } else if (shieldReadyRef.current) {
+        shieldReadyRef.current = false;
+        soundEngine.playHit();
+        onScoreChange(
+          scoreRef.current,
+          comboRef.current,
+          "🛡️ 학익진 방어막 발동! 콤보 유지"
+        );
       } else {
         comboRef.current = 0;
         soundEngine.playMiss();
         onScoreChange(scoreRef.current, 0, "박자를 맞춰주세요!");
       }
     },
-    [onScoreChange]
+    [hitWindow, legacyBuffs.comboMultiplier, onScoreChange, perfectWindow]
   );
 
   useEffect(() => {
@@ -1597,7 +1709,7 @@ function YuGwanSunManseGame({ onScoreChange, onFinish }: MiniGamePlayProps) {
       lastTs = now;
       elapsed += dt;
 
-      if (elapsed >= GAME_DURATION_SEC && !finished) {
+      if (elapsed >= totalDuration && !finished) {
         finished = true;
         onFinish(scoreRef.current);
         return;
@@ -1691,7 +1803,7 @@ function YuGwanSunManseGame({ onScoreChange, onFinish }: MiniGamePlayProps) {
         ctx.fillText(rp.label, rp.x, rp.y - 26 - (1 - rp.alpha) * 18);
       }
 
-      const remRatio = Math.max(0, 1 - elapsed / GAME_DURATION_SEC);
+      const remRatio = Math.max(0, 1 - elapsed / totalDuration);
       ctx.fillStyle = "rgba(0,0,0,0.45)";
       ctx.fillRect(14, 10, W - 28, 8);
       ctx.fillStyle = "#f27488";
@@ -1702,7 +1814,7 @@ function YuGwanSunManseGame({ onScoreChange, onFinish }: MiniGamePlayProps) {
 
     rafId = window.requestAnimationFrame(loop);
     return () => window.cancelAnimationFrame(rafId);
-  }, [onFinish]);
+  }, [onFinish, totalDuration]);
 
   return (
     <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: "8px" }}>
@@ -1725,13 +1837,25 @@ function YuGwanSunManseGame({ onScoreChange, onFinish }: MiniGamePlayProps) {
 }
 
 /* ============================================================================
- * MAIN MODAL WRAPPER (WITH MODAL-WIDE KEYBOARD NAVIGATION)
+ * MAIN MODAL WRAPPER (WITH MODAL-WIDE KEYBOARD NAVIGATION & LEGACY BUFFS)
  * ============================================================================ */
 function MiniGameInner({ heroId }: { heroId: HeroId }) {
   const closeMiniGame = useGameStore((s) => s.closeMiniGame);
   const completeMiniGame = useGameStore((s) => s.completeMiniGame);
+  const unlockedLegacyIds = useGameStore((s) => s.unlockedLegacyIds);
   const meta = HERO_MINIGAMES[heroId];
   const chapter = getHeroChapter(heroId);
+
+  const legacyBuffs: MiniGameLegacyBuffs = {
+    extraTimeSec: unlockedLegacyIds.includes("sejong") ? 4 : 0,
+    hasShield: unlockedLegacyIds.includes("yisunsin"),
+    precisionBoost: unlockedLegacyIds.includes("jeongjo") ? 1.35 : 1,
+    comboMultiplier: unlockedLegacyIds.includes("gwanggaeto") ? 1.25 : 1,
+    scoreMultiplier: unlockedLegacyIds.includes("yugwansun") ? 1.15 : 1,
+  };
+  const activeLegacySkills = CHRONO_LEGACY_ORDER.filter((id) =>
+    unlockedLegacyIds.includes(id)
+  ).map((id) => CHRONO_LEGACY_SKILLS[id]);
 
   const [phase, setPhase] = useState<"ready" | "playing" | "result">("ready");
   const [runNonce, setRunNonce] = useState(0);
@@ -1750,7 +1874,8 @@ function MiniGameInner({ heroId }: { heroId: HeroId }) {
   );
 
   const handleFinish = useCallback(
-    (finalScore: number) => {
+    (rawScore: number) => {
+      const finalScore = Math.round(rawScore * legacyBuffs.scoreMultiplier);
       const rank: MiniGameRank =
         finalScore >= meta.sRankThreshold
           ? "S"
@@ -1762,7 +1887,13 @@ function MiniGameInner({ heroId }: { heroId: HeroId }) {
       setPhase("result");
       completeMiniGame(heroId, finalScore, rank);
     },
-    [completeMiniGame, heroId, meta.aRankThreshold, meta.sRankThreshold]
+    [
+      completeMiniGame,
+      heroId,
+      legacyBuffs.scoreMultiplier,
+      meta.aRankThreshold,
+      meta.sRankThreshold,
+    ]
   );
 
   const startRun = useCallback(() => {
@@ -1833,13 +1964,23 @@ function MiniGameInner({ heroId }: { heroId: HeroId }) {
         </div>
 
         <div className="modal-body" style={{ padding: "16px 18px", gap: "12px" }}>
+          {activeLegacySkills.length > 0 && phase !== "result" && (
+            <div className="minigame-legacy-strip" aria-label="활성화된 시대 계승 버프">
+              {activeLegacySkills.map((sk) => (
+                <span key={sk.heroId} className="minigame-legacy-pill" title={sk.miniGameEffect}>
+                  {sk.icon} {sk.name}
+                </span>
+              ))}
+            </div>
+          )}
+
           {phase === "ready" && (
             <div className="minigame-ready-box">
               <div
                 className="minigame-genre-pill"
                 style={{ borderColor: meta.accentColor, color: meta.accentColor }}
               >
-                {meta.genreTag} · {GAME_DURATION_SEC}초 시그니처 시련
+                {meta.genreTag} · {GAME_DURATION_SEC + legacyBuffs.extraTimeSec}초 시그니처 시련
               </div>
               <p className="minigame-ready-desc">{meta.subtitle}</p>
               <div className="minigame-controls-pill">조작법: {meta.controlsHint}</div>
@@ -1875,6 +2016,7 @@ function MiniGameInner({ heroId }: { heroId: HeroId }) {
               {heroId === "sejong" && (
                 <SejongHangulGame
                   key={runNonce}
+                  legacyBuffs={legacyBuffs}
                   onScoreChange={handleScoreChange}
                   onFinish={handleFinish}
                 />
@@ -1882,6 +2024,7 @@ function MiniGameInner({ heroId }: { heroId: HeroId }) {
               {heroId === "yisunsin" && (
                 <YiSunSinNavalGame
                   key={runNonce}
+                  legacyBuffs={legacyBuffs}
                   onScoreChange={handleScoreChange}
                   onFinish={handleFinish}
                 />
@@ -1889,6 +2032,7 @@ function MiniGameInner({ heroId }: { heroId: HeroId }) {
               {heroId === "jeongjo" && (
                 <JeongjoCraneGame
                   key={runNonce}
+                  legacyBuffs={legacyBuffs}
                   onScoreChange={handleScoreChange}
                   onFinish={handleFinish}
                 />
@@ -1896,6 +2040,7 @@ function MiniGameInner({ heroId }: { heroId: HeroId }) {
               {heroId === "gwanggaeto" && (
                 <GwanggaetoCavalryGame
                   key={runNonce}
+                  legacyBuffs={legacyBuffs}
                   onScoreChange={handleScoreChange}
                   onFinish={handleFinish}
                 />
@@ -1903,6 +2048,7 @@ function MiniGameInner({ heroId }: { heroId: HeroId }) {
               {heroId === "yugwansun" && (
                 <YuGwanSunManseGame
                   key={runNonce}
+                  legacyBuffs={legacyBuffs}
                   onScoreChange={handleScoreChange}
                   onFinish={handleFinish}
                 />
@@ -1924,6 +2070,11 @@ function MiniGameInner({ heroId }: { heroId: HeroId }) {
               </h3>
               <div className="minigame-result-score">
                 최종 점수 <strong>{score.toLocaleString()}점</strong>
+                {legacyBuffs.scoreMultiplier > 1 && (
+                  <span style={{ fontSize: "12px", color: "#ffc2d4", marginLeft: "6px" }}>
+                    (🌸 만세의 연대 +15% 적용)
+                  </span>
+                )}
               </div>
               <p className="minigame-ready-desc">
                 <Trophy

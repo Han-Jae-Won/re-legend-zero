@@ -20,8 +20,8 @@
   --radius-sm: 6px;
   --radius-md: 12px;
   --radius-lg: 18px;
-  --font-sans: var(--font-sans-kr), "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
-  --font-serif: var(--font-serif-kr), "Batang", Georgia, serif;
+  --font-sans: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-serif: "Noto Serif KR", "Batang", Georgia, serif;
 }
 
 *,
@@ -3419,3 +3419,518 @@ button:focus-visible {
   padding: 0;
   overflow: hidden;
 }
+
+/* ============================================================================
+ * ZERO-OVERLAP RESPONSIVE HUD & 3D RPG ACTION BAR (DESKTOP + TABLET + MOBILE)
+ * ============================================================================ */
+
+/* Make decorative layers inside LivingHeroPortrait completely click-transparent */
+.living-frame,
+.living-portrait-stage,
+.living-portrait-img {
+  pointer-events: none;
+}
+
+.intro-pill-btn.quickplay {
+  background: linear-gradient(135deg, #e5b75a 0%, #c9862c 100%);
+  border-color: #fff0bf;
+  color: #1a120a;
+  font-weight: 800;
+  box-shadow: 0 0 18px rgba(235, 189, 92, 0.45);
+}
+
+.intro-pill-btn.quickplay:hover {
+  background: linear-gradient(135deg, #f3ca72 0%, #d99535 100%);
+  transform: translateY(-1px);
+}
+
+.chapter-act-pill {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(213, 169, 86, 0.16);
+  border: 1px solid rgba(213, 169, 86, 0.32);
+  font-size: 10px;
+}
+
+.rift-counter-badge {
+  color: #ff9dc7;
+  font-weight: 700;
+}
+
+.quest-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 2px;
+}
+
+.mini-quick-chip.rift {
+  color: #ff9dc7;
+  border-color: rgba(255, 118, 178, 0.48);
+  background: rgba(58, 16, 38, 0.78);
+}
+
+/* Clean non-overlapping top HUD geometry on desktop */
+.hud-top {
+  gap: 10px;
+}
+
+.hud-top-left {
+  width: 308px;
+  max-width: 308px;
+  flex-shrink: 0;
+}
+
+.hud-top-right {
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+.hud-toolbar {
+  flex-wrap: nowrap;
+  gap: 4px;
+  padding: 5px 7px;
+  max-width: 100%;
+}
+
+.toolbar-btn {
+  padding: 6px 8px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* Compact medium-desktop toolbar labels so top-left & top-right NEVER collide */
+@media (max-width: 1260px) {
+  .toolbar-label-wide {
+    display: none;
+  }
+}
+
+@media (max-width: 1060px) {
+  .toolbar-label {
+    display: none;
+  }
+  .hud-top-left {
+    width: 276px;
+    max-width: 276px;
+  }
+}
+
+/* Onboarding Strip (dismissible, centered cleanly without covering HUD) */
+.onboarding-strip {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(680px, calc(100vw - 28px));
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(18, 14, 12, 0.88);
+  border: 1px solid rgba(245, 204, 102, 0.5);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(10px);
+  font-size: 12px;
+  color: var(--hanji-light);
+  margin-top: auto;
+  margin-bottom: 8px;
+}
+
+.onboarding-text strong {
+  color: #ffe299;
+}
+
+.onboarding-close-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--hanji-muted);
+}
+
+.onboarding-close-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+  color: var(--hanji-light);
+}
+
+/* Bottom HUD 3-zone structure */
+.hud-bottom {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.hud-bottom-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+
+/* Inline desktop interact prompt stacked neatly above the skill bar — ZERO overlap */
+.interact-prompt-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(20, 16, 13, 0.94);
+  border: 1.5px solid var(--border-strong);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.interact-prompt-inline:hover {
+  background: rgba(185, 58, 46, 0.92);
+  transform: translateY(-2px);
+}
+
+/* 3D Chrono-Wave + 5-Hero Chrono-Legacy Skill Bar */
+.legacy-skill-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 14px;
+  background: rgba(18, 15, 13, 0.86);
+  border: 1px solid rgba(213, 169, 86, 0.34);
+}
+
+.legacy-bar-divider {
+  width: 1px;
+  height: 28px;
+  background: rgba(213, 169, 86, 0.25);
+  margin: 0 2px;
+}
+
+.legacy-skill-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(246, 239, 226, 0.06);
+  border: 1px solid rgba(213, 169, 86, 0.24);
+  color: var(--hanji-light);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.legacy-skill-btn:hover {
+  transform: translateY(-2px);
+  border-color: var(--royal-gold);
+  background: rgba(246, 239, 226, 0.13);
+}
+
+.legacy-skill-btn:active {
+  transform: scale(0.96);
+}
+
+.legacy-skill-btn.wave-primary {
+  background: linear-gradient(135deg, rgba(214, 59, 132, 0.78), rgba(185, 58, 46, 0.86));
+  border-color: rgba(255, 206, 132, 0.78);
+  color: #fff8eb;
+  box-shadow: 0 0 16px rgba(214, 59, 132, 0.35);
+}
+
+.legacy-skill-btn.wave-primary:hover {
+  background: linear-gradient(135deg, rgba(235, 74, 148, 0.92), rgba(206, 68, 55, 0.95));
+  box-shadow: 0 0 22px rgba(255, 198, 108, 0.5);
+}
+
+.legacy-skill-btn.unlocked {
+  border-color: var(--skill-accent, var(--royal-gold));
+  background: color-mix(in srgb, var(--skill-accent, #d5a956) 20%, rgba(20, 16, 13, 0.86));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--skill-accent, #d5a956) 32%, transparent);
+}
+
+.legacy-skill-btn.locked {
+  opacity: 0.58;
+  filter: grayscale(0.35);
+}
+
+.legacy-key-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 5px;
+  background: rgba(12, 10, 8, 0.75);
+  border: 1px solid rgba(255, 224, 152, 0.45);
+  color: #ffe39e;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.legacy-skill-icon {
+  font-size: 14px;
+  line-height: 1;
+}
+
+.legacy-skill-name {
+  font-size: 11.5px;
+}
+
+/* Hide touch D-pad & mobile action stack on desktop mouse/keyboard devices */
+.mobile-action-stack {
+  display: none;
+}
+
+@media (min-width: 769px) and (hover: hover) and (pointer: fine) {
+  .touch-pad-wrap {
+    display: none;
+  }
+}
+
+/* Toast sits cleanly beneath the top HUD without colliding with buttons */
+.toast-stack {
+  top: 72px;
+  max-width: min(460px, calc(100vw - 24px));
+}
+
+.toast-item {
+  text-align: center;
+  line-height: 1.4;
+}
+
+/* ============================================================================
+ * MOBILE ZERO-OVERLAP HUD OVERRIDES (<= 768px, e.g. iPhone 390x844 & 360x740)
+ * ============================================================================ */
+@media (max-width: 768px) {
+  .hud-layer {
+    padding: max(8px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom));
+    gap: 6px;
+  }
+
+  /* Stack top bar cleanly into 2 full-width non-overlapping rows! */
+  .hud-top {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .hud-top-right {
+    order: -1;
+    width: 100%;
+    align-items: stretch;
+  }
+
+  .hud-toolbar {
+    width: 100%;
+    justify-content: space-between;
+    gap: 3px;
+    padding: 4px 6px;
+  }
+
+  .toolbar-btn {
+    flex: 1 1 0;
+    padding: 5px 2px;
+    min-width: 0;
+    min-height: 30px;
+  }
+
+  .hud-top-left {
+    width: 100%;
+    max-width: 100%;
+    max-height: 44dvh;
+    overflow-y: auto;
+    gap: 6px;
+  }
+
+  .chapter-card {
+    padding: 7px 10px;
+  }
+
+  .chapter-title {
+    font-size: 13px;
+  }
+
+  .toast-stack {
+    top: 118px;
+  }
+
+  .onboarding-strip {
+    font-size: 11px;
+    padding: 6px 10px;
+    border-radius: 12px;
+    margin-bottom: 4px;
+  }
+
+  /* Mobile bottom: Left D-pad, Right docked Action Stack — NEVER overlaps or clips */
+  .hud-bottom {
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 6px;
+  }
+
+  .touch-pad-wrap {
+    flex-shrink: 0;
+  }
+
+  .dpad-cluster {
+    gap: 5px;
+  }
+
+  .dash-toggle-btn {
+    width: 42px;
+    height: 42px;
+    font-size: 9.5px;
+  }
+
+  .hud-bottom-center {
+    display: none;
+  }
+
+  .mobile-action-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: calc(100vw - 208px);
+  }
+
+  .mobile-interact-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 7px 11px;
+    border-radius: 999px;
+    background: rgba(20, 16, 13, 0.94);
+    border: 1.5px solid var(--border-strong);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+    color: var(--hanji-light);
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+
+  .mobile-interact-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+
+  .mobile-wave-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    max-width: 100%;
+    padding: 9px 13px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, rgba(214, 59, 132, 0.9), rgba(185, 58, 46, 0.94));
+    border: 1.5px solid rgba(255, 224, 152, 0.85);
+    color: #fff8eb;
+    font-size: 12px;
+    font-weight: 800;
+    box-shadow: 0 8px 24px rgba(214, 59, 132, 0.42);
+    white-space: nowrap;
+  }
+
+  .mobile-wave-btn:active {
+    transform: scale(0.95);
+  }
+}
+
+/* ============================================================================
+ * STEP 4: GOLDEN STORY CHOICE, IN-DIALOGUE MINI-GAME CTA & LEGACY BUFF STRIP
+ * ============================================================================ */
+.dialogue-choice-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+  margin-bottom: 6px;
+}
+
+.dialogue-minigame-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(255, 168, 76, 0.24), rgba(185, 58, 46, 0.34));
+  border: 1px solid rgba(255, 198, 120, 0.62);
+  color: #ffe2b3;
+  font-size: 12px;
+  font-weight: 700;
+  transition: transform 0.14s ease, background-color 0.14s ease;
+}
+
+.dialogue-minigame-cta:hover {
+  transform: translateY(-1px);
+  background: linear-gradient(135deg, rgba(255, 180, 92, 0.38), rgba(205, 68, 52, 0.48));
+}
+
+.choice-card.golden-choice {
+  background: linear-gradient(135deg, rgba(213, 169, 86, 0.24), rgba(185, 58, 46, 0.2));
+  border: 1.5px solid #f5cc66;
+  box-shadow: 0 0 24px rgba(245, 204, 102, 0.28);
+}
+
+.choice-card.golden-choice:hover {
+  background: linear-gradient(135deg, rgba(235, 188, 92, 0.34), rgba(205, 66, 52, 0.3));
+  border-color: #fff0b8;
+}
+
+.effect-tag.golden-tag {
+  background: rgba(245, 204, 102, 0.28);
+  color: #fff0b8;
+  border: 1px solid rgba(245, 204, 102, 0.6);
+}
+
+.golden-choice-hint {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(246, 239, 226, 0.04);
+  border: 1px dashed rgba(213, 169, 86, 0.36);
+  font-size: 11.5px;
+  color: var(--hanji-muted);
+  line-height: 1.45;
+}
+
+.golden-choice-hint strong {
+  color: #f5cc66;
+}
+
+.minigame-legacy-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.minigame-legacy-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(213, 169, 86, 0.16);
+  border: 1px solid rgba(245, 204, 102, 0.45);
+  color: #ffe8a6;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+

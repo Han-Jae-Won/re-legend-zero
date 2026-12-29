@@ -4,6 +4,7 @@ import React, { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { getHeroChapter } from "@/data/chapters";
+import { CHRONO_RIFTS_BY_HERO } from "@/data/chronoLegacy";
 import {
   getWorldTextures,
   type WorldTextureBundle,
@@ -2147,6 +2148,142 @@ export function GyeongbokgungWorld() {
 
       <BiomeWeatherParticles theme={theme} />
       <WorldRelicsAndObjectiveBeam />
+      <ChronoRiftField />
+    </group>
+  );
+}
+
+function ChronoRiftOrb({
+  position,
+  name,
+  phase,
+}: {
+  position: [number, number, number];
+  name: string;
+  phase: number;
+}) {
+  const coreRef = useRef<THREE.Mesh>(null);
+  const ringARef = useRef<THREE.Mesh>(null);
+  const ringBRef = useRef<THREE.Mesh>(null);
+  const auraRef = useRef<THREE.Mesh>(null);
+
+  useFrame(({ clock }) => {
+    const t = clock.getElapsedTime() + phase;
+    if (coreRef.current) {
+      coreRef.current.position.y = 1.65 + Math.sin(t * 2.4) * 0.24;
+      coreRef.current.rotation.y = t * 1.4;
+      coreRef.current.rotation.x = t * 0.85;
+    }
+    if (ringARef.current) {
+      ringARef.current.position.y = 1.65 + Math.sin(t * 2.4) * 0.24;
+      ringARef.current.rotation.x = Math.PI * 0.35 + Math.sin(t * 1.2) * 0.25;
+      ringARef.current.rotation.z = t * 1.7;
+    }
+    if (ringBRef.current) {
+      ringBRef.current.position.y = 1.65 + Math.sin(t * 2.4) * 0.24;
+      ringBRef.current.rotation.y = -t * 1.5;
+      ringBRef.current.rotation.x = -Math.PI * 0.32;
+    }
+    if (auraRef.current) {
+      const s = 0.92 + Math.sin(t * 3.8) * 0.14;
+      auraRef.current.scale.set(s, s, 1);
+    }
+  });
+
+  const handleRiftClick = (e: { stopPropagation: () => void }) => {
+    e.stopPropagation();
+    const store = useGameStore.getState();
+    if (!store.hasStarted || store.activeDialogue || store.activeDrawer !== "none") {
+      return;
+    }
+    const dist = Math.hypot(
+      store.playerPosition[0] - position[0],
+      store.playerPosition[2] - position[2]
+    );
+    if (dist <= 8.5) {
+      store.castChronoWave();
+    } else {
+      store.pushToast(
+        `🌀 「${name}」까지 ${Math.round(dist)}m — 가까이 이동해 F(시공 파동)로 정화하세요!`
+      );
+    }
+  };
+
+  return (
+    <group position={position} onClick={handleRiftClick}>
+      {/* Ground danger/target sigil ring */}
+      <mesh ref={auraRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 0]}>
+        <ringGeometry args={[0.95, 1.32, 32]} />
+        <meshBasicMaterial
+          color="#ff4b91"
+          transparent
+          opacity={0.72}
+          side={THREE.DoubleSide}
+          depthWrite={false}
+        />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 0]}>
+        <circleGeometry args={[0.9, 24]} />
+        <meshBasicMaterial
+          color="#460f2b"
+          transparent
+          opacity={0.42}
+          depthWrite={false}
+        />
+      </mesh>
+      {/* Subtle rising rift beacon column */}
+      <mesh position={[0, 2.4, 0]}>
+        <cylinderGeometry args={[0.26, 0.55, 4.8, 16, 1, true]} />
+        <meshBasicMaterial
+          color="#d63b84"
+          transparent
+          opacity={0.2}
+          side={THREE.DoubleSide}
+          depthWrite={false}
+        />
+      </mesh>
+      {/* Floating spinning Chrono-Rift octahedral crystal */}
+      <mesh ref={coreRef} position={[0, 1.65, 0]} castShadow>
+        <octahedronGeometry args={[0.56, 0]} />
+        <meshStandardMaterial
+          color="#ff3b7f"
+          emissive="#c9185c"
+          emissiveIntensity={1.2}
+          roughness={0.2}
+          metalness={0.65}
+        />
+      </mesh>
+      {/* Counter-rotating golden & crimson temporal rings */}
+      <mesh ref={ringARef} position={[0, 1.65, 0]}>
+        <torusGeometry args={[0.98, 0.055, 10, 32]} />
+        <meshBasicMaterial color="#ffd166" transparent opacity={0.86} />
+      </mesh>
+      <mesh ref={ringBRef} position={[0, 1.65, 0]}>
+        <torusGeometry args={[1.22, 0.04, 10, 32]} />
+        <meshBasicMaterial color="#ff5ca8" transparent opacity={0.78} />
+      </mesh>
+    </group>
+  );
+}
+
+function ChronoRiftField() {
+  const selectedHeroId = useGameStore((s) => s.selectedHeroId);
+  const purifiedRiftIds = useGameStore((s) => s.purifiedRiftIds);
+  const rifts = CHRONO_RIFTS_BY_HERO[selectedHeroId];
+
+  return (
+    <group>
+      {rifts.map((rift, idx) => {
+        if (purifiedRiftIds.includes(rift.id)) return null;
+        return (
+          <ChronoRiftOrb
+            key={rift.id}
+            position={rift.position}
+            name={rift.name}
+            phase={idx * 2.1}
+          />
+        );
+      })}
     </group>
   );
 }

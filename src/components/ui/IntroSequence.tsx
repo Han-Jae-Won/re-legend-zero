@@ -8,6 +8,7 @@ import {
   Play,
   Volume2,
   VolumeX,
+  Zap,
 } from "lucide-react";
 import { HERO_LIST } from "@/data/chapters";
 import { assetUrl } from "@/lib/assetUrl";
@@ -89,6 +90,7 @@ export function IntroSequence() {
   const showIntro = useGameStore((s) => s.showIntro);
   const audioMuted = useGameStore((s) => s.audioMuted);
   const finishIntro = useGameStore((s) => s.finishIntro);
+  const quickStartPlay = useGameStore((s) => s.quickStartPlay);
   const toggleAudioMuted = useGameStore((s) => s.toggleAudioMuted);
   const toggleLocale = useGameStore((s) => s.toggleLocale);
 
@@ -331,6 +333,18 @@ export function IntroSequence() {
               {t.introUnlock}
             </button>
           )}
+          <button
+            id="btn-intro-quick-play"
+            type="button"
+            className="intro-pill-btn quickplay"
+            onClick={(e) => {
+              e.stopPropagation();
+              quickStartPlay();
+            }}
+          >
+            <Zap size={13} />
+            {locale === "en" ? "Play 3D Now" : "바로 3D 플레이"}
+          </button>
           <button
             id="btn-intro-skip"
             type="button"

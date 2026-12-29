@@ -1,8 +1,22 @@
 "use client";
 
 import React, { useEffect } from "react";
-import { ChevronRight, Mic, MicOff, Volume2, X } from "lucide-react";
+import {
+  ChevronRight,
+  Gamepad2,
+  Lock,
+  Mic,
+  MicOff,
+  Sparkles,
+  Volume2,
+  X,
+} from "lucide-react";
 import { getHeroChapter } from "@/data/chapters";
+import {
+  CHRONO_RIFTS_BY_HERO,
+  GOLDEN_LEGACY_CHOICES,
+} from "@/data/chronoLegacy";
+import { HERO_MINIGAMES } from "@/data/contestMeta";
 import { soundEngine } from "@/lib/audio/soundEngine";
 import { useGameStore } from "@/store/gameStore";
 import type { KingdomStats } from "@/types/game";
@@ -41,10 +55,16 @@ export function DialogueModal() {
   const activeDialogue = useGameStore((s) => s.activeDialogue);
   const voiceEnabled = useGameStore((s) => s.voiceEnabled);
   const audioMuted = useGameStore((s) => s.audioMuted);
+  const inspectedRelicIds = useGameStore((s) => s.inspectedRelicIds);
+  const purifiedRiftIds = useGameStore((s) => s.purifiedRiftIds);
+  const unlockedLegacyIds = useGameStore((s) => s.unlockedLegacyIds);
+  const miniGameRecords = useGameStore((s) => s.miniGameRecords);
+
   const advanceDialogue = useGameStore((s) => s.advanceDialogue);
   const closeDialogue = useGameStore((s) => s.closeDialogue);
   const selectStoryChoice = useGameStore((s) => s.selectStoryChoice);
   const toggleVoiceEnabled = useGameStore((s) => s.toggleVoiceEnabled);
+  const openMiniGame = useGameStore((s) => s.openMiniGame);
 
   const currentLine = activeDialogue
     ? activeDialogue.lines[activeDialogue.lineIndex]
@@ -82,6 +102,19 @@ export function DialogueModal() {
     currentLine.speaker,
     currentLine.portrait
   );
+
+  const chapterClearedRifts = CHRONO_RIFTS_BY_HERO[selectedHeroId].filter((r) =>
+    purifiedRiftIds.includes(r.id)
+  ).length;
+  const hasMiniGameClear = Boolean(miniGameRecords[selectedHeroId]);
+  const goldenUnlocked =
+    Boolean(scene && scene.actNumber >= 3) &&
+    (inspectedRelicIds.length >= 2 ||
+      chapterClearedRifts >= 2 ||
+      unlockedLegacyIds.includes("sejong") ||
+      hasMiniGameClear);
+  const goldenChoice = GOLDEN_LEGACY_CHOICES[selectedHeroId];
+  const heroMiniGame = HERO_MINIGAMES[selectedHeroId];
 
   return (
     <div
@@ -166,9 +199,27 @@ export function DialogueModal() {
 
         {showChoices && scene ? (
           <div>
-            <div className="section-heading" style={{ marginTop: "4px" }}>
-              역사의 결단 — 선택을 내리십시오
+            <div className="dialogue-choice-header-row">
+              <div className="section-heading" style={{ marginBottom: 0 }}>
+                역사의 결단 — 선택을 내리십시오
+              </div>
+              {(scene.actNumber === 2 || scene.actNumber === 3) && (
+                <button
+                  id="btn-dialogue-launch-minigame"
+                  type="button"
+                  className="dialogue-minigame-cta"
+                  onClick={() => {
+                    soundEngine.stopSpeech();
+                    closeDialogue();
+                    openMiniGame(selectedHeroId);
+                  }}
+                >
+                  <Gamepad2 size={14} />
+                  ⚔️ 시련 직접 돌파: {heroMiniGame.title}
+                </button>
+              )}
             </div>
+
             <div className="choices-list">
               {scene.choices.map((choice, idx) => (
                 <button
@@ -207,6 +258,51 @@ export function DialogueModal() {
                   </div>
                 </button>
               ))}
+
+              {/* Exclusive Golden Chrono-Mastery 4th Choice (Act 3-4) */}
+              {scene.actNumber >= 3 && goldenUnlocked && (
+                <button
+                  id={`choice-btn-${goldenChoice.id}`}
+                  type="button"
+                  className="choice-card golden-choice"
+                  onClick={() => selectStoryChoice(scene, goldenChoice)}
+                >
+                  <div className="choice-title" style={{ color: "#ffe596" }}>
+                    <Sparkles
+                      size={14}
+                      style={{ display: "inline", marginRight: "6px", verticalAlign: "middle" }}
+                    />
+                    {goldenChoice.label}
+                  </div>
+                  <div className="choice-sub" style={{ color: "#f6e7c6" }}>
+                    {goldenChoice.description}
+                  </div>
+                  <div className="choice-effects">
+                    {(
+                      Object.entries(goldenChoice.effects) as [
+                        keyof KingdomStats,
+                        number,
+                      ][]
+                    ).map(([statKey, delta]) => (
+                      <span key={statKey} className="effect-tag pos">
+                        {chapter.statLabels[statKey]} +{delta}
+                      </span>
+                    ))}
+                    <span className="effect-tag golden-tag">★ 시공 계승 진결단</span>
+                  </div>
+                </button>
+              )}
+
+              {scene.actNumber >= 3 && !goldenUnlocked && (
+                <div className="golden-choice-hint">
+                  <Lock size={13} />
+                  <span>
+                    3D 유물 단서 2개 조사({inspectedRelicIds.length}/2) · 3D 균열 2개 정화(
+                    {chapterClearedRifts}/2) · 미니게임 돌파 · 세종 「훈민의 눈」 중 1개 달성 시{" "}
+                    <strong>★ 시공 계승 진결단</strong> 개방!
+                  </span>
+                </div>
+              )}
             </div>
           </div>
         ) : (

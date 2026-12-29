@@ -3,6 +3,11 @@
 import { create } from "zustand";
 import { getHeroChapter, HERO_LIST } from "@/data/chapters";
 import {
+  CHRONO_LEGACY_ORDER,
+  CHRONO_LEGACY_SKILLS,
+  CHRONO_RIFTS_BY_HERO,
+} from "@/data/chronoLegacy";
+import {
   ACHIEVEMENTS,
   HERO_MINIGAMES,
   type AchievementDefinition,
@@ -48,16 +53,27 @@ interface PersistedMetaState {
   miniGameRecords: Partial<Record<HeroId, MiniGameRecord>>;
   unlockedAchievementIds: string[];
   clearedHeroIds: HeroId[];
+  unlockedLegacyIds?: HeroId[];
 }
 
 function loadMetaFromStorage(): PersistedMetaState {
   if (typeof window === "undefined") {
-    return { miniGameRecords: {}, unlockedAchievementIds: [], clearedHeroIds: [] };
+    return {
+      miniGameRecords: {},
+      unlockedAchievementIds: [],
+      clearedHeroIds: [],
+      unlockedLegacyIds: [],
+    };
   }
   try {
     const raw = window.localStorage.getItem(META_STORAGE_KEY);
     if (!raw) {
-      return { miniGameRecords: {}, unlockedAchievementIds: [], clearedHeroIds: [] };
+      return {
+        miniGameRecords: {},
+        unlockedAchievementIds: [],
+        clearedHeroIds: [],
+        unlockedLegacyIds: [],
+      };
     }
     const parsed = JSON.parse(raw) as Partial<PersistedMetaState>;
     return {
@@ -68,9 +84,17 @@ function loadMetaFromStorage(): PersistedMetaState {
       clearedHeroIds: Array.isArray(parsed.clearedHeroIds)
         ? parsed.clearedHeroIds
         : [],
+      unlockedLegacyIds: Array.isArray(parsed.unlockedLegacyIds)
+        ? parsed.unlockedLegacyIds
+        : [],
     };
   } catch {
-    return { miniGameRecords: {}, unlockedAchievementIds: [], clearedHeroIds: [] };
+    return {
+      miniGameRecords: {},
+      unlockedAchievementIds: [],
+      clearedHeroIds: [],
+      unlockedLegacyIds: [],
+    };
   }
 }
 
@@ -106,6 +130,14 @@ export interface ToastMessage {
   text: string;
 }
 
+export interface SkillPulseEvent {
+  id: number;
+  heroId: HeroId;
+  name: string;
+  color: string;
+  effectText: string;
+}
+
 interface GameStoreState {
   // Active Hero Chapter
   selectedHeroId: HeroId;
@@ -120,6 +152,7 @@ interface GameStoreState {
   hasSavedData: boolean;
   isHydrated: boolean;
   lastSavedAt: string | null;
+  onboardingDismissed: boolean;
 
   // Player transform
   playerPosition: [number, number, number];
@@ -146,10 +179,15 @@ interface GameStoreState {
   audioMuted: boolean;
   voiceEnabled: boolean;
 
-  // Contest Game Features: Mini-Games, Achievements & Cross-Hero Progression
+  // Contest Game Features: Mini-Games, Achievements, 3D Chrono-Rifts & Cross-Era Legacy
   activeMiniGame: HeroId | null;
   miniGameRecords: Partial<Record<HeroId, MiniGameRecord>>;
   clearedHeroIds: HeroId[];
+  unlockedLegacyIds: HeroId[];
+  purifiedRiftIds: string[];
+  activeSkillPulse: SkillPulseEvent | null;
+  surgeUntilMs: number;
+  lastSkillCastMs: number;
   unlockedAchievementIds: string[];
   achievementBanner: AchievementDefinition | null;
 
@@ -164,7 +202,9 @@ interface GameStoreState {
   hydrateFromStorage: () => Promise<void>;
   toggleLocale: () => void;
   finishIntro: () => void;
+  quickStartPlay: () => void;
   replayIntro: () => void;
+  dismissOnboarding: () => void;
   selectHeroChapter: (
     heroId: HeroId,
     options?: { startPlaying?: boolean; forceNew?: boolean }
@@ -184,10 +224,16 @@ interface GameStoreState {
   pushToast: (text: string) => void;
   triggerMissionFx: (fx: Omit<MissionFxEvent, "id">) => void;
 
-  // Mini-Games & Achievements
+  // Mini-Games, 3D Chrono-Rift Combat, Chrono-Legacy Skills & Achievements
   openMiniGame: (heroId?: HeroId) => void;
   closeMiniGame: () => void;
   completeMiniGame: (heroId: HeroId, score: number, rank: MiniGameRank) => void;
+  unlockLegacySkill: (heroId: HeroId) => void;
+  unlockAllLegacyDemo: () => void;
+  castLegacySkill: (heroId: HeroId) => void;
+  castChronoWave: () => void;
+  purifyNearbyRifts: (origin?: [number, number, number], radius?: number) => number;
+  respawnChapterRifts: () => void;
   unlockAchievement: (achievementId: string) => void;
 
   // Interactions & Story
@@ -230,6 +276,7 @@ function applyStatDelta(
 }
 
 let toastCounter = 0;
+let heroSelectSeq = 0;
 
 export const useGameStore = create<GameStoreState>((set, get) => ({
   selectedHeroId: "sejong",
@@ -241,6 +288,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   hasSavedData: false,
   isHydrated: false,
   lastSavedAt: null,
+  onboardingDismissed: false,
 
   playerPosition: [...DEFAULT_SPAWN],
   playerRotationY: DEFAULT_ROT_Y,
@@ -267,6 +315,11 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   activeMiniGame: null,
   miniGameRecords: {},
   clearedHeroIds: [],
+  unlockedLegacyIds: [],
+  purifiedRiftIds: [],
+  activeSkillPulse: null,
+  surgeUntilMs: 0,
+  lastSkillCastMs: 0,
   unlockedAchievementIds: [],
   achievementBanner: null,
 
@@ -281,6 +334,12 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const loadedSaves: Partial<Record<HeroId, SavePayloadV1>> = {};
     const meta = loadMetaFromStorage();
     const clearedSet = new Set<HeroId>(meta.clearedHeroIds);
+    const legacySet = new Set<HeroId>(meta.unlockedLegacyIds ?? []);
+
+    // Any hero whose mini-game was cleared automatically grants their Chrono-Legacy skill
+    for (const hId of Object.keys(meta.miniGameRecords) as HeroId[]) {
+      legacySet.add(hId);
+    }
 
     let savedLocale: Locale = "ko";
     if (typeof window !== "undefined") {
@@ -300,6 +359,9 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
           currentAct: saved.currentAct,
           savedAt: saved.savedAt,
         };
+        if (saved.currentAct >= 3) {
+          legacySet.add(hero.id);
+        }
         if (saved.currentAct >= 5) {
           clearedSet.add(hero.id);
         }
@@ -307,6 +369,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     }
 
     const clearedHeroIds = [...clearedSet];
+    const unlockedLegacyIds = [...legacySet];
     const activeId = get().selectedHeroId;
     const activeSave = loadedSaves[activeId];
 
@@ -318,6 +381,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         miniGameRecords: meta.miniGameRecords,
         unlockedAchievementIds: meta.unlockedAchievementIds,
         clearedHeroIds,
+        unlockedLegacyIds,
         hasSavedData: true,
         isHydrated: true,
         lastSavedAt: activeSave.savedAt,
@@ -342,6 +406,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         miniGameRecords: meta.miniGameRecords,
         unlockedAchievementIds: meta.unlockedAchievementIds,
         clearedHeroIds,
+        unlockedLegacyIds,
         isHydrated: true,
         hasSavedData: false,
       });
@@ -371,6 +436,22 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     set({ showIntro: false });
   },
 
+  quickStartPlay: () => {
+    soundEngine.stopSpeech();
+    soundEngine.unlock();
+    const state = get();
+    set({ showIntro: false });
+    if (state.hasSavedData) {
+      get().continueGame();
+    } else {
+      void get().startNewGame();
+    }
+  },
+
+  dismissOnboarding: () => {
+    set({ onboardingDismissed: true });
+  },
+
   replayIntro: () => {
     soundEngine.stopAmbience();
     soundEngine.stopSpeech();
@@ -383,9 +464,17 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   },
 
   selectHeroChapter: async (heroId, options) => {
+    const seq = ++heroSelectSeq;
     const state = get();
-    // Save current hero before switching if already playing
-    if (state.hasStarted && state.selectedHeroId !== heroId) {
+    const prevHeroId = state.selectedHeroId;
+
+    // Immediately reflect card selection in UI so clicks never feel lagged or dropped
+    if (prevHeroId !== heroId) {
+      set({ selectedHeroId: heroId });
+    }
+
+    // Save previous hero before switching if already playing
+    if (state.hasStarted && prevHeroId !== heroId) {
       await state.persistNow();
     }
 
@@ -394,18 +483,21 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       ? null
       : await loadFromIndexedDb(slotKeyForHero(heroId));
 
+    // Bail if user clicked another hero card while IndexedDB was loading
+    if (seq !== heroSelectSeq) return;
+
     soundEngine.playClick();
 
     if (saved && saved.schemaVersion === 1) {
       soundEngine.setMuted(saved.audioMuted);
       set({
         selectedHeroId: heroId,
-        hasStarted: options?.startPlaying ? true : state.hasStarted,
+        hasStarted: options?.startPlaying ? true : get().hasStarted,
         hasSavedData: true,
         lastSavedAt: saved.savedAt,
         playerPosition: saved.playerPosition,
         playerRotationY: saved.playerRotationY,
-        teleportNonce: state.teleportNonce + 1,
+        teleportNonce: get().teleportNonce + 1,
         currentAct: saved.currentAct,
         stats: saved.stats,
         historyAlignment: saved.historyAlignment,
@@ -422,15 +514,16 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     } else {
       if (options?.forceNew) {
         await clearIndexedDb(slotKeyForHero(heroId));
+        if (seq !== heroSelectSeq) return;
       }
       set({
         selectedHeroId: heroId,
-        hasStarted: options?.startPlaying ? true : state.hasStarted,
+        hasStarted: options?.startPlaying ? true : get().hasStarted,
         hasSavedData: Boolean(options?.startPlaying),
         lastSavedAt: null,
         playerPosition: [...DEFAULT_SPAWN],
         playerRotationY: DEFAULT_ROT_Y,
-        teleportNonce: state.teleportNonce + 1,
+        teleportNonce: get().teleportNonce + 1,
         currentAct: 1,
         stats: { ...chapter.initialStats },
         historyAlignment: 0,
@@ -566,22 +659,33 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       ? applyStatDelta(state.stats, bonusDelta)
       : state.stats;
 
+    const prevLegacy = get().unlockedLegacyIds;
+    const newlyUnlockedLegacy = !prevLegacy.includes(heroId);
+    const nextLegacyIds = newlyUnlockedLegacy
+      ? [...prevLegacy, heroId]
+      : prevLegacy;
+
     set({
       miniGameRecords: nextRecords,
       stats: nextStats,
+      unlockedLegacyIds: nextLegacyIds,
     });
 
     saveMetaToStorage({
       miniGameRecords: nextRecords,
       unlockedAchievementIds: get().unlockedAchievementIds,
       clearedHeroIds: get().clearedHeroIds,
+      unlockedLegacyIds: nextLegacyIds,
     });
 
     soundEngine.playMissionBurst();
+    const legacyDef = CHRONO_LEGACY_SKILLS[heroId];
     get().triggerMissionFx({
       kind: "quest-complete",
       title: `${meta.title} · ${rank}등급 달성!`,
-      subtitle: `${score.toLocaleString()}점 기록 · ${meta.rewardLabel}`,
+      subtitle: newlyUnlockedLegacy
+        ? `${score.toLocaleString()}점 · ✨ 계승 능력 「${legacyDef.name}」 해금!`
+        : `${score.toLocaleString()}점 기록 · ${meta.rewardLabel}`,
       stampText: `${rank}급`,
       accentColor: meta.accentColor,
       statDeltas: applyToCurrent
@@ -591,6 +695,12 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
           }))
         : [],
     });
+
+    if (newlyUnlockedLegacy) {
+      get().pushToast(
+        `✨ 시공 계승 능력 「${legacyDef.name}」 해금! (${legacyDef.shortEffect})`
+      );
+    }
 
     // Unlock mini-game achievements
     get().unlockAchievement(`minigame_${heroId}`);
@@ -614,6 +724,239 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     }
   },
 
+  unlockLegacySkill: (heroId) => {
+    const state = get();
+    if (state.unlockedLegacyIds.includes(heroId)) return;
+    const nextLegacyIds = [...state.unlockedLegacyIds, heroId];
+    set({ unlockedLegacyIds: nextLegacyIds });
+    saveMetaToStorage({
+      miniGameRecords: state.miniGameRecords,
+      unlockedAchievementIds: state.unlockedAchievementIds,
+      clearedHeroIds: state.clearedHeroIds,
+      unlockedLegacyIds: nextLegacyIds,
+    });
+    const def = CHRONO_LEGACY_SKILLS[heroId];
+    get().pushToast(
+      `✨ 시대 계승 능력 「${def.name}」 해금! (${def.shortEffect})`
+    );
+  },
+
+  unlockAllLegacyDemo: () => {
+    const state = get();
+    const allIds: HeroId[] = [...CHRONO_LEGACY_ORDER];
+    set({ unlockedLegacyIds: allIds });
+    saveMetaToStorage({
+      miniGameRecords: state.miniGameRecords,
+      unlockedAchievementIds: state.unlockedAchievementIds,
+      clearedHeroIds: state.clearedHeroIds,
+      unlockedLegacyIds: allIds,
+    });
+    soundEngine.playTrophyUnlock();
+    get().pushToast(
+      "✨ 5대 위인 시공 계승 능력이 모두 해금되었습니다! (1~5 키 또는 하단 스킬 바로 발동)"
+    );
+  },
+
+  castLegacySkill: (heroId) => {
+    const state = get();
+    const def = CHRONO_LEGACY_SKILLS[heroId];
+    if (!state.unlockedLegacyIds.includes(heroId)) {
+      get().pushToast(`🔒 「${def.name}」 미해금 — ${def.unlockHint}`);
+      return;
+    }
+    const now = Date.now();
+    if (now - state.lastSkillCastMs < 4000) {
+      const waitSec = Math.ceil((4000 - (now - state.lastSkillCastMs)) / 1000);
+      get().pushToast(`⏳ 시공 계승 스킬 재사용 대기 (${waitSec}초)`);
+      return;
+    }
+
+    const pulseId = now;
+    const surgeMs =
+      heroId === "yisunsin" || heroId === "gwanggaeto" ? now + 6500 : now + 4500;
+
+    set({
+      activeSkillPulse: {
+        id: pulseId,
+        heroId,
+        name: def.name,
+        color: def.color,
+        effectText: def.worldEffect,
+      },
+      surgeUntilMs: surgeMs,
+      lastSkillCastMs: now,
+    });
+
+    soundEngine.playMissionBurst();
+
+    // Sejong's Eye of Hunmin actively reveals nearest uninspected 3D clue/relic!
+    const purgedCount = get().purifyNearbyRifts(state.playerPosition, 8.5);
+    if (purgedCount === 0) {
+      if (heroId === "sejong") {
+        const chapter = getHeroChapter(state.selectedHeroId);
+        const nextRelic = chapter.relics.find(
+          (r) => !state.inspectedRelicIds.includes(r.id)
+        );
+        if (nextRelic) {
+          get().pushToast(
+            `👁️ 훈민의 눈 발동! 미조사 단서 감지: 「${nextRelic.name}」 (${nextRelic.subtitle})`
+          );
+        } else {
+          get().pushToast(
+            `👁️ 훈민의 눈 발동! 이 시대의 모든 유물 단서가 해독되었습니다.`
+          );
+        }
+      } else {
+        get().pushToast(`${def.icon} 「${def.name}」 발동! ${def.worldEffect}`);
+      }
+    }
+
+    if (typeof window !== "undefined") {
+      window.setTimeout(() => {
+        set((s) =>
+          s.activeSkillPulse?.id === pulseId ? { activeSkillPulse: null } : s
+        );
+      }, 2400);
+    }
+  },
+
+  castChronoWave: () => {
+    const state = get();
+    if (!state.hasStarted || state.activeDialogue || state.activeMiniGame) return;
+    const now = Date.now();
+    if (now - state.lastSkillCastMs < 1100) return;
+
+    const chapter = getHeroChapter(state.selectedHeroId);
+    const def = CHRONO_LEGACY_SKILLS[state.selectedHeroId];
+    const pulseId = now;
+
+    set({
+      activeSkillPulse: {
+        id: pulseId,
+        heroId: state.selectedHeroId,
+        name: `${chapter.heroName.replace(/\s*\([^)]*\)/, "")} 시공 파동`,
+        color: def.color,
+        effectText: "주변 시간 균열 정화 파동",
+      },
+      surgeUntilMs: Math.max(state.surgeUntilMs, now + 2200),
+      lastSkillCastMs: now,
+    });
+
+    soundEngine.playChoice();
+    const purgedCount = get().purifyNearbyRifts(state.playerPosition, 7.2);
+    if (purgedCount === 0) {
+      const rifts = CHRONO_RIFTS_BY_HERO[state.selectedHeroId];
+      const remaining = rifts.filter((r) => !state.purifiedRiftIds.includes(r.id));
+      if (remaining.length > 0) {
+        const nearest = remaining.reduce((best, cur) => {
+          const dCur = Math.hypot(
+            cur.position[0] - state.playerPosition[0],
+            cur.position[2] - state.playerPosition[2]
+          );
+          const dBest = Math.hypot(
+            best.position[0] - state.playerPosition[0],
+            best.position[2] - state.playerPosition[2]
+          );
+          return dCur < dBest ? cur : best;
+        }, remaining[0]);
+        const dist = Math.round(
+          Math.hypot(
+            nearest.position[0] - state.playerPosition[0],
+            nearest.position[2] - state.playerPosition[2]
+          )
+        );
+        get().pushToast(
+          `⚡ 시공 파동 발동! 가장 가까운 균열 「${nearest.name}」까지 ${dist}m`
+        );
+      } else {
+        get().pushToast("✨ 이 시대의 모든 3D 시간 균열이 정화되었습니다!");
+      }
+    }
+
+    if (typeof window !== "undefined") {
+      window.setTimeout(() => {
+        set((s) =>
+          s.activeSkillPulse?.id === pulseId ? { activeSkillPulse: null } : s
+        );
+      }, 1700);
+    }
+  },
+
+  purifyNearbyRifts: (origin, radius = 7.2) => {
+    const state = get();
+    const pos = origin ?? state.playerPosition;
+    const chapter = getHeroChapter(state.selectedHeroId);
+    const chapterRifts = CHRONO_RIFTS_BY_HERO[state.selectedHeroId];
+    const hitRifts = chapterRifts.filter((rift) => {
+      if (state.purifiedRiftIds.includes(rift.id)) return false;
+      const dist = Math.hypot(rift.position[0] - pos[0], rift.position[2] - pos[2]);
+      return dist <= radius;
+    });
+
+    if (hitRifts.length === 0) return 0;
+
+    let nextStats = { ...state.stats };
+    const mergedDelta: Partial<KingdomStats> = {};
+    for (const r of hitRifts) {
+      nextStats = applyStatDelta(nextStats, r.rewardStats);
+      (Object.entries(r.rewardStats) as [keyof KingdomStats, number][]).forEach(
+        ([k, v]) => {
+          mergedDelta[k] = (mergedDelta[k] ?? 0) + (v ?? 0);
+        }
+      );
+    }
+
+    const nextPurified = [
+      ...state.purifiedRiftIds,
+      ...hitRifts.map((r) => r.id),
+    ];
+    const chapterDoneCount = chapterRifts.filter((r) =>
+      nextPurified.includes(r.id)
+    ).length;
+
+    set({
+      stats: nextStats,
+      purifiedRiftIds: nextPurified,
+    });
+
+    soundEngine.playMissionBurst();
+    const allDone = chapterDoneCount >= chapterRifts.length;
+
+    get().triggerMissionFx({
+      kind: "quest-complete",
+      title: allDone
+        ? `${chapter.heroName.replace(/\s*\([^)]*\)/, "")} 3D 시공 균열 완전 정화!`
+        : `${hitRifts[0].name} 정화! (${chapterDoneCount}/${chapterRifts.length})`,
+      subtitle: allDone
+        ? "모든 시간 왜곡체가 소멸하고 시대 계승 능력이 각성했습니다!"
+        : hitRifts[0].subtitle,
+      stampText: allDone ? "정화" : "격파",
+      accentColor: allDone ? "#f5cc66" : chapter.themeColor,
+      statDeltas: Object.entries(mergedDelta).map(([k, v]) => ({
+        label: chapter.statLabels[k as keyof KingdomStats],
+        delta: v ?? 0,
+      })),
+    });
+
+    if (allDone) {
+      get().unlockLegacySkill(state.selectedHeroId);
+    }
+    void get().persistNow();
+    return hitRifts.length;
+  },
+
+  respawnChapterRifts: () => {
+    const state = get();
+    const chapterIds = new Set(
+      CHRONO_RIFTS_BY_HERO[state.selectedHeroId].map((r) => r.id)
+    );
+    set({
+      purifiedRiftIds: state.purifiedRiftIds.filter((id) => !chapterIds.has(id)),
+    });
+    soundEngine.playChoice();
+    get().pushToast("🌀 이 시대의 3D 시간 균열 3개가 다시 출현했습니다!");
+  },
+
   unlockAchievement: (achievementId) => {
     const state = get();
     if (state.unlockedAchievementIds.includes(achievementId)) return;
@@ -629,6 +972,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       miniGameRecords: state.miniGameRecords,
       unlockedAchievementIds: nextIds,
       clearedHeroIds: state.clearedHeroIds,
+      unlockedLegacyIds: state.unlockedLegacyIds,
     });
     soundEngine.playTrophyUnlock();
 
@@ -897,7 +1241,12 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const chapter = getHeroChapter(state.selectedHeroId);
     soundEngine.playMissionBurst();
 
-    const nextStats = applyStatDelta(state.stats, choice.effects);
+    const effectiveEffects: Partial<KingdomStats> = { ...choice.effects };
+    if (state.unlockedLegacyIds.includes("yugwansun")) {
+      effectiveEffects.people = (effectiveEffects.people ?? 0) + 6;
+    }
+
+    const nextStats = applyStatDelta(state.stats, effectiveEffects);
     const mainQuestId = `main-act-${scene.actNumber}`;
     const nextCompletedScenes = state.completedSceneIds.includes(scene.id)
       ? state.completedSceneIds
@@ -939,12 +1288,16 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     });
 
     get().unlockAchievement("first_choice");
+    if (scene.actNumber >= 2) {
+      get().unlockLegacySkill(state.selectedHeroId);
+    }
 
     if (finishedChapter) {
       saveMetaToStorage({
         miniGameRecords: get().miniGameRecords,
         unlockedAchievementIds: get().unlockedAchievementIds,
         clearedHeroIds: nextClearedHeroIds,
+        unlockedLegacyIds: get().unlockedLegacyIds,
       });
       if (nextAlignment < 15) {
         get().unlockAchievement("butterfly_reformer");
@@ -959,13 +1312,14 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       }
     }
 
+    const isGolden = choice.id.startsWith("golden_");
     get().triggerMissionFx({
       kind: "choice",
       title: `${scene.title} 결단`,
       subtitle: choice.epilogueNote,
-      stampText: finishedChapter ? "완결" : "결단",
-      accentColor: chapter.themeColor,
-      statDeltas: Object.entries(choice.effects).map(([k, v]) => ({
+      stampText: finishedChapter ? "완결" : isGolden ? "진결단" : "결단",
+      accentColor: isGolden ? "#f5cc66" : chapter.themeColor,
+      statDeltas: Object.entries(effectiveEffects).map(([k, v]) => ({
         label: chapter.statLabels[k as keyof KingdomStats],
         delta: v ?? 0,
       })),

@@ -241,6 +241,23 @@ export function GameDrawers() {
                   >
                     📰 2026 나비효과 엔딩
                   </button>
+                  <button
+                    id="btn-demo-unlock-legacy"
+                    type="button"
+                    className="btn-secondary demo-jump-btn"
+                    style={{
+                      gridColumn: "1 / -1",
+                      borderColor: "rgba(245, 204, 102, 0.58)",
+                      color: "#ffe49a",
+                      background: "rgba(213, 169, 86, 0.14)",
+                    }}
+                    onClick={() => {
+                      useGameStore.getState().unlockAllLegacyDemo();
+                      setActiveDrawer("none");
+                    }}
+                  >
+                    ✨ 5대 시대 계승 능력 전체 체험 해금 (1~5 스킬 즉시 발동)
+                  </button>
                 </div>
               </div>
               <div className="arcade-progress-banner">
@@ -367,17 +384,27 @@ export function GameDrawers() {
             <>
               <div>
                 <div className="section-heading">
-                  플레이 가능한 주역 위인 (5대 챕터 — 각 챕터별 독립 저장)
+                  플레이 가능한 주역 위인 (5대 챕터 — 카드를 클릭하면 바로 전환)
                 </div>
                 <div className="hero-selector-grid">
                   {HERO_LIST.map((hero) => {
                     const isCurrent = hero.id === selectedHeroId;
                     const saved = savedHeroSummary[hero.id];
                     return (
-                      <div
+                      <button
                         key={hero.id}
+                        id={`btn-switch-hero-${hero.id}`}
+                        type="button"
                         className={`hero-select-card ${isCurrent ? "selected" : ""}`}
-                        style={{ cursor: "default" }}
+                        onClick={() => {
+                          if (isCurrent) {
+                            setActiveDrawer("none");
+                          } else {
+                            void selectHeroChapter(hero.id, {
+                              startPlaying: true,
+                            });
+                          }
+                        }}
                       >
                         <div className="hero-select-portrait">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -398,27 +425,20 @@ export function GameDrawers() {
                                 현재 플레이 중
                               </span>
                             ) : (
-                              <button
-                                id={`btn-switch-hero-${hero.id}`}
-                                type="button"
+                              <span
                                 className="btn-primary"
                                 style={{
-                                  padding: "6px 12px",
+                                  padding: "5px 11px",
                                   fontSize: "12px",
                                 }}
-                                onClick={() =>
-                                  void selectHeroChapter(hero.id, {
-                                    startPlaying: true,
-                                  })
-                                }
                               >
                                 <Play size={12} />
                                 {saved ? "이어하기" : "이 위인으로 플레이"}
-                              </button>
+                              </span>
                             )}
                           </div>
                         </div>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>

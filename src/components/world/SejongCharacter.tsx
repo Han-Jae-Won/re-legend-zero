@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { getHeroChapter } from "@/data/chapters";
+import { CHRONO_LEGACY_ORDER } from "@/data/chronoLegacy";
 import { soundEngine } from "@/lib/audio/soundEngine";
 import { getWorldTextures } from "@/lib/textures/worldTextures";
 import {
@@ -216,6 +217,103 @@ function ClickTargetBeacon({
   );
 }
 
+function SkillPulseAura({
+  posRef,
+}: {
+  posRef: React.MutableRefObject<THREE.Vector3>;
+}) {
+  const activeSkillPulse = useGameStore((s) => s.activeSkillPulse);
+  const groupRef = useRef<THREE.Group>(null);
+  const outerRingRef = useRef<THREE.Mesh>(null);
+  const innerRingRef = useRef<THREE.Mesh>(null);
+  const pillarRef = useRef<THREE.Mesh>(null);
+  const startTimeRef = useRef<number>(0);
+  const pulseIdRef = useRef<number | null>(null);
+
+  useFrame(({ clock }) => {
+    const grp = groupRef.current;
+    if (!grp) return;
+    if (!activeSkillPulse) {
+      grp.visible = false;
+      pulseIdRef.current = null;
+      return;
+    }
+
+    if (pulseIdRef.current !== activeSkillPulse.id) {
+      pulseIdRef.current = activeSkillPulse.id;
+      startTimeRef.current = clock.getElapsedTime();
+    }
+
+    const age = clock.getElapsedTime() - startTimeRef.current;
+    const duration = 1.65;
+    if (age >= duration) {
+      grp.visible = false;
+      return;
+    }
+
+    const t = age / duration;
+    const easeOut = 1 - Math.pow(1 - t, 2.4);
+    grp.visible = true;
+    grp.position.set(posRef.current.x, posRef.current.y + 0.08, posRef.current.z);
+
+    if (outerRingRef.current) {
+      const s = 0.8 + easeOut * 11.5;
+      outerRingRef.current.scale.set(s, s, 1);
+      const mat = outerRingRef.current.material as THREE.MeshBasicMaterial;
+      mat.opacity = Math.max(0, (1 - t) * 0.88);
+    }
+    if (innerRingRef.current) {
+      const s = 0.5 + easeOut * 7.2;
+      innerRingRef.current.scale.set(s, s, 1);
+      const mat = innerRingRef.current.material as THREE.MeshBasicMaterial;
+      mat.opacity = Math.max(0, (1 - t) * 0.65);
+    }
+    if (pillarRef.current) {
+      const ps = 0.7 + easeOut * 1.4;
+      pillarRef.current.scale.set(ps, 1 + easeOut * 0.9, ps);
+      const mat = pillarRef.current.material as THREE.MeshBasicMaterial;
+      mat.opacity = Math.max(0, (1 - t * 1.25) * 0.44);
+    }
+  });
+
+  const color = activeSkillPulse?.color ?? "#f5cc66";
+
+  return (
+    <group ref={groupRef} visible={false}>
+      <mesh ref={outerRingRef} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[0.52, 0.72, 40]} />
+        <meshBasicMaterial
+          color={color}
+          transparent
+          opacity={0.85}
+          side={THREE.DoubleSide}
+          depthWrite={false}
+        />
+      </mesh>
+      <mesh ref={innerRingRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>
+        <ringGeometry args={[0.38, 0.5, 36]} />
+        <meshBasicMaterial
+          color="#fff4cc"
+          transparent
+          opacity={0.6}
+          side={THREE.DoubleSide}
+          depthWrite={false}
+        />
+      </mesh>
+      <mesh ref={pillarRef} position={[0, 2.2, 0]}>
+        <cylinderGeometry args={[0.45, 0.95, 4.4, 24, 1, true]} />
+        <meshBasicMaterial
+          color={color}
+          transparent
+          opacity={0.35}
+          side={THREE.DoubleSide}
+          depthWrite={false}
+        />
+      </mesh>
+    </group>
+  );
+}
+
 export function SejongController() {
   const { camera, gl } = useThree();
 
@@ -246,6 +344,7 @@ export function SejongController() {
   const smoothLookAtRef = useRef(new THREE.Vector3(0, 1.75, 20));
   const shakeTimerRef = useRef(0);
   const lastMissionFxIdRef = useRef<number | null>(null);
+  const lastSkillPulseIdRef = useRef<number | null>(null);
   const dustQueueRef = useRef<
     Array<{ x: number; y: number; z: number; sprinting: boolean }>
   >([]);
@@ -284,6 +383,9 @@ export function SejongController() {
       const store = useGameStore.getState();
       if (!store.hasStarted || store.activeMiniGame) return;
 
+      const canFieldAction =
+        !store.activeDialogue && store.activeDrawer === "none";
+
       if (code === "KeyE" || code === "Space" || code === "Enter") {
         if (store.activeDialogue) {
           e.preventDefault();
@@ -291,6 +393,26 @@ export function SejongController() {
         } else if (store.activeDrawer === "none" && store.nearbyInteractable) {
           e.preventDefault();
           store.triggerNearbyInteraction();
+        } else if (code === "Space" && canFieldAction) {
+          e.preventDefault();
+          store.castChronoWave();
+        }
+      } else if (code === "KeyF" && canFieldAction) {
+        e.preventDefault();
+        store.castChronoWave();
+      } else if (
+        canFieldAction &&
+        (code === "Digit1" ||
+          code === "Digit2" ||
+          code === "Digit3" ||
+          code === "Digit4" ||
+          code === "Digit5")
+      ) {
+        const idx = Number(code.replace("Digit", "")) - 1;
+        const heroId = CHRONO_LEGACY_ORDER[idx];
+        if (heroId) {
+          e.preventDefault();
+          store.castLegacySkill(heroId);
         }
       } else if (code === "KeyQ") {
         if (!store.activeDialogue) {
@@ -441,13 +563,20 @@ export function SejongController() {
     const dt = Math.min(delta, 0.05);
     const store = useGameStore.getState();
 
-    // Detect new Mission FX to fire punchy camera shake
+    // Detect new Mission FX or 3D Skill Pulse to fire punchy camera shake
     if (
       store.activeMissionFx &&
       store.activeMissionFx.id !== lastMissionFxIdRef.current
     ) {
       lastMissionFxIdRef.current = store.activeMissionFx.id;
       shakeTimerRef.current = 0.5;
+    }
+    if (
+      store.activeSkillPulse &&
+      store.activeSkillPulse.id !== lastSkillPulseIdRef.current
+    ) {
+      lastSkillPulseIdRef.current = store.activeSkillPulse.id;
+      shakeTimerRef.current = Math.max(shakeTimerRef.current, 0.28);
     }
 
     // Freeze walking while title screen, dialogue, drawer, or mini-game is open
@@ -527,7 +656,11 @@ export function SejongController() {
 
     if (isMoving) {
       speedRatioRef.current = sprinting ? 1 : 0;
-      const moveSpeed = sprinting ? 10.2 : 6.2;
+      const gwanggaetoBoost = store.unlockedLegacyIds.includes("gwanggaeto")
+        ? 1.18
+        : 1.0;
+      const surgeBoost = Date.now() < store.surgeUntilMs ? 1.22 : 1.0;
+      const moveSpeed = (sprinting ? 10.2 : 6.2) * gwanggaetoBoost * surgeBoost;
 
       const prevX = posRef.current.x;
       const prevZ = posRef.current.z;
@@ -739,6 +872,7 @@ export function SejongController() {
         />
       </group>
       <ClickTargetBeacon targetRef={clickTargetRef} />
+      <SkillPulseAura posRef={posRef} />
       <FootstepParticles spawnQueueRef={dustQueueRef} />
     </>
   );
