@@ -1,0 +1,20 @@
+{
+  "name": "RE:LEGEND ZERO — 5대 위인 3D 역사 회귀 RPG",
+  "short_name": "RE:LEGEND ZERO",
+  "description": "세종대왕·이순신·정조·광개토대왕·유관순 5대 역사 위인으로 회귀하는 3D 역사 RPG & 아케이드 게임",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#161412",
+  "theme_color": "#161412",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "./images/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

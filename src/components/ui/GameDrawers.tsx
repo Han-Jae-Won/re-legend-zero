@@ -66,7 +66,13 @@ export function GameDrawers() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  if (activeDrawer === "none") return null;
+  if (
+    activeDrawer === "none" ||
+    activeDrawer === "quiz" ||
+    activeDrawer === "relic3d"
+  ) {
+    return null;
+  }
 
   const chapter = getHeroChapter(selectedHeroId);
 
@@ -152,7 +158,7 @@ export function GameDrawers() {
             {activeDrawer === "heroes" &&
               "역사 위인 도감 · 플레이어 위인 전환"}
             {activeDrawer === "arcade" &&
-              "시그니처 미니게임 5종 · 업적 트로피"}
+              "시그니처 미니게임 5종 · 업적 · 시연 퀵패널"}
             {activeDrawer === "quests" &&
               `${chapter.heroName} · 퀘스트 일지`}
             {activeDrawer === "chronicle" &&
@@ -173,9 +179,70 @@ export function GameDrawers() {
         </div>
 
         <div className="modal-body">
-          {/* ARCADE MINI-GAMES & 12 ACHIEVEMENTS TAB */}
+          {/* ARCADE MINI-GAMES, 3-MIN DEMO SHOWCASE & 12 ACHIEVEMENTS TAB */}
           {activeDrawer === "arcade" && (
             <>
+              <div className="demo-showcase-card">
+                <div className="section-heading" style={{ marginBottom: "6px" }}>
+                  ⚡ 공모전 3분 심사 시연 · 핵심 기능 원클릭 퀵 점프
+                </div>
+                <div className="demo-showcase-grid">
+                  <button
+                    id="btn-demo-yisunsin-world"
+                    type="button"
+                    className="btn-secondary demo-jump-btn"
+                    onClick={() =>
+                      void selectHeroChapter("yisunsin", { startPlaying: true })
+                    }
+                  >
+                    🌊 남해 거북선 3D
+                  </button>
+                  <button
+                    id="btn-demo-gwanggaeto-world"
+                    type="button"
+                    className="btn-secondary demo-jump-btn"
+                    onClick={() =>
+                      void selectHeroChapter("gwanggaeto", { startPlaying: true })
+                    }
+                  >
+                    ❄️ 고구려 설원 3D
+                  </button>
+                  <button
+                    id="btn-demo-yugwansun-world"
+                    type="button"
+                    className="btn-secondary demo-jump-btn"
+                    onClick={() =>
+                      void selectHeroChapter("yugwansun", { startPlaying: true })
+                    }
+                  >
+                    🌸 1919 벚꽃 장터
+                  </button>
+                  <button
+                    id="btn-demo-relic3d"
+                    type="button"
+                    className="btn-secondary demo-jump-btn"
+                    onClick={() => setActiveDrawer("relic3d")}
+                  >
+                    🏺 3D 국보 유물실
+                  </button>
+                  <button
+                    id="btn-demo-quiz"
+                    type="button"
+                    className="btn-secondary demo-jump-btn"
+                    onClick={() => setActiveDrawer("quiz")}
+                  >
+                    ✨ 나의 위인 테스트
+                  </button>
+                  <button
+                    id="btn-demo-ending-preview"
+                    type="button"
+                    className="btn-secondary demo-jump-btn"
+                    onClick={() => setActiveDrawer("ending")}
+                  >
+                    📰 2026 나비효과 엔딩
+                  </button>
+                </div>
+              </div>
               <div className="arcade-progress-banner">
                 <div>
                   <div className="section-heading" style={{ marginBottom: "2px" }}>

@@ -36,7 +36,9 @@ export type DrawerTab =
   | "storage"
   | "ending"
   | "heroes"
-  | "arcade";
+  | "arcade"
+  | "quiz"
+  | "relic3d";
 
 const META_STORAGE_KEY = "re-legend-zero-meta-v1";
 

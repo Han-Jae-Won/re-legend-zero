@@ -17,9 +17,19 @@ const notoSerifKr = Noto_Serif_KR({
 });
 
 export const metadata: Metadata = {
-  title: "RE:LEGEND ZERO — 세종대왕 · 충무공 이순신 · 정조대왕 | 조선 3D 역사 RPG",
+  title: "RE:LEGEND ZERO — 5대 역사 위인 회귀 3D RPG",
   description:
-    "세종대왕, 충무공 이순신, 정조대왕 3대 위인 챕터와 장영실·정인지·나대용·권율·유성룡·정약용·박제가 등 조선의 위인들을 3D 월드에서 만나는 인터랙티브 역사 RPG.",
+    "세종대왕·충무공 이순신·정조대왕·광개토대왕·유관순 열사로 회귀하여 5개 고유 3D 역사 월드, 시그니처 미니게임 5종, 147개 한국어 신경망 성우 음성과 2026 나비효과 엔딩을 체험하는 3D 역사 RPG.",
+  manifest: "./manifest.json",
+  icons: {
+    icon: "./images/app-icon.svg",
+    apple: "./images/app-icon.svg",
+  },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "RE:LEGEND ZERO",
+  },
 };
 
 export const viewport: Viewport = {

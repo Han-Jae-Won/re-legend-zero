@@ -1,7 +1,16 @@
 "use client";
 
 import React, { useRef } from "react";
-import { BookOpen, Film, Gamepad2, Play, RotateCcw, Upload } from "lucide-react";
+import {
+  BookOpen,
+  Box,
+  Film,
+  Gamepad2,
+  Play,
+  RotateCcw,
+  Sparkles,
+  Upload,
+} from "lucide-react";
 import { getHeroChapter, HERO_LIST } from "@/data/chapters";
 import { assetUrl } from "@/lib/assetUrl";
 import { soundEngine } from "@/lib/audio/soundEngine";
@@ -170,6 +179,23 @@ export function TitleScreen() {
           </button>
 
           <button
+            id="btn-title-quiz"
+            type="button"
+            className="btn-secondary"
+            style={{
+              borderColor: "rgba(143, 224, 207, 0.45)",
+              color: "#a8f0e0",
+            }}
+            onClick={() => {
+              soundEngine.unlock();
+              setActiveDrawer("quiz");
+            }}
+          >
+            <Sparkles size={15} />
+            나의 위인 찾기
+          </button>
+
+          <button
             id="btn-title-arcade"
             type="button"
             className="btn-secondary"
@@ -184,6 +210,19 @@ export function TitleScreen() {
           >
             <Gamepad2 size={15} />
             미니게임 · 업적
+          </button>
+
+          <button
+            id="btn-title-relic3d"
+            type="button"
+            className="btn-secondary"
+            onClick={() => {
+              soundEngine.unlock();
+              setActiveDrawer("relic3d");
+            }}
+          >
+            <Box size={15} />
+            3D 유물실
           </button>
 
           <button

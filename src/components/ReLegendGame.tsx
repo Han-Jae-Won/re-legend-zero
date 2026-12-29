@@ -7,9 +7,12 @@ import { DialogueModal } from "@/components/ui/DialogueModal";
 import { GameDrawers } from "@/components/ui/GameDrawers";
 import { GameHud } from "@/components/ui/GameHud";
 import { HeroMiniGameModal } from "@/components/ui/HeroMiniGameModal";
+import { HeroQuizModal } from "@/components/ui/HeroQuizModal";
 import { IntroSequence } from "@/components/ui/IntroSequence";
 import { MissionFxOverlay } from "@/components/ui/MissionFxOverlay";
+import { Relic3DViewerModal } from "@/components/ui/Relic3DViewerModal";
 import { TitleScreen } from "@/components/ui/TitleScreen";
+import { assetUrl } from "@/lib/assetUrl";
 import { soundEngine } from "@/lib/audio/soundEngine";
 import { useGameStore } from "@/store/gameStore";
 
@@ -45,6 +48,15 @@ export function ReLegendGame() {
 
   useEffect(() => {
     void hydrateFromStorage();
+    if (
+      typeof window !== "undefined" &&
+      "serviceWorker" in navigator &&
+      window.location.protocol !== "file:"
+    ) {
+      navigator.serviceWorker.register(assetUrl("/sw.js")).catch(() => {
+        // Gracefully ignore SW registration failures in dev/restricted sandboxes
+      });
+    }
   }, [hydrateFromStorage]);
 
   useEffect(() => {
@@ -68,6 +80,8 @@ export function ReLegendGame() {
       <AchievementBanner />
       <DialogueModal />
       <GameDrawers />
+      <HeroQuizModal />
+      <Relic3DViewerModal />
       <HeroMiniGameModal />
     </main>
   );

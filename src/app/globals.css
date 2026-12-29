@@ -2880,4 +2880,183 @@ button:focus-visible {
   .manse-pad-btn strong {
     font-size: 14px;
   }
+
+  .demo-showcase-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .relic3d-stage {
+    height: 240px;
+  }
+}
+
+/* ==========================================================================
+   Phase 3: Hero Regression Quiz, 3D Relic Museum & 3-Min Demo Showcase
+   ========================================================================== */
+.quiz-stage,
+.quiz-result-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.quiz-result-stage {
+  align-items: center;
+  text-align: center;
+  padding: 6px 4px;
+}
+
+.quiz-progress-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.quiz-question-title {
+  font-family: var(--font-serif);
+  font-size: 19px;
+  line-height: 1.45;
+  color: var(--hanji-light);
+}
+
+.quiz-match-badge {
+  font-size: 12px;
+  font-weight: 800;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(185, 58, 46, 0.35), rgba(213, 169, 86, 0.28));
+  border: 1px solid var(--royal-gold);
+  color: #ffe8ad;
+}
+
+.quiz-result-portrait {
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 3px solid var(--royal-gold);
+  box-shadow: 0 0 32px rgba(213, 169, 86, 0.42);
+}
+
+.quiz-result-portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 18%;
+  display: block;
+}
+
+.quiz-traits-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.quiz-trait-pill {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(213, 169, 86, 0.14);
+  border: 1px solid rgba(213, 169, 86, 0.36);
+  color: var(--royal-gold);
+}
+
+.quiz-result-quote {
+  font-family: var(--font-serif);
+  font-size: 14.5px;
+  color: #ffe3a3;
+  line-height: 1.6;
+}
+
+.quiz-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* 3D National Treasure Museum Viewer */
+.relic3d-selector-row {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  touch-action: pan-x;
+}
+
+.relic3d-tab {
+  flex-shrink: 0;
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--hanji-soft);
+  background: rgba(246, 239, 226, 0.06);
+  border: 1px solid rgba(213, 169, 86, 0.25);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.relic3d-tab.active {
+  background: rgba(185, 58, 46, 0.32);
+  border-color: var(--royal-gold);
+  color: #ffe8ad;
+}
+
+.relic3d-stage {
+  position: relative;
+  width: 100%;
+  height: 300px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: radial-gradient(circle at center, #261e1a 0%, #100d0c 82%);
+  border: 1.5px solid rgba(213, 169, 86, 0.38);
+  touch-action: none;
+  cursor: grab;
+}
+
+.relic3d-stage:active {
+  cursor: grabbing;
+}
+
+.relic3d-stage-controls {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  display: flex;
+  gap: 6px;
+  z-index: 4;
+}
+
+/* 3-Minute Contest Demo Showcase Quick-Jump Panel */
+.demo-showcase-card {
+  padding: 13px 15px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(47, 125, 110, 0.16), rgba(213, 169, 86, 0.12));
+  border: 1px solid rgba(143, 224, 207, 0.38);
+}
+
+.demo-showcase-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.demo-jump-btn {
+  padding: 8px 10px;
+  font-size: 12px;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+  .demo-showcase-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .relic3d-stage {
+    height: 240px;
+  }
 }
