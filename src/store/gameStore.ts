@@ -59,6 +59,7 @@ interface GameStoreState {
   >;
 
   // Lifecycle
+  showIntro: boolean;
   hasStarted: boolean;
   hasSavedData: boolean;
   isHydrated: boolean;
@@ -87,6 +88,7 @@ interface GameStoreState {
   activeMissionFx: MissionFxEvent | null;
   toasts: ToastMessage[];
   audioMuted: boolean;
+  voiceEnabled: boolean;
 
   // Touch / Mobile directional input
   touchMove: { x: number; z: number };
@@ -96,6 +98,8 @@ interface GameStoreState {
 
   // Actions
   hydrateFromStorage: () => Promise<void>;
+  finishIntro: () => void;
+  replayIntro: () => void;
   selectHeroChapter: (
     heroId: HeroId,
     options?: { startPlaying?: boolean; forceNew?: boolean }
@@ -110,6 +114,7 @@ interface GameStoreState {
   setCustomGlbUrl: (assetKey: string, url: string | null) => void;
   setActiveDrawer: (drawer: DrawerTab) => void;
   toggleAudioMuted: () => void;
+  toggleVoiceEnabled: () => void;
   pushToast: (text: string) => void;
   triggerMissionFx: (fx: Omit<MissionFxEvent, "id">) => void;
 
@@ -158,6 +163,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   selectedHeroId: "sejong",
   savedHeroSummary: {},
 
+  showIntro: true,
   hasStarted: false,
   hasSavedData: false,
   isHydrated: false,
@@ -183,6 +189,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   activeMissionFx: null,
   toasts: [],
   audioMuted: false,
+  voiceEnabled: true,
 
   touchMove: { x: 0, z: 0 },
   customGlbUrls: {},
@@ -235,6 +242,22 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         hasSavedData: false,
       });
     }
+  },
+
+  finishIntro: () => {
+    soundEngine.stopSpeech();
+    set({ showIntro: false });
+  },
+
+  replayIntro: () => {
+    soundEngine.stopAmbience();
+    soundEngine.stopSpeech();
+    set({
+      showIntro: true,
+      hasStarted: false,
+      activeDialogue: null,
+      activeDrawer: "none",
+    });
   },
 
   selectHeroChapter: async (heroId, options) => {
@@ -390,6 +413,13 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     soundEngine.setMuted(next);
     set({ audioMuted: next });
     void get().persistNow();
+  },
+
+  toggleVoiceEnabled: () => {
+    const next = !get().voiceEnabled;
+    soundEngine.setVoiceEnabled(next);
+    set({ voiceEnabled: next });
+    get().pushToast(next ? "한국어 캐릭터 음성 켜짐" : "캐릭터 음성 꺼짐");
   },
 
   pushToast: (text) => {

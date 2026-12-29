@@ -1,11 +1,50 @@
-// Procedural Korean Pentatonic (궁상각치우) Web Audio Sound Engine
+// Procedural Web Audio Soundscape (Footsteps, Biome Ambience, Ceremonial SFX)
+// + Browser-Native Korean SpeechSynthesis Voice Acting Engine
+
+import type { HeroId } from "@/types/game";
+
+interface VoiceProfile {
+  pitch: number;
+  rate: number;
+}
 
 class SoundEngine {
   private ctx: AudioContext | null = null;
+  private noiseBuffer: AudioBuffer | null = null;
   private muted = false;
+  private voiceEnabled = true;
+
+  // Ambient soundscape nodes
+  private ambientGain: GainNode | null = null;
+  private ambientSource: AudioBufferSourceNode | null = null;
+  private ambientLfo: OscillatorNode | null = null;
+  private ambientHero: HeroId | null = null;
+  private bgmTimer: number | null = null;
+
+  public unlock() {
+    const ctx = this.ensureContext();
+    if (ctx && ctx.state === "suspended") {
+      void ctx.resume();
+    }
+  }
 
   public setMuted(muted: boolean) {
     this.muted = muted;
+    if (muted) {
+      this.stopAmbience();
+      this.stopSpeech();
+    }
+  }
+
+  public setVoiceEnabled(enabled: boolean) {
+    this.voiceEnabled = enabled;
+    if (!enabled) {
+      this.stopSpeech();
+    }
+  }
+
+  public isVoiceEnabled(): boolean {
+    return this.voiceEnabled;
   }
 
   private ensureContext(): AudioContext | null {
@@ -20,6 +59,24 @@ class SoundEngine {
     }
     if (this.ctx.state === "suspended") {
       void this.ctx.resume();
+    }
+    if (!this.noiseBuffer && this.ctx) {
+      const sampleRate = this.ctx.sampleRate;
+      const length = sampleRate * 3;
+      const buffer = this.ctx.createBuffer(1, length, sampleRate);
+      const data = buffer.getChannelData(0);
+      // Pink-ish noise for warm natural footsteps, wind, and ocean waves
+      let b0 = 0;
+      let b1 = 0;
+      let b2 = 0;
+      for (let i = 0; i < length; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.997 * b0 + white * 0.029;
+        b1 = 0.985 * b1 + white * 0.032;
+        b2 = 0.95 * b2 + white * 0.048;
+        data[i] = (b0 + b1 + b2 + white * 0.18) * 0.5;
+      }
+      this.noiseBuffer = buffer;
     }
     return this.ctx;
   }
@@ -49,22 +106,199 @@ class SoundEngine {
     gain.connect(ctx.destination);
 
     osc.start(now);
-    osc.stop(now + duration + 0.02);
+    osc.stop(now + duration + 0.03);
+  }
+
+  /**
+   * Surface-accurate procedural footsteps per historical biome + armor clink!
+   */
+  public playFootstep(heroId: HeroId, sprinting = false) {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.noiseBuffer) return;
+
+    const now = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+
+    const jitter = 0.9 + Math.random() * 0.22;
+    const volBoost = sprinting ? 1.25 : 1.0;
+
+    if (heroId === "yisunsin") {
+      // Weathered wooden naval dock plank + subtle armor clink
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(340 * jitter, now);
+      filter.Q.setValueAtTime(1.8, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.11 * volBoost, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
+      // Subtle metallic Dujeonggap armor rustle
+      this.playTone(2400 * jitter, 0.045, "triangle", 0.012 * volBoost, 0.01);
+    } else if (heroId === "gwanggaeto") {
+      // Crisp northern snow/frost crunch + heavy iron boot thud
+      filter.type = "highpass";
+      filter.frequency.setValueAtTime(1450 * jitter, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.095 * volBoost, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+      this.playTone(105 * jitter, 0.09, "sine", 0.07 * volBoost, 0);
+    } else if (heroId === "yugwansun") {
+      // Soft earthen gravel market lane step
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(720 * jitter, now);
+      filter.Q.setValueAtTime(0.9, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.08 * volBoost, now + 0.016);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+    } else {
+      // Gyeongbokgung / Suwon Hwaseong granite flagstone step
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(980 * jitter, now);
+      filter.Q.setValueAtTime(1.4, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.085 * volBoost, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.095);
+      this.playTone(135 * jitter, 0.06, "sine", 0.045 * volBoost, 0);
+    }
+
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+
+    const offset = Math.random() * 2.2;
+    src.start(now, offset, 0.18);
+  }
+
+  /**
+   * Starts a gentle, biome-tailored atmospheric soundscape (ocean waves,
+   * northern wind, palace breeze) + sparse traditional pentatonic chimes.
+   */
+  public startAmbience(heroId: HeroId) {
+    if (this.muted || typeof window === "undefined") return;
+    if (this.ambientHero === heroId && this.ambientSource) return;
+
+    this.stopAmbience();
+    const ctx = this.ensureContext();
+    if (!ctx || !this.noiseBuffer) return;
+
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    src.loop = true;
+
+    const filter = ctx.createBiquadFilter();
+    const masterGain = ctx.createGain();
+    const lfo = ctx.createOscillator();
+    const lfoGain = ctx.createGain();
+
+    if (heroId === "yisunsin") {
+      // Rhythmic Namhae ocean surf waves
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(420, ctx.currentTime);
+      masterGain.gain.setValueAtTime(0.055, ctx.currentTime);
+      lfo.frequency.setValueAtTime(0.14, ctx.currentTime); // ~7s wave swell
+      lfoGain.gain.setValueAtTime(0.032, ctx.currentTime);
+    } else if (heroId === "gwanggaeto") {
+      // Cold northern steppe wind
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(520, ctx.currentTime);
+      filter.Q.setValueAtTime(1.8, ctx.currentTime);
+      masterGain.gain.setValueAtTime(0.042, ctx.currentTime);
+      lfo.frequency.setValueAtTime(0.19, ctx.currentTime);
+      lfoGain.gain.setValueAtTime(0.02, ctx.currentTime);
+    } else {
+      // Serene palace / spring market breeze
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(320, ctx.currentTime);
+      masterGain.gain.setValueAtTime(0.026, ctx.currentTime);
+      lfo.frequency.setValueAtTime(0.12, ctx.currentTime);
+      lfoGain.gain.setValueAtTime(0.012, ctx.currentTime);
+    }
+
+    lfo.connect(lfoGain);
+    lfoGain.connect(masterGain.gain);
+
+    src.connect(filter);
+    filter.connect(masterGain);
+    masterGain.connect(ctx.destination);
+
+    src.start();
+    lfo.start();
+
+    this.ambientSource = src;
+    this.ambientGain = masterGain;
+    this.ambientLfo = lfo;
+    this.ambientHero = heroId;
+
+    // Gentle sparse Korean pentatonic Gayageum ambient plucks
+    const scales: Record<HeroId, number[]> = {
+      sejong: [261.63, 293.66, 329.63, 392.0, 440.0, 523.25],
+      yisunsin: [220.0, 261.63, 293.66, 329.63, 392.0],
+      jeongjo: [293.66, 329.63, 392.0, 440.0, 523.25, 587.33],
+      gwanggaeto: [196.0, 220.0, 261.63, 293.66, 329.63],
+      yugwansun: [329.63, 392.0, 440.0, 523.25, 587.33],
+    };
+
+    const notes = scales[heroId] ?? scales.sejong;
+    this.bgmTimer = window.setInterval(() => {
+      if (this.muted) return;
+      const n1 = notes[Math.floor(Math.random() * notes.length)];
+      this.playTone(n1, 1.4, "sine", 0.024, 0);
+      if (Math.random() > 0.45) {
+        const n2 = notes[Math.floor(Math.random() * notes.length)];
+        this.playTone(n2, 1.2, "triangle", 0.018, 0.35);
+      }
+    }, 3400);
+  }
+
+  public stopAmbience() {
+    try {
+      this.ambientSource?.stop();
+      this.ambientLfo?.stop();
+    } catch {
+      // Ignore already stopped nodes
+    }
+    this.ambientSource = null;
+    this.ambientGain = null;
+    this.ambientLfo = null;
+    this.ambientHero = null;
+    if (this.bgmTimer !== null && typeof window !== "undefined") {
+      window.clearInterval(this.bgmTimer);
+      this.bgmTimer = null;
+    }
+  }
+
+  /**
+   * Dramatic time-regression portal swell + Korean temple bell (에밀레종)
+   */
+  public playIntroTimeWarp() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    // Deep temple bell with shimmering harmonics
+    this.playTone(130.81, 2.6, "sine", 0.13, 0);
+    this.playTone(262.4, 2.2, "sine", 0.07, 0.02);
+    this.playTone(392.0, 1.8, "triangle", 0.045, 0.06);
+    // Ascending celestial harp sweep
+    const sweep = [261.63, 329.63, 392.0, 523.25, 659.25, 783.99];
+    sweep.forEach((f, idx) => {
+      this.playTone(f, 0.75, "sine", 0.04, 0.18 + idx * 0.09);
+    });
   }
 
   public playClick() {
-    this.playTone(523.25, 0.12, "triangle", 0.06); // C5
+    this.playTone(523.25, 0.12, "triangle", 0.06);
   }
 
   public playDialogue() {
-    this.playTone(587.33, 0.14, "sine", 0.05); // D5
-    this.playTone(659.25, 0.18, "triangle", 0.04, 0.06); // E5
+    this.playTone(587.33, 0.14, "sine", 0.05);
+    this.playTone(659.25, 0.18, "triangle", 0.04, 0.06);
   }
 
   public playChoice() {
     this.playTone(523.25, 0.22, "triangle", 0.07, 0);
     this.playTone(659.25, 0.25, "triangle", 0.07, 0.08);
-    this.playTone(783.99, 0.42, "sine", 0.08, 0.16); // G5
+    this.playTone(783.99, 0.42, "sine", 0.08, 0.16);
   }
 
   public playQuestComplete() {
@@ -83,6 +317,88 @@ class SoundEngine {
     fanfare.forEach((n, idx) => {
       this.playTone(n, 0.5, "triangle", 0.08, 0.06 + idx * 0.075);
     });
+  }
+
+  private getVoiceProfile(speaker: string): VoiceProfile {
+    if (speaker.includes("유관순")) return { pitch: 1.24, rate: 1.02 };
+    if (
+      speaker.includes("이순신") ||
+      speaker.includes("광개토") ||
+      speaker.includes("권율") ||
+      speaker.includes("고무")
+    ) {
+      return { pitch: 0.78, rate: 0.95 };
+    }
+    if (speaker.includes("세종") || speaker.includes("정조")) {
+      return { pitch: 0.88, rate: 0.94 };
+    }
+    if (
+      speaker.includes("최만리") ||
+      speaker.includes("유성룡") ||
+      speaker.includes("김구") ||
+      speaker.includes("원로")
+    ) {
+      return { pitch: 0.82, rate: 0.91 };
+    }
+    if (speaker.includes("내레이션")) {
+      return { pitch: 0.92, rate: 0.94 };
+    }
+    return { pitch: 0.98, rate: 1.0 };
+  }
+
+  /**
+   * Speaks Korean dialogue or intro narration via browser-native Web Speech API
+   * with character-tailored pitch and cadence.
+   */
+  public speakKorean(text: string, speaker = "내레이션") {
+    if (
+      this.muted ||
+      !this.voiceEnabled ||
+      typeof window === "undefined" ||
+      !("speechSynthesis" in window)
+    ) {
+      return;
+    }
+
+    try {
+      window.speechSynthesis.cancel();
+      const cleaned = text.replace(/[“”"()]/g, "").trim();
+      if (!cleaned) return;
+
+      const utter = new SpeechSynthesisUtterance(cleaned);
+      utter.lang = "ko-KR";
+
+      const profile = this.getVoiceProfile(speaker);
+      utter.pitch = profile.pitch;
+      utter.rate = profile.rate;
+      utter.volume = 0.92;
+
+      const voices = window.speechSynthesis.getVoices();
+      const koVoices = voices.filter((v) =>
+        v.lang.toLowerCase().startsWith("ko")
+      );
+      if (koVoices.length > 0) {
+        // Prefer Google / Yuna / Heami Korean voices when available
+        const preferred =
+          koVoices.find((v) => /google|yuna|sora|natural/i.test(v.name)) ??
+          koVoices[0];
+        utter.voice = preferred;
+      }
+
+      window.speechSynthesis.speak(utter);
+    } catch {
+      // Gracefully ignore browsers where SpeechSynthesis is restricted
+    }
+  }
+
+  public stopSpeech() {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // Ignore
+      }
+    }
   }
 }
 

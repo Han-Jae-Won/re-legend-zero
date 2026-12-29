@@ -1,15 +1,17 @@
 "use client";
 
 import React, { useRef } from "react";
-import { BookOpen, Play, RotateCcw, Upload } from "lucide-react";
+import { BookOpen, Film, Play, RotateCcw, Upload } from "lucide-react";
 import { getHeroChapter, HERO_LIST } from "@/data/chapters";
 import { assetUrl } from "@/lib/assetUrl";
+import { soundEngine } from "@/lib/audio/soundEngine";
 import { parseAndValidateSaveJson } from "@/lib/storage/jsonBackup";
 import { useGameStore } from "@/store/gameStore";
 
 export function TitleScreen() {
   const selectedHeroId = useGameStore((s) => s.selectedHeroId);
   const savedHeroSummary = useGameStore((s) => s.savedHeroSummary);
+  const showIntro = useGameStore((s) => s.showIntro);
   const hasStarted = useGameStore((s) => s.hasStarted);
   const hasSavedData = useGameStore((s) => s.hasSavedData);
   const isHydrated = useGameStore((s) => s.isHydrated);
@@ -19,12 +21,13 @@ export function TitleScreen() {
   const selectHeroChapter = useGameStore((s) => s.selectHeroChapter);
   const startNewGame = useGameStore((s) => s.startNewGame);
   const continueGame = useGameStore((s) => s.continueGame);
+  const replayIntro = useGameStore((s) => s.replayIntro);
   const importSavePayload = useGameStore((s) => s.importSavePayload);
   const pushToast = useGameStore((s) => s.pushToast);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  if (hasStarted) return null;
+  if (showIntro || hasStarted) return null;
 
   const activeChapter = getHeroChapter(selectedHeroId);
   const formattedSavedTime = lastSavedAt
@@ -103,7 +106,7 @@ export function TitleScreen() {
                   {hero.heroName.replace(/\s*\([^)]*\)/, "")}
                 </div>
                 <div className="hero-strip-era">
-                  {hero.eraLabel.split("·")[1]?.trim() ?? hero.eraLabel}
+                  {hero.eraLabel.split(" · ")[1]?.trim() ?? hero.eraLabel}
                 </div>
                 {savedInfo && (
                   <span className="hero-strip-dot" title="저장 기록 있음" />
@@ -138,7 +141,10 @@ export function TitleScreen() {
               id="btn-continue-game"
               type="button"
               className="btn-primary"
-              onClick={continueGame}
+              onClick={() => {
+                soundEngine.unlock();
+                continueGame();
+              }}
             >
               <Play size={16} />
               이어하기 (
@@ -151,12 +157,28 @@ export function TitleScreen() {
             id="btn-start-new-game"
             type="button"
             className={hasSavedData ? "btn-secondary" : "btn-primary"}
-            onClick={() => void startNewGame()}
+            onClick={() => {
+              soundEngine.unlock();
+              void startNewGame();
+            }}
           >
             {hasSavedData ? <RotateCcw size={15} /> : <BookOpen size={16} />}
             {hasSavedData
               ? "새 여정 시작"
               : `${activeChapter.heroName.replace(/\s*\([^)]*\)/, "")} 챕터 입장`}
+          </button>
+
+          <button
+            id="btn-replay-intro"
+            type="button"
+            className="btn-secondary"
+            onClick={() => {
+              soundEngine.unlock();
+              replayIntro();
+            }}
+          >
+            <Film size={15} />
+            인트로 영상
           </button>
 
           <button

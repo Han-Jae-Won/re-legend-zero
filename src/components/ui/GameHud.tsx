@@ -9,6 +9,8 @@ import {
   Compass,
   HardDriveDownload,
   Home,
+  Mic,
+  MicOff,
   ScrollText,
   Users,
   Volume2,
@@ -16,6 +18,7 @@ import {
 } from "lucide-react";
 import { getHeroChapter } from "@/data/chapters";
 import { assetUrl } from "@/lib/assetUrl";
+import { soundEngine } from "@/lib/audio/soundEngine";
 import { useGameStore } from "@/store/gameStore";
 import type { KingdomStats } from "@/types/game";
 
@@ -157,6 +160,7 @@ function TouchDirectionPad() {
   const [activeDir, setActiveDir] = useState<string | null>(null);
 
   const press = (dir: string, x: number, z: number) => {
+    soundEngine.unlock();
     setActiveDir(dir);
     setTouchMove(x, z);
   };
@@ -201,7 +205,10 @@ function TouchDirectionPad() {
           type="button"
           className="dpad-center"
           aria-label="상호작용"
-          onClick={triggerNearbyInteraction}
+          onClick={() => {
+            soundEngine.unlock();
+            triggerNearbyInteraction();
+          }}
           style={
             nearbyInteractable
               ? { background: "var(--royal-gold)", color: "#161412" }
@@ -253,11 +260,13 @@ export function GameHud() {
   const activeDrawer = useGameStore((s) => s.activeDrawer);
   const toasts = useGameStore((s) => s.toasts);
   const audioMuted = useGameStore((s) => s.audioMuted);
+  const voiceEnabled = useGameStore((s) => s.voiceEnabled);
   const completedQuestIds = useGameStore((s) => s.completedQuestIds);
 
   const setActiveDrawer = useGameStore((s) => s.setActiveDrawer);
   const returnToTitle = useGameStore((s) => s.returnToTitle);
   const toggleAudioMuted = useGameStore((s) => s.toggleAudioMuted);
+  const toggleVoiceEnabled = useGameStore((s) => s.toggleVoiceEnabled);
   const triggerNearbyInteraction = useGameStore(
     (s) => s.triggerNearbyInteraction
   );
@@ -517,11 +526,41 @@ export function GameHud() {
                 </button>
               )}
               <button
+                id="btn-toggle-voice"
+                type="button"
+                className="btn-ghost toolbar-btn"
+                title={voiceEnabled ? "캐릭터 음성 끄기" : "캐릭터 음성 켜기"}
+                aria-label={voiceEnabled ? "캐릭터 음성 끄기" : "캐릭터 음성 켜기"}
+                style={
+                  voiceEnabled && !audioMuted
+                    ? {
+                        borderColor: "rgba(143, 224, 207, 0.42)",
+                        color: "#8fe0cf",
+                      }
+                    : undefined
+                }
+                onClick={() => {
+                  soundEngine.unlock();
+                  toggleVoiceEnabled();
+                }}
+              >
+                {voiceEnabled && !audioMuted ? (
+                  <Mic size={15} />
+                ) : (
+                  <MicOff size={15} />
+                )}
+                <span className="toolbar-label">음성</span>
+              </button>
+              <button
                 id="btn-toggle-audio"
                 type="button"
                 className="btn-ghost toolbar-btn"
+                title={audioMuted ? "음향 켜기" : "음향 끄기"}
                 aria-label={audioMuted ? "소리 켜기" : "소리 끄기"}
-                onClick={toggleAudioMuted}
+                onClick={() => {
+                  soundEngine.unlock();
+                  toggleAudioMuted();
+                }}
               >
                 {audioMuted ? <VolumeX size={15} /> : <Volume2 size={15} />}
               </button>

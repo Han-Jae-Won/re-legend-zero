@@ -1,9 +1,10 @@
 "use client";
 
-import React from "react";
-import { ChevronRight, X } from "lucide-react";
+import React, { useEffect } from "react";
+import { ChevronRight, Mic, MicOff, Volume2, X } from "lucide-react";
 import { getHeroChapter } from "@/data/chapters";
 import { assetUrl } from "@/lib/assetUrl";
+import { soundEngine } from "@/lib/audio/soundEngine";
 import { useGameStore } from "@/store/gameStore";
 import type { KingdomStats } from "@/types/game";
 
@@ -38,14 +39,37 @@ function resolvePortraitPath(
 export function DialogueModal() {
   const selectedHeroId = useGameStore((s) => s.selectedHeroId);
   const activeDialogue = useGameStore((s) => s.activeDialogue);
+  const voiceEnabled = useGameStore((s) => s.voiceEnabled);
+  const audioMuted = useGameStore((s) => s.audioMuted);
   const advanceDialogue = useGameStore((s) => s.advanceDialogue);
   const closeDialogue = useGameStore((s) => s.closeDialogue);
   const selectStoryChoice = useGameStore((s) => s.selectStoryChoice);
+  const toggleVoiceEnabled = useGameStore((s) => s.toggleVoiceEnabled);
 
-  if (!activeDialogue) return null;
+  const currentLine = activeDialogue
+    ? activeDialogue.lines[activeDialogue.lineIndex]
+    : null;
+
+  useEffect(() => {
+    if (!currentLine || !voiceEnabled || audioMuted) {
+      soundEngine.stopSpeech();
+      return;
+    }
+    soundEngine.speakKorean(currentLine.text, currentLine.speaker);
+    return () => {
+      soundEngine.stopSpeech();
+    };
+  }, [
+    activeDialogue?.title,
+    activeDialogue?.lineIndex,
+    currentLine,
+    voiceEnabled,
+    audioMuted,
+  ]);
+
+  if (!activeDialogue || !currentLine) return null;
 
   const chapter = getHeroChapter(selectedHeroId);
-  const currentLine = activeDialogue.lines[activeDialogue.lineIndex];
   const isLastLine =
     activeDialogue.lineIndex >= activeDialogue.lines.length - 1;
   const showChoices =
@@ -82,15 +106,56 @@ export function DialogueModal() {
                 <span className="speaker-name">{currentLine.speaker}</span>
                 <span className="speaker-role">{currentLine.role}</span>
               </div>
-              <button
-                id="btn-close-dialogue"
-                type="button"
-                className="btn-ghost"
-                aria-label="대화 닫기"
-                onClick={closeDialogue}
-              >
-                <X size={15} />
-              </button>
+              <div className="dialogue-speaker-actions">
+                <button
+                  id="btn-replay-voice"
+                  type="button"
+                  className="btn-ghost dialogue-voice-btn"
+                  title="현재 대사 음성 다시 듣기"
+                  aria-label="대사 음성 다시 듣기"
+                  disabled={audioMuted}
+                  onClick={() => {
+                    soundEngine.unlock();
+                    soundEngine.speakKorean(
+                      currentLine.text,
+                      currentLine.speaker
+                    );
+                  }}
+                >
+                  <Volume2 size={14} />
+                  <span>다시 듣기</span>
+                </button>
+                <button
+                  id="btn-dialogue-toggle-voice"
+                  type="button"
+                  className={`btn-ghost dialogue-voice-btn ${voiceEnabled && !audioMuted ? "active" : ""}`}
+                  title={voiceEnabled ? "캐릭터 음성 끄기" : "캐릭터 음성 켜기"}
+                  aria-label={voiceEnabled ? "캐릭터 음성 끄기" : "캐릭터 음성 켜기"}
+                  onClick={() => {
+                    soundEngine.unlock();
+                    toggleVoiceEnabled();
+                  }}
+                >
+                  {voiceEnabled && !audioMuted ? (
+                    <Mic size={14} />
+                  ) : (
+                    <MicOff size={14} />
+                  )}
+                  <span>{voiceEnabled && !audioMuted ? "음성 ON" : "음성 OFF"}</span>
+                </button>
+                <button
+                  id="btn-close-dialogue"
+                  type="button"
+                  className="btn-ghost"
+                  aria-label="대화 닫기"
+                  onClick={() => {
+                    soundEngine.stopSpeech();
+                    closeDialogue();
+                  }}
+                >
+                  <X size={15} />
+                </button>
+              </div>
             </div>
 
             <p className="dialogue-text">{currentLine.text}</p>

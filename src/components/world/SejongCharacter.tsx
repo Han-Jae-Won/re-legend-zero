@@ -4,6 +4,7 @@ import React, { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { getHeroChapter } from "@/data/chapters";
+import { soundEngine } from "@/lib/audio/soundEngine";
 import { resolvePlayerMovement } from "@/lib/world/collisions";
 import { useGameStore } from "@/store/gameStore";
 import { OptionalGlbModel } from "./OptionalGlbModel";
@@ -61,6 +62,7 @@ export function SejongController() {
   const keysRef = useRef<Record<string, boolean>>({});
   const syncTimerRef = useRef(0);
   const saveTimerRef = useRef(0);
+  const footstepTimerRef = useRef(0);
   const dirtySinceSaveRef = useRef(false);
 
   const teleportNonce = useGameStore((s) => s.teleportNonce);
@@ -254,6 +256,16 @@ export function SejongController() {
       rotYRef.current += angleDiff * Math.min(1, dt * 12);
 
       dirtySinceSaveRef.current = true;
+
+      // Stride-synced biome footstep audio
+      const strideInterval = sprinting ? 0.27 : 0.4;
+      footstepTimerRef.current += dt;
+      if (footstepTimerRef.current >= strideInterval) {
+        footstepTimerRef.current = 0;
+        soundEngine.playFootstep(store.selectedHeroId, sprinting);
+      }
+    } else {
+      footstepTimerRef.current = 0.28;
     }
 
     if (groupRef.current) {
