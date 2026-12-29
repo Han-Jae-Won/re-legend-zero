@@ -19,44 +19,43 @@ const HERO_PARTICLES: Record<
 > = {
   sejong: {
     kind: "glyph",
-    items: ["훈", "민", "정", "음", "✦"],
-    tint: "rgba(255, 224, 134, 0.96)",
+    items: ["훈", "민", "✦"],
+    tint: "rgba(255, 224, 134, 0.85)",
   },
   yisunsin: {
     kind: "ember",
-    items: ["✦", "🔥", "✧", "•", "✦"],
-    tint: "rgba(130, 224, 255, 0.96)",
+    items: ["✦", "•", "✧"],
+    tint: "rgba(130, 224, 255, 0.82)",
   },
   jeongjo: {
     kind: "petal",
-    items: ["🍁", "✦", "🍁", "•", "✧"],
-    tint: "rgba(255, 174, 96, 0.95)",
+    items: ["🍁", "✦", "•"],
+    tint: "rgba(255, 174, 96, 0.82)",
   },
   gwanggaeto: {
     kind: "snow",
-    items: ["❄", "✦", "❄", "•", "✧"],
-    tint: "rgba(225, 244, 255, 0.96)",
+    items: ["❄", "•", "✧"],
+    tint: "rgba(225, 244, 255, 0.85)",
   },
   yugwansun: {
     kind: "petal",
-    items: ["🌸", "✦", "🌸", "🌸", "✧"],
-    tint: "rgba(255, 192, 218, 0.98)",
+    items: ["🌸", "•", "🌸"],
+    tint: "rgba(255, 192, 218, 0.88)",
   },
 };
 
 const HERO_MOTION_DELAY: Record<string, string> = {
   sejong: "0s",
-  yisunsin: "-0.9s",
-  jeongjo: "-1.8s",
-  gwanggaeto: "-2.5s",
-  yugwansun: "-0.4s",
+  yisunsin: "-1.6s",
+  jeongjo: "-3.2s",
+  gwanggaeto: "-4.8s",
+  yugwansun: "-0.8s",
 };
 
 /**
- * Enchanted Living Picture Frame ("액자 속 살아 움직이는 위인"):
- * Dynamic 2.5D portrait choreography unique to each hero (royal nod, naval deck
- * roll, cavalry surge, Taegeukgi rally bounce), shifting candlelight rim sheen,
- * 5 era-specific floating particles, and interactive burst on hover/tap.
+ * Calm Living Picture Frame ("액자 속 은은하게 숨 쉬는 위인"):
+ * Gentle slow breathing & subtle Ken-Burns poise on the active portrait,
+ * calm atmospheric particles & glass sheen — zero disorienting rocking.
  */
 export function LivingHeroPortrait({
   src,
@@ -79,7 +78,7 @@ export function LivingHeroPortrait({
     const rect = e.currentTarget.getBoundingClientRect();
     const nx = (e.clientX - rect.left) / Math.max(1, rect.width) - 0.5;
     const ny = (e.clientY - rect.top) / Math.max(1, rect.height) - 0.5;
-    setTilt({ rx: -ny * 18, ry: nx * 20 });
+    setTilt({ rx: -ny * 5, ry: nx * 6 });
   };
 
   const handlePointerLeave = () => {
@@ -105,7 +104,7 @@ export function LivingHeroPortrait({
         style={{
           transform:
             tilt.rx !== 0 || tilt.ry !== 0
-              ? `perspective(180px) rotateX(${tilt.rx.toFixed(1)}deg) rotateY(${tilt.ry.toFixed(1)}deg) scale(1.06)`
+              ? `perspective(320px) rotateX(${tilt.rx.toFixed(1)}deg) rotateY(${tilt.ry.toFixed(1)}deg)`
               : undefined,
         }}
       >
