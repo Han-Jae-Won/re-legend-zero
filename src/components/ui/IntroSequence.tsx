@@ -396,7 +396,15 @@ export function IntroSequence() {
             onClick={() => {
               soundEngine.unlock();
               setAudioUnlocked(true);
-              setPaused((p) => !p);
+              setPaused((p) => {
+                const nextPaused = !p;
+                if (nextPaused) {
+                  soundEngine.stopSpeech();
+                } else if (!audioMuted) {
+                  soundEngine.speakKorean(activeScene.narration, "내레이션");
+                }
+                return nextPaused;
+              });
             }}
           >
             {paused ? <Play size={14} /> : <Pause size={14} />}

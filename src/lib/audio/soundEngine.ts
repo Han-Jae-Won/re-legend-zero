@@ -1,18 +1,17 @@
 // Procedural Web Audio Soundscape (Footsteps, Biome Ambience, Ceremonial SFX)
-// + Browser-Native Korean SpeechSynthesis Voice Acting Engine
+// + Pre-rendered Neural Korean Voice Acting MP3 Player (with natural Web Speech fallback)
 
+import { VOICE_MANIFEST } from "@/data/voiceManifest";
+import { assetUrl } from "@/lib/assetUrl";
 import type { HeroId } from "@/types/game";
-
-interface VoiceProfile {
-  pitch: number;
-  rate: number;
-}
 
 class SoundEngine {
   private ctx: AudioContext | null = null;
   private noiseBuffer: AudioBuffer | null = null;
   private muted = false;
   private voiceEnabled = true;
+  private voiceAudio: HTMLAudioElement | null = null;
+  private voiceRequestId = 0;
 
   // Ambient soundscape nodes
   private ambientGain: GainNode | null = null;
@@ -319,38 +318,59 @@ class SoundEngine {
     });
   }
 
-  private getVoiceProfile(speaker: string): VoiceProfile {
-    if (speaker.includes("유관순")) return { pitch: 1.24, rate: 1.02 };
-    if (
-      speaker.includes("이순신") ||
-      speaker.includes("광개토") ||
-      speaker.includes("권율") ||
-      speaker.includes("고무")
-    ) {
-      return { pitch: 0.78, rate: 0.95 };
-    }
-    if (speaker.includes("세종") || speaker.includes("정조")) {
-      return { pitch: 0.88, rate: 0.94 };
-    }
-    if (
-      speaker.includes("최만리") ||
-      speaker.includes("유성룡") ||
-      speaker.includes("김구") ||
-      speaker.includes("원로")
-    ) {
-      return { pitch: 0.82, rate: 0.91 };
-    }
-    if (speaker.includes("내레이션")) {
-      return { pitch: 0.92, rate: 0.94 };
-    }
-    return { pitch: 0.98, rate: 1.0 };
-  }
-
   /**
-   * Speaks Korean dialogue or intro narration via browser-native Web Speech API
-   * with character-tailored pitch and cadence.
+   * Plays pre-rendered Neural Korean Voice Acting MP3 for realistic human speech,
+   * falling back to natural un-distorted Web Speech only if an audio file is missing.
    */
   public speakKorean(text: string, speaker = "내레이션") {
+    if (this.muted || !this.voiceEnabled || typeof window === "undefined") {
+      return;
+    }
+
+    const cleaned = text.replace(/[“”"()]/g, "").trim();
+    if (!cleaned) return;
+
+    this.stopSpeech();
+    const reqId = ++this.voiceRequestId;
+
+    const manifestPath = VOICE_MANIFEST[`${speaker}|${cleaned}`];
+    if (manifestPath) {
+      try {
+        if (!this.voiceAudio) {
+          this.voiceAudio = new Audio();
+          this.voiceAudio.preload = "auto";
+        }
+        const audio = this.voiceAudio;
+        audio.volume = 0.96;
+        audio.src = assetUrl(manifestPath);
+        audio.currentTime = 0;
+
+        const playPromise = audio.play();
+        if (playPromise && typeof playPromise.catch === "function") {
+          playPromise.catch((err: unknown) => {
+            if (reqId !== this.voiceRequestId) return;
+            const name =
+              err && typeof err === "object" && "name" in err
+                ? String((err as { name: unknown }).name)
+                : "";
+            // If blocked by browser autoplay policy before first gesture or aborted,
+            // do NOT fall back to robotic speechSynthesis.
+            if (name === "NotAllowedError" || name === "AbortError") {
+              return;
+            }
+            this.speakFallbackWebSpeech(cleaned);
+          });
+        }
+        return;
+      } catch {
+        // Fall through to natural Web Speech fallback
+      }
+    }
+
+    this.speakFallbackWebSpeech(cleaned);
+  }
+
+  private speakFallbackWebSpeech(cleaned: string) {
     if (
       this.muted ||
       !this.voiceEnabled ||
@@ -362,15 +382,11 @@ class SoundEngine {
 
     try {
       window.speechSynthesis.cancel();
-      const cleaned = text.replace(/[“”"()]/g, "").trim();
-      if (!cleaned) return;
-
       const utter = new SpeechSynthesisUtterance(cleaned);
       utter.lang = "ko-KR";
-
-      const profile = this.getVoiceProfile(speaker);
-      utter.pitch = profile.pitch;
-      utter.rate = profile.rate;
+      // Keep pitch at 1.0 to avoid robotic metallic DSP pitch-shifting
+      utter.pitch = 1.0;
+      utter.rate = 0.98;
       utter.volume = 0.92;
 
       const voices = window.speechSynthesis.getVoices();
@@ -378,20 +394,29 @@ class SoundEngine {
         v.lang.toLowerCase().startsWith("ko")
       );
       if (koVoices.length > 0) {
-        // Prefer Google / Yuna / Heami Korean voices when available
         const preferred =
-          koVoices.find((v) => /google|yuna|sora|natural/i.test(v.name)) ??
-          koVoices[0];
+          koVoices.find((v) =>
+            /natural|online|google|yuna|sora/i.test(v.name)
+          ) ?? koVoices[0];
         utter.voice = preferred;
       }
 
       window.speechSynthesis.speak(utter);
     } catch {
-      // Gracefully ignore browsers where SpeechSynthesis is restricted
+      // Gracefully ignore restricted browsers
     }
   }
 
   public stopSpeech() {
+    this.voiceRequestId += 1;
+    if (this.voiceAudio) {
+      try {
+        this.voiceAudio.pause();
+        this.voiceAudio.currentTime = 0;
+      } catch {
+        // Ignore
+      }
+    }
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       try {
         window.speechSynthesis.cancel();
