@@ -94,9 +94,8 @@ function ProceduralNpcBody({
 
       {showNameplate && (
         <Html
-          position={[0, 2.55, 0]}
+          position={[0, 2.38, 0]}
           center
-          distanceFactor={16}
           zIndexRange={[8, 0]}
           occlude={false}
           style={{ pointerEvents: "none" }}
@@ -106,24 +105,24 @@ function ProceduralNpcBody({
               display: "flex",
               flexDirection: "column",
               alignItems: "center",
-              gap: "3px",
+              gap: "2px",
               whiteSpace: "nowrap",
             }}
           >
             {isQuestTarget && (
               <span
                 style={{
-                  width: "24px",
-                  height: "24px",
+                  width: "18px",
+                  height: "18px",
                   borderRadius: "50%",
                   background: "#d5a956",
                   color: "#161412",
                   fontWeight: 900,
-                  fontSize: "14px",
+                  fontSize: "11px",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  boxShadow: "0 0 14px rgba(213,169,86,0.85)",
+                  boxShadow: "0 0 10px rgba(213,169,86,0.85)",
                 }}
               >
                 !
@@ -131,17 +130,17 @@ function ProceduralNpcBody({
             )}
             <div
               style={{
-                padding: "3px 9px",
-                borderRadius: "6px",
-                background: "rgba(20, 17, 15, 0.84)",
+                padding: "2px 7px",
+                borderRadius: "5px",
+                background: "rgba(20, 17, 15, 0.78)",
                 border: isQuestTarget
-                  ? "1px solid rgba(213, 169, 86, 0.85)"
-                  : "1px solid rgba(213, 169, 86, 0.3)",
+                  ? "1px solid rgba(213, 169, 86, 0.8)"
+                  : "1px solid rgba(213, 169, 86, 0.28)",
                 color: "#f6efe2",
-                fontSize: "12px",
+                fontSize: "11px",
                 fontWeight: 600,
                 letterSpacing: "0.02em",
-                boxShadow: "0 4px 12px rgba(0,0,0,0.4)",
+                boxShadow: "0 2px 8px rgba(0,0,0,0.4)",
               }}
             >
               {npc.name}

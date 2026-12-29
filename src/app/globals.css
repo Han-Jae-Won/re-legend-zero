@@ -1180,6 +1180,36 @@ button:focus-visible {
   line-height: 1.5;
 }
 
+.hud-collapse-btn {
+  padding: 5px 6px;
+  flex-shrink: 0;
+}
+
+.hud-mini-quick-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.mini-quick-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(20, 17, 15, 0.78);
+  border: 1px solid rgba(213, 169, 86, 0.34);
+  color: var(--royal-gold);
+  font-size: 11.5px;
+  font-weight: 600;
+  backdrop-filter: blur(8px);
+}
+
+.mini-quick-chip.accent {
+  color: #8fe0cf;
+  border-color: rgba(143, 224, 207, 0.35);
+}
+
 /* Responsive Adjustments */
 @media (max-width: 768px) {
   .hero-selector-grid {
@@ -1200,19 +1230,79 @@ button:focus-visible {
   }
 
   .hud-layer {
-    padding: 10px;
+    padding: 8px 10px 12px;
+  }
+
+  .hud-top {
+    gap: 8px;
+    align-items: flex-start;
   }
 
   .hud-top-left {
-    max-width: 235px;
+    flex: 1;
+    min-width: 0;
+    max-width: calc(100vw - 182px);
+    gap: 6px;
   }
 
   .chapter-card {
-    padding: 9px 11px;
+    padding: 7px 9px;
+    gap: 6px;
+    background: rgba(20, 17, 15, 0.74);
+  }
+
+  .hud-header-with-avatar {
+    gap: 8px;
+  }
+
+  .hud-sejong-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+  }
+
+  .chapter-meta {
+    font-size: 10px;
+    gap: 4px;
+  }
+
+  .chapter-year-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .chapter-title {
-    font-size: 14px;
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .quest-tracker {
+    padding: 8px 10px;
+    background: rgba(20, 17, 15, 0.8);
+  }
+
+  .hud-toolbar {
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding: 4px 5px;
+    background: rgba(20, 17, 15, 0.74);
+  }
+
+  .save-badge {
+    display: none;
+  }
+
+  .toolbar-label {
+    display: none;
+  }
+
+  .toolbar-btn {
+    padding: 6px;
+    min-width: 30px;
+    min-height: 30px;
   }
 
   .minimap-box {
@@ -1223,11 +1313,51 @@ button:focus-visible {
     display: none;
   }
 
+  /* Compact semi-transparent bottom-left D-pad on mobile */
+  .hud-bottom {
+    justify-content: flex-start;
+  }
+
+  .dpad-grid {
+    grid-template-columns: repeat(3, 38px);
+    grid-template-rows: repeat(3, 38px);
+    gap: 4px;
+    padding: 6px;
+    border-radius: 14px;
+    background: rgba(18, 15, 13, 0.45);
+    border-color: rgba(213, 169, 86, 0.18);
+  }
+
+  .dpad-btn,
+  .dpad-center {
+    width: 38px;
+    height: 38px;
+    font-size: 13px;
+  }
+
+  .dpad-center {
+    font-size: 10px;
+  }
+
   .dialogue-box {
     padding: 16px 18px;
   }
 
+  /* Place interact button neatly on bottom-right opposite D-pad, never over center character */
   .interact-prompt {
-    bottom: 180px;
+    left: auto;
+    right: 12px;
+    bottom: 24px;
+    transform: none;
+    padding: 9px 14px;
+    gap: 8px;
+  }
+
+  .interact-prompt:hover {
+    transform: translateY(-1px);
+  }
+
+  .interact-label {
+    font-size: 12.5px;
   }
 }

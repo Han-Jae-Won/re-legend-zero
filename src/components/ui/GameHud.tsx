@@ -4,6 +4,8 @@ import React, { useState } from "react";
 import {
   Award,
   BookMarked,
+  ChevronDown,
+  ChevronUp,
   Compass,
   HardDriveDownload,
   ScrollText,
@@ -260,6 +262,11 @@ export function GameHud() {
   const teleportPlayer = useGameStore((s) => s.teleportPlayer);
   const openCurrentStoryScene = useGameStore((s) => s.openCurrentStoryScene);
 
+  // Start collapsed on narrow mobile screens so 85%+ of the 3D viewport is unobstructed
+  const [hudExpanded, setHudExpanded] = useState<boolean>(() =>
+    typeof window !== "undefined" ? window.innerWidth > 768 : true
+  );
+
   if (!hasStarted) return null;
 
   const chapter = getHeroChapter(selectedHeroId);
@@ -287,6 +294,7 @@ export function GameHud() {
 
       <div className="hud-layer">
         <div className="hud-top">
+          {/* Top-Left: Collapsible Compact Status Pill + Expandable Stats & Objective */}
           <div className="hud-top-left">
             <div className="royal-panel chapter-card hud-interactive">
               <div className="hud-header-with-avatar">
@@ -304,13 +312,13 @@ export function GameHud() {
                 </button>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div className="chapter-meta">
-                    <span>
+                    <span className="chapter-year-text">
                       {activeScene
                         ? activeScene.yearLabel
                         : `${chapter.heroName} · 완결`}
                     </span>
                     <span>
-                      {currentAct >= 5 ? "4 / 4 완료" : `${currentAct} / 4 장`}
+                      {currentAct >= 5 ? "4/4" : `${currentAct}/4장`}
                     </span>
                   </div>
                   <div className="chapter-title-row">
@@ -321,138 +329,185 @@ export function GameHud() {
                     </h2>
                   </div>
                 </div>
+                <button
+                  id="btn-toggle-hud-panel"
+                  type="button"
+                  className="btn-ghost hud-collapse-btn"
+                  aria-label={hudExpanded ? "상태창 접기" : "상태창 펼치기"}
+                  title={hudExpanded ? "상태창 접기" : "상태창 펼치기"}
+                  onClick={() => setHudExpanded((v) => !v)}
+                >
+                  {hudExpanded ? (
+                    <ChevronUp size={15} />
+                  ) : (
+                    <ChevronDown size={15} />
+                  )}
+                </button>
               </div>
 
-              <div className="stats-grid">
-                {(Object.keys(STAT_CLASSES) as (keyof KingdomStats)[]).map(
-                  (key) => (
-                    <div key={key} className="stat-item">
-                      <div className="stat-label-row">
-                        <span>{chapter.statLabels[key]}</span>
-                        <span className="stat-value">{stats[key]}</span>
+              {hudExpanded && (
+                <div className="stats-grid">
+                  {(Object.keys(STAT_CLASSES) as (keyof KingdomStats)[]).map(
+                    (key) => (
+                      <div key={key} className="stat-item">
+                        <div className="stat-label-row">
+                          <span>{chapter.statLabels[key]}</span>
+                          <span className="stat-value">{stats[key]}</span>
+                        </div>
+                        <div className="stat-track">
+                          <div
+                            className={`stat-fill ${STAT_CLASSES[key]}`}
+                            style={{ width: `${stats[key]}%` }}
+                          />
+                        </div>
                       </div>
-                      <div className="stat-track">
-                        <div
-                          className={`stat-fill ${STAT_CLASSES[key]}`}
-                          style={{ width: `${stats[key]}%` }}
-                        />
-                      </div>
-                    </div>
-                  )
-                )}
-              </div>
+                    )
+                  )}
+                </div>
+              )}
             </div>
 
-            <div className="royal-panel quest-tracker hud-interactive">
-              <div className="quest-tracker-header">
-                <span>현재 목표</span>
-                <span>
-                  퀘스트 {completedQuestIds.length}/{chapter.quests.length}
-                </span>
+            {hudExpanded && (
+              <div className="royal-panel quest-tracker hud-interactive">
+                <div className="quest-tracker-header">
+                  <span>현재 목표</span>
+                  <span>
+                    퀘스트 {completedQuestIds.length}/{chapter.quests.length}
+                  </span>
+                </div>
+                <div className="quest-tracker-title">
+                  {activeScene
+                    ? activeScene.locationName
+                    : "역사 실록 엔딩 확인"}
+                </div>
+                <p className="quest-tracker-desc">
+                  {activeScene
+                    ? activeScene.objectiveSummary
+                    : `${chapter.heroName} 챕터를 완수했습니다. 자유롭게 탐험하거나 위인 도감에서 다른 위인 챕터를 시작해 보세요.`}
+                </p>
+                <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
+                  <button
+                    id="btn-hud-fast-travel"
+                    type="button"
+                    className="quest-action-link"
+                    onClick={handleFastTravelToObjective}
+                  >
+                    <Compass size={13} />
+                    {activeScene ? "목표 앞으로 이동" : "엔딩 평가서 열기"}
+                  </button>
+                  {activeScene && (
+                    <button
+                      id="btn-hud-start-scene"
+                      type="button"
+                      className="quest-action-link"
+                      onClick={openCurrentStoryScene}
+                      style={{ color: "#8fe0cf" }}
+                    >
+                      <BookMarked size={13} />
+                      장면 바로 진행
+                    </button>
+                  )}
+                </div>
               </div>
-              <div className="quest-tracker-title">
-                {activeScene
-                  ? activeScene.locationName
-                  : "역사 실록 엔딩 확인"}
-              </div>
-              <p className="quest-tracker-desc">
-                {activeScene
-                  ? activeScene.objectiveSummary
-                  : `${chapter.heroName} 챕터를 완수했습니다. 자유롭게 탐험하거나 위인 도감에서 다른 위인 챕터를 시작해 보세요.`}
-              </p>
-              <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
+            )}
+
+            {!hudExpanded && activeScene && (
+              <div className="hud-mini-quick-row hud-interactive">
                 <button
                   id="btn-hud-fast-travel"
                   type="button"
-                  className="quest-action-link"
+                  className="mini-quick-chip"
                   onClick={handleFastTravelToObjective}
                 >
-                  <Compass size={13} />
-                  {activeScene ? "목표 앞으로 이동" : "엔딩 평가서 열기"}
+                  <Compass size={12} />
+                  목표 이동
                 </button>
-                {activeScene && (
-                  <button
-                    id="btn-hud-start-scene"
-                    type="button"
-                    className="quest-action-link"
-                    onClick={openCurrentStoryScene}
-                    style={{ color: "#8fe0cf" }}
-                  >
-                    <BookMarked size={13} />
-                    장면 바로 진행
-                  </button>
-                )}
+                <button
+                  id="btn-hud-start-scene"
+                  type="button"
+                  className="mini-quick-chip accent"
+                  onClick={openCurrentStoryScene}
+                >
+                  <BookMarked size={12} />
+                  스토리 진행
+                </button>
               </div>
-            </div>
+            )}
           </div>
 
+          {/* Top-Right: Single-Row Compact Toolbar + Desktop Minimap */}
           <div className="hud-top-right">
             <div className="royal-panel hud-toolbar hud-interactive">
               {lastSavedAt && (
                 <span className="save-badge" title="IndexedDB 자동 저장 활성">
                   <span className="save-dot" />
-                  자동 저장됨
+                  <span className="toolbar-label">자동 저장됨</span>
                 </span>
               )}
               <button
                 id="btn-open-heroes"
                 type="button"
-                className="btn-ghost"
+                className="btn-ghost toolbar-btn"
+                title="위인 도감"
                 style={{
                   borderColor: "rgba(213, 169, 86, 0.45)",
                   color: "var(--royal-gold)",
                 }}
                 onClick={() => setActiveDrawer("heroes")}
               >
-                <Users size={14} />
-                위인 도감
+                <Users size={15} />
+                <span className="toolbar-label">위인 도감</span>
               </button>
               <button
                 id="btn-open-quests"
                 type="button"
-                className="btn-ghost"
+                className="btn-ghost toolbar-btn"
+                title="퀘스트"
                 onClick={() => setActiveDrawer("quests")}
               >
-                <ScrollText size={14} />
-                퀘스트
+                <ScrollText size={15} />
+                <span className="toolbar-label">퀘스트</span>
               </button>
               <button
                 id="btn-open-chronicle"
                 type="button"
-                className="btn-ghost"
+                className="btn-ghost toolbar-btn"
+                title="실록"
                 onClick={() => setActiveDrawer("chronicle")}
               >
-                <BookMarked size={14} />
-                실록
+                <BookMarked size={15} />
+                <span className="toolbar-label">실록</span>
               </button>
               <button
                 id="btn-open-storage"
                 type="button"
-                className="btn-ghost"
+                className="btn-ghost toolbar-btn"
+                title="저장/백업"
                 onClick={() => setActiveDrawer("storage")}
               >
-                <HardDriveDownload size={14} />
-                저장/백업
+                <HardDriveDownload size={15} />
+                <span className="toolbar-label">저장/백업</span>
               </button>
               {currentAct >= 5 && (
                 <button
                   id="btn-open-ending"
                   type="button"
-                  className="btn-ghost"
+                  className="btn-ghost toolbar-btn"
+                  title="엔딩 평가"
                   style={{
                     borderColor: "var(--royal-gold)",
                     color: "var(--royal-gold)",
                   }}
                   onClick={() => setActiveDrawer("ending")}
                 >
-                  <Award size={14} />
-                  엔딩 평가
+                  <Award size={15} />
+                  <span className="toolbar-label">엔딩 평가</span>
                 </button>
               )}
               <button
                 id="btn-toggle-audio"
                 type="button"
-                className="btn-ghost"
+                className="btn-ghost toolbar-btn"
                 aria-label={audioMuted ? "소리 켜기" : "소리 끄기"}
                 onClick={toggleAudioMuted}
               >
