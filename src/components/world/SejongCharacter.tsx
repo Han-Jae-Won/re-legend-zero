@@ -6,7 +6,10 @@ import * as THREE from "three";
 import { getHeroChapter } from "@/data/chapters";
 import { soundEngine } from "@/lib/audio/soundEngine";
 import { getWorldTextures } from "@/lib/textures/worldTextures";
-import { resolvePlayerMovement } from "@/lib/world/collisions";
+import {
+  ensureSafePlayerPosition,
+  resolvePlayerMovement,
+} from "@/lib/world/collisions";
 import { useGameStore } from "@/store/gameStore";
 import { OptionalGlbModel } from "./OptionalGlbModel";
 import { RealisticJoseonCharacter } from "./RealisticJoseonCharacter";
@@ -197,16 +200,13 @@ export function SejongController() {
 
   const teleportNonce = useGameStore((s) => s.teleportNonce);
 
-  // Sync position on hydration / teleport / new game
+  // Sync position on hydration / teleport / new game (auto-rescues any old stuck save)
   useEffect(() => {
     const { playerPosition, playerRotationY } = useGameStore.getState();
-    posRef.current.set(playerPosition[0], playerPosition[1], playerPosition[2]);
+    const safe = ensureSafePlayerPosition(playerPosition[0], playerPosition[2]);
+    posRef.current.set(safe.x, safe.y, safe.z);
     rotYRef.current = playerRotationY;
-    smoothLookAtRef.current.set(
-      playerPosition[0],
-      playerPosition[1] + 1.75,
-      playerPosition[2]
-    );
+    smoothLookAtRef.current.set(safe.x, safe.y + 1.75, safe.z);
     if (groupRef.current) {
       groupRef.current.position.copy(posRef.current);
       groupRef.current.rotation.y = rotYRef.current;

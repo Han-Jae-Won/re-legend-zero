@@ -20,11 +20,11 @@ import {
   Zap,
 } from "lucide-react";
 import { getHeroChapter } from "@/data/chapters";
-import { assetUrl } from "@/lib/assetUrl";
 import { soundEngine } from "@/lib/audio/soundEngine";
 import { UI_COPY } from "@/lib/i18n";
 import { useGameStore } from "@/store/gameStore";
 import type { KingdomStats } from "@/types/game";
+import { LivingHeroPortrait } from "./LivingHeroPortrait";
 
 const STAT_CLASSES: Record<keyof KingdomStats, string> = {
   people: "people",
@@ -344,10 +344,12 @@ export function GameHud() {
                   title="위인 도감 · 다른 위인으로 전환"
                   onClick={() => setActiveDrawer("heroes")}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={assetUrl(chapter.heroPortrait)}
+                  <LivingHeroPortrait
+                    src={chapter.heroPortrait}
                     alt={chapter.heroName}
+                    heroId={selectedHeroId}
+                    variant="hud"
+                    isActive
                   />
                 </button>
                 <div style={{ flex: 1, minWidth: 0 }}>

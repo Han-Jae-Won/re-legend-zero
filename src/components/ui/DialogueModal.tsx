@@ -3,10 +3,10 @@
 import React, { useEffect } from "react";
 import { ChevronRight, Mic, MicOff, Volume2, X } from "lucide-react";
 import { getHeroChapter } from "@/data/chapters";
-import { assetUrl } from "@/lib/assetUrl";
 import { soundEngine } from "@/lib/audio/soundEngine";
 import { useGameStore } from "@/store/gameStore";
 import type { KingdomStats } from "@/types/game";
+import { LivingHeroPortrait } from "./LivingHeroPortrait";
 
 function resolvePortraitPath(
   speaker: string,
@@ -15,8 +15,8 @@ function resolvePortraitPath(
   if (explicitPortrait) return explicitPortrait;
   if (speaker.includes("세종")) return "/images/portraits/sejong.jpg";
   if (speaker.includes("이순신")) return "/images/portraits/yisunsin.jpg";
-  if (speaker.includes("광개토")) return "/images/portraits/gwanggaeto.svg";
-  if (speaker.includes("유관순")) return "/images/portraits/yugwansun.svg";
+  if (speaker.includes("광개토")) return "/images/portraits/gwanggaeto.jpg";
+  if (speaker.includes("유관순")) return "/images/portraits/yugwansun.jpg";
   if (speaker.includes("김구")) return "/images/portraits/kimgu.svg";
   if (speaker.includes("안창호")) return "/images/portraits/ahnchangho.svg";
   if (speaker.includes("나대용")) return "/images/portraits/nadaeyong.jpg";
@@ -78,8 +78,9 @@ export function DialogueModal() {
     Boolean(activeDialogue.sceneChoiceMode);
 
   const scene = activeDialogue.sceneChoiceMode;
-  const portraitSrc = assetUrl(
-    resolvePortraitPath(currentLine.speaker, currentLine.portrait)
+  const portraitSrc = resolvePortraitPath(
+    currentLine.speaker,
+    currentLine.portrait
   );
 
   return (
@@ -92,11 +93,12 @@ export function DialogueModal() {
       <div className="royal-panel-strong dialogue-box">
         <div className="dialogue-top-layout">
           <div className="dialogue-portrait-frame">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <LivingHeroPortrait
               src={portraitSrc}
               alt={currentLine.speaker}
-              className="dialogue-portrait-img"
+              heroId={selectedHeroId}
+              variant="dialogue"
+              isActive
             />
           </div>
 

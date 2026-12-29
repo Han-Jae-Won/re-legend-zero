@@ -35,7 +35,7 @@ const GWANGGAETO_SCENES: StoryScene[] = [
       {
         speaker: "광개토대왕 (담덕)",
         role: "고구려 제19대 태왕",
-        portrait: "/images/portraits/gwanggaeto.svg",
+        portrait: "/images/portraits/gwanggaeto.jpg",
         text: "잘해 주었노라. 고구려는 천손의 나라다. 백제와 후연이 우리 변경을 넘보는 지금, ‘영락(永樂)’의 독자 연호를 세우고 동북아의 패권을 되찾을 때가 왔다.",
       },
       {
@@ -102,7 +102,7 @@ const GWANGGAETO_SCENES: StoryScene[] = [
       {
         speaker: "광개토대왕 (담덕)",
         role: "고구려 제19대 태왕",
-        portrait: "/images/portraits/gwanggaeto.svg",
+        portrait: "/images/portraits/gwanggaeto.jpg",
         text: "보병과 기병 5만 대군을 남하시켜 왜구를 몰아내라. 이는 신라를 돕는 일이자, 고구려가 동방 천하의 중심임을 만천하에 각인시키는 결단이다.",
       },
       {
@@ -175,7 +175,7 @@ const GWANGGAETO_SCENES: StoryScene[] = [
       {
         speaker: "광개토대왕 (담덕)",
         role: "고구려 제19대 태왕",
-        portrait: "/images/portraits/gwanggaeto.svg",
+        portrait: "/images/portraits/gwanggaeto.jpg",
         text: "추위와 폭설은 오히려 우리 고구려 무사들의 벗이다. 삼족오 깃발 아래 요동과 북방 초원의 새 역사를 쓰겠노라!",
       },
     ],
@@ -236,7 +236,7 @@ const GWANGGAETO_SCENES: StoryScene[] = [
       {
         speaker: "광개토대왕 (담덕)",
         role: "고구려 제19대 태왕",
-        portrait: "/images/portraits/gwanggaeto.svg",
+        portrait: "/images/portraits/gwanggaeto.jpg",
         text: "우리가 넓힌 것은 단지 땅의 경계가 아니라, 이 땅 백성이 스스로 당당히 살아갈 하늘의 넓이이다. 장수태자와 후손들에게 영원히 흔들리지 않을 고구려의 기상을 남기겠노라!",
       },
     ],
@@ -456,7 +456,7 @@ const GWANGGAETO_RELICS: RelicDefinition[] = [
       {
         speaker: "광개토대왕 (담덕)",
         role: "고구려 제19대 태왕",
-        portrait: "/images/portraits/gwanggaeto.svg",
+        portrait: "/images/portraits/gwanggaeto.jpg",
         text: "태양 속 세 발 달린 까마귀 삼족오... 추모성왕께서 세우신 천손의 기상이 이 깃발에 살아 숨 쉰다.",
       },
     ],
@@ -472,7 +472,7 @@ const GWANGGAETO_RELICS: RelicDefinition[] = [
       {
         speaker: "광개토대왕 (담덕)",
         role: "고구려 제19대 태왕",
-        portrait: "/images/portraits/gwanggaeto.svg",
+        portrait: "/images/portraits/gwanggaeto.jpg",
         text: "64성 1,400촌의 기록보다 값진 것은 ‘나라가 부강하고 백성이 은성했다’는 그 한 줄의 평가일 것이다.",
       },
     ],
@@ -488,7 +488,7 @@ const GWANGGAETO_RELICS: RelicDefinition[] = [
       {
         speaker: "광개토대왕 (담덕)",
         role: "고구려 제19대 태왕",
-        portrait: "/images/portraits/gwanggaeto.svg",
+        portrait: "/images/portraits/gwanggaeto.jpg",
         text: "가볍고도 화살을 뚫지 못하게 엮은 비늘갑옷과 등자! 고구려의 제철 기술이 대륙의 전장을 바꾸어 놓았다.",
       },
     ],
@@ -662,7 +662,7 @@ const YUGWANSUN_SCENES: StoryScene[] = [
       {
         speaker: "유관순 열사",
         role: "이화학당 학생 · 아우내 만세운동 주역",
-        portrait: "/images/portraits/yugwansun.svg",
+        portrait: "/images/portraits/yugwansun.jpg",
         text: "어르신, 제가 경성에서 몰래 품고 온 독립선언서가 여기 있습니다. 4월 1일 아우내 장날, 온 고을 백성이 함께 태극기를 들고 평화로운 만세의 함성을 올려야 합니다!",
       },
       {
@@ -729,7 +729,7 @@ const YUGWANSUN_SCENES: StoryScene[] = [
       {
         speaker: "유관순 열사",
         role: "이화학당 학생 · 아우내 만세운동 주역",
-        portrait: "/images/portraits/yugwansun.svg",
+        portrait: "/images/portraits/yugwansun.jpg",
         text: "선생님, 나라를 잃은 슬픔을 딛고 백성 모두가 깨어나야 합니다. 우리가 이번 거사에서 세상에 가장 분명히 보여 주어야 할 가치는 무엇일까요?",
       },
       {
@@ -796,7 +796,7 @@ const YUGWANSUN_SCENES: StoryScene[] = [
       {
         speaker: "유관순 열사",
         role: "이화학당 학생 · 아우내 만세운동 주역",
-        portrait: "/images/portraits/yugwansun.svg",
+        portrait: "/images/portraits/yugwansun.jpg",
         text: "내 손톱이 빠져 나가고 내 귀와 코가 잘리고 내 손과 다리가 부러져도 그 고통은 이길 수 있사오나, 나라를 잃어버린 그 고통만은 견딜 수가 없습니다.",
       },
       {
@@ -857,7 +857,7 @@ const YUGWANSUN_SCENES: StoryScene[] = [
       {
         speaker: "유관순 열사",
         role: "이화학당 학생 · 아우내 만세운동 주역",
-        portrait: "/images/portraits/yugwansun.svg",
+        portrait: "/images/portraits/yugwansun.jpg",
         text: "“오등은 자에 아 조선의 독립국임과 조선인의 자주민임을 선언하노라!” 벚꽃이 흩날리는 이 봄날, 우리가 올린 태극기는 결코 내려오지 않을 것입니다.",
       },
       {
@@ -1083,7 +1083,7 @@ const YUGWANSUN_RELICS: RelicDefinition[] = [
       {
         speaker: "유관순 열사",
         role: "이화학당 학생",
-        portrait: "/images/portraits/yugwansun.svg",
+        portrait: "/images/portraits/yugwansun.jpg",
         text: "“오등은 자에 아 조선의 독립국임과 조선인의 자주민임을 선언하노라.” 한 글자 한 글자에 겨레의 숨결이 담겨 있습니다.",
       },
     ],
@@ -1099,7 +1099,7 @@ const YUGWANSUN_RELICS: RelicDefinition[] = [
       {
         speaker: "유관순 열사",
         role: "이화학당 학생",
-        portrait: "/images/portraits/yugwansun.svg",
+        portrait: "/images/portraits/yugwansun.jpg",
         text: "밤새 손으로 찍어 낸 태극기가 봄바람에 펄럭입니다. 매봉산의 횃불처럼 이 빛은 결코 꺼지지 않을 것입니다.",
       },
     ],
@@ -1115,7 +1115,7 @@ const YUGWANSUN_RELICS: RelicDefinition[] = [
       {
         speaker: "유관순 열사",
         role: "이화학당 학생",
-        portrait: "/images/portraits/yugwansun.svg",
+        portrait: "/images/portraits/yugwansun.jpg",
         text: "잉크 묻은 손으로 찍어 낸 소식지가 경성에서 천안, 그리고 상해 임시정부까지 이어지고 있습니다.",
       },
     ],
@@ -1277,7 +1277,7 @@ export const EXTRA_HERO_CHAPTERS: Record<
     chapterSubtitle: "개마무사와 삼족오 깃발 아래 만주 대륙을 호령하다",
     summary:
       "설산이 감싼 고구려 국내성에서 개마무사·고무 대장군·태학 박사와 함께 신라 구원과 요동 평정의 대서사를 씁니다.",
-    heroPortrait: "/images/portraits/gwanggaeto.svg",
+    heroPortrait: "/images/portraits/gwanggaeto.jpg",
     heroArchetype: "gwanggaeto",
     themeColor: "#c95b3b",
     statLabels: {
@@ -1304,7 +1304,7 @@ export const EXTRA_HERO_CHAPTERS: Record<
     chapterSubtitle: "태극기와 매봉산 횃불로 자유와 독립의 아침을 열다",
     summary:
       "벚꽃이 흩날리는 1919년 아우내 장터에서 도산 안창호·백범 김구·장터 백성들과 함께 대한독립 만세를 외칩니다.",
-    heroPortrait: "/images/portraits/yugwansun.svg",
+    heroPortrait: "/images/portraits/yugwansun.jpg",
     heroArchetype: "yugwansun",
     themeColor: "#d97a96",
     statLabels: {
@@ -1331,7 +1331,7 @@ export const EXTRA_GREAT_FIGURES: GreatFigureProfile[] = [
     era: "374 — 412",
     chapterId: "gwanggaeto",
     playable: true,
-    portrait: "/images/portraits/gwanggaeto.svg",
+    portrait: "/images/portraits/gwanggaeto.jpg",
     bio: "영락 연호를 선포하고 개마무사 중장기병으로 요동과 만주 대륙을 석권해 동북아 최대 제국을 건설한 고구려의 태왕입니다.",
     quote: "“우리가 넓힌 것은 땅이 아니라 백성이 살아갈 하늘의 넓이다.”",
   },
@@ -1342,7 +1342,7 @@ export const EXTRA_GREAT_FIGURES: GreatFigureProfile[] = [
     era: "1902 — 1920",
     chapterId: "yugwansun",
     playable: true,
-    portrait: "/images/portraits/yugwansun.svg",
+    portrait: "/images/portraits/yugwansun.jpg",
     bio: "1919년 천안 아우내 장터 3천 군중 만세운동을 주도하며 불굴의 자주독립 정신을 세계에 알린 겨레의 상징입니다.",
     quote: "“대한독립 만세! 나라를 잃어버린 고통만은 견딜 수 없습니다.”",
   },

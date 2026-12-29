@@ -1989,51 +1989,72 @@ button:focus-visible {
     padding: 12px 10px 24px;
   }
 
+  .title-overlay {
+    padding: max(10px, env(safe-area-inset-top)) 10px max(14px, env(safe-area-inset-bottom));
+    min-height: 100dvh;
+    align-items: flex-start;
+  }
+
   .title-content {
-    padding: 16px 14px;
-    gap: 11px;
-    margin: 0;
+    padding: 14px 11px;
+    gap: 10px;
+    margin: auto 0;
     border-radius: 16px;
+    width: 100%;
+    max-width: 100%;
   }
 
   .title-seal-row {
-    font-size: 10px;
-    letter-spacing: 0.12em;
+    font-size: 9.5px;
+    letter-spacing: 0.1em;
   }
 
   .title-heading {
-    font-size: 28px;
+    font-size: 26px;
   }
 
   .title-chapter {
-    font-size: 14.5px;
+    font-size: 13.5px;
   }
 
+  /* iOS-safe 5-column fit-all grid so all 5 heroes are visible at once with zero left/right clipping */
   .hero-selector-strip {
-    display: flex;
-    overflow-x: auto;
-    gap: 8px;
-    padding-bottom: 4px;
-    touch-action: pan-x;
-    -webkit-overflow-scrolling: touch;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5px;
+    overflow: visible;
+    padding-bottom: 0;
+    width: 100%;
   }
 
   .hero-strip-card {
-    flex: 0 0 82px;
-    padding: 7px 5px;
+    flex: initial;
+    min-width: 0;
+    padding: 5px 3px 6px;
+    gap: 4px;
+    border-radius: 10px;
   }
 
   .hero-strip-portrait {
-    width: 52px;
-    height: 52px;
+    width: 100%;
+    max-width: 54px;
+    height: auto;
+    aspect-ratio: 1 / 1;
   }
 
   .hero-strip-name {
-    font-size: 11.5px;
+    font-size: 10px;
+    letter-spacing: -0.02em;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .hero-strip-era {
-    font-size: 9.5px;
+    font-size: 8.5px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .hero-spotlight-box {
@@ -2042,8 +2063,8 @@ button:focus-visible {
   }
 
   .hero-spotlight-avatar {
-    width: 48px;
-    height: 48px;
+    width: 54px;
+    height: 54px;
   }
 
   .hero-spotlight-meta {
@@ -2574,20 +2595,23 @@ button:focus-visible {
 }
 
 .sejong-type-tile {
-  height: 62px;
+  position: relative;
+  height: 64px;
   border-radius: 12px;
   font-family: var(--font-serif);
-  font-size: 26px;
+  font-size: 27px;
   font-weight: 900;
   color: var(--hanji-light);
-  background: linear-gradient(180deg, rgba(64, 46, 33, 0.92), rgba(38, 27, 20, 0.96));
-  border: 1.5px solid rgba(213, 169, 86, 0.42);
-  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.4);
-  transition: transform 0.1s ease, border-color 0.12s ease;
+  background: linear-gradient(180deg, rgba(72, 52, 36, 0.95), rgba(38, 27, 20, 0.98));
+  border: 1.5px solid rgba(213, 169, 86, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 232, 180, 0.22), 0 5px 14px rgba(0, 0, 0, 0.42);
+  transition: transform 0.1s ease, border-color 0.12s ease, box-shadow 0.12s ease;
 }
 
-.sejong-type-tile:hover {
+.sejong-type-tile:hover,
+.sejong-type-tile.focused {
   border-color: var(--royal-gold);
+  box-shadow: 0 0 0 2px rgba(236, 198, 114, 0.45), 0 6px 16px rgba(0, 0, 0, 0.5);
   transform: translateY(-2px);
 }
 
@@ -2597,7 +2621,32 @@ button:focus-visible {
 
 .sejong-type-tile.wrong {
   border-color: #e64d3d;
-  background: rgba(185, 58, 46, 0.45);
+  background: rgba(185, 58, 46, 0.52);
+}
+
+.sejong-key-badge {
+  position: absolute;
+  top: 5px;
+  left: 7px;
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 2px 5px;
+  border-radius: 5px;
+  background: rgba(18, 14, 11, 0.72);
+  border: 1px solid rgba(213, 169, 86, 0.4);
+  color: var(--royal-gold);
+}
+
+.sejong-key-sub {
+  position: absolute;
+  bottom: 5px;
+  right: 7px;
+  font-family: var(--font-sans);
+  font-size: 9.5px;
+  font-weight: 600;
+  color: rgba(246, 239, 226, 0.48);
 }
 
 .minigame-clock-caption {
@@ -2606,10 +2655,39 @@ button:focus-visible {
   color: var(--hanji-muted);
 }
 
+.minigame-kbd-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--hanji-muted);
+}
+
+.minigame-kbd-bar kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(26, 21, 18, 0.9);
+  border: 1px solid rgba(213, 169, 86, 0.42);
+  color: #f4d68c;
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
 .cavalry-lane-btns {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.naval-ctrl-row {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr 1.25fr 1fr;
+  gap: 8px;
 }
 
 .manse-pad-row {
@@ -2628,6 +2706,7 @@ button:focus-visible {
   background: linear-gradient(180deg, rgba(185, 58, 46, 0.35), rgba(32, 46, 86, 0.45));
   border: 1.5px solid rgba(246, 206, 132, 0.5);
   color: var(--hanji-light);
+  transition: transform 0.08s ease, background 0.08s ease, box-shadow 0.08s ease;
 }
 
 .manse-pad-btn strong {
@@ -2640,9 +2719,12 @@ button:focus-visible {
   color: var(--royal-gold);
 }
 
-.manse-pad-btn:active {
-  transform: scale(0.95);
-  background: rgba(213, 169, 86, 0.36);
+.manse-pad-btn:active,
+.manse-pad-btn.active {
+  transform: scale(0.94);
+  background: rgba(232, 184, 88, 0.42);
+  border-color: #ffe49c;
+  box-shadow: 0 0 14px rgba(246, 198, 108, 0.55);
 }
 
 .minigame-rank-stamp {
@@ -3073,4 +3155,239 @@ button:focus-visible {
   padding: 5px 10px;
   font-size: 11px;
   flex-shrink: 0;
+}
+
+/* ============================================================================
+ * LIVING HERO PORTRAIT FRAMES ("액자 속 살아 움직이는 위인" · iOS Safari Safe)
+ * ============================================================================ */
+.living-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 35%, #2b211a, #120d0a);
+  /* iOS Safari GPU clipping guard for rounded overflow:hidden */
+  -webkit-mask-image: -webkit-radial-gradient(white, black);
+  isolation: isolate;
+}
+
+.living-portrait-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.22s ease-out;
+  will-change: transform;
+}
+
+.living-portrait-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 14%;
+  display: block;
+  transform-origin: 50% 78%;
+  will-change: transform;
+  animation: livingPortraitBreathe 5.4s ease-in-out var(--living-delay, 0s) infinite;
+}
+
+.living-portrait-img.is-svg {
+  object-fit: contain;
+  object-position: center bottom;
+}
+
+.living-frame.is-active .living-portrait-img {
+  animation: livingPortraitHeroAlive 4.8s ease-in-out var(--living-delay, 0s) infinite;
+}
+
+.living-frame:hover .living-portrait-img {
+  animation-duration: 3.4s;
+}
+
+@keyframes livingPortraitBreathe {
+  0%, 100% {
+    transform: scale(1.07) translate3d(0, 0, 0) rotate(0deg);
+  }
+  25% {
+    transform: scale(1.105) translate3d(1.5%, -1.2%, 0) rotate(1.1deg);
+  }
+  50% {
+    transform: scale(1.085) translate3d(0, -1.8%, 0) rotate(-0.6deg);
+  }
+  75% {
+    transform: scale(1.105) translate3d(-1.5%, -0.8%, 0) rotate(-1.2deg);
+  }
+}
+
+@keyframes livingPortraitHeroAlive {
+  0%, 100% {
+    transform: scale(1.08) translate3d(0, 0, 0) rotate(0deg);
+  }
+  20% {
+    transform: scale(1.125) translate3d(2%, -1.8%, 0) rotate(1.6deg);
+  }
+  48% {
+    transform: scale(1.095) translate3d(-0.6%, -2.4%, 0) rotate(-0.8deg);
+  }
+  72% {
+    transform: scale(1.13) translate3d(-2%, -1.2%, 0) rotate(-1.7deg);
+  }
+  88% {
+    transform: scale(1.105) translate3d(0.8%, -0.6%, 0) rotate(0.7deg);
+  }
+}
+
+/* Warm living candlelight glow over portrait face */
+.living-warmth-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 50% 34%,
+    rgba(255, 224, 152, 0.22),
+    transparent 62%
+  );
+  mix-blend-mode: screen;
+  opacity: 0.45;
+  animation: livingWarmthPulse 4.2s ease-in-out var(--living-delay, 0s) infinite;
+}
+
+@keyframes livingWarmthPulse {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 0.72; }
+}
+
+/* Museum glass diagonal sheen sweeping gently across the portrait frame */
+.living-glass-sheen {
+  position: absolute;
+  inset: -40%;
+  pointer-events: none;
+  background: linear-gradient(
+    118deg,
+    transparent 40%,
+    rgba(255, 244, 212, 0.24) 50%,
+    transparent 60%
+  );
+  transform: translateX(-110%);
+  animation: livingGlassSweep 6.8s ease-in-out var(--living-delay, 0s) infinite;
+}
+
+@keyframes livingGlassSweep {
+  0%, 62%, 100% {
+    transform: translateX(-115%);
+    opacity: 0;
+  }
+  74% {
+    opacity: 0.9;
+  }
+  92% {
+    transform: translateX(115%);
+    opacity: 0;
+  }
+}
+
+/* Era-authentic atmospheric particles floating inside the picture frame */
+.living-particles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.living-particle {
+  position: absolute;
+  font-size: 9px;
+  font-weight: 800;
+  color: var(--living-tint, rgba(246, 212, 126, 0.85));
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.living-frame-strip .living-particle {
+  font-size: 7.5px;
+}
+
+.living-particle.lp-1 {
+  left: 16%;
+  bottom: 6%;
+  animation: livingFloatUp 4.6s ease-in-out var(--living-delay, 0s) infinite;
+}
+
+.living-particle.lp-2 {
+  right: 14%;
+  bottom: 14%;
+  animation: livingFloatUp 5.4s ease-in-out calc(var(--living-delay, 0s) - 1.8s) infinite;
+}
+
+.living-particle.lp-3 {
+  left: 52%;
+  bottom: 4%;
+  animation: livingFloatUp 6.1s ease-in-out calc(var(--living-delay, 0s) - 3.1s) infinite;
+}
+
+.living-particle.lp-snow,
+.living-particle.lp-petal {
+  bottom: auto;
+  top: -10%;
+  animation-name: livingDriftDown;
+}
+
+@keyframes livingFloatUp {
+  0% {
+    transform: translate3d(0, 8px, 0) scale(0.75);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.88;
+  }
+  78% {
+    opacity: 0.72;
+  }
+  100% {
+    transform: translate3d(6px, -46px, 0) scale(1.05);
+    opacity: 0;
+  }
+}
+
+@keyframes livingDriftDown {
+  0% {
+    transform: translate3d(-4px, -6px, 0) rotate(0deg) scale(0.8);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.9;
+  }
+  80% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate3d(8px, 58px, 0) rotate(140deg) scale(0.95);
+    opacity: 0;
+  }
+}
+
+/* Ornate antique gilt frame inner bezel */
+.living-frame-bezel {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 1.5px rgba(232, 192, 102, 0.55),
+    inset 0 0 10px rgba(0, 0, 0, 0.52);
+}
+
+.living-frame.is-active .living-frame-bezel {
+  box-shadow:
+    inset 0 0 0 2px rgba(246, 214, 130, 0.92),
+    inset 0 0 12px rgba(213, 169, 86, 0.25);
+}
+
+/* Ensure dialogue & HUD avatar containers have zero extra padding around LivingHeroPortrait */
+.dialogue-portrait-frame,
+.hud-sejong-avatar {
+  padding: 0;
+  overflow: hidden;
 }

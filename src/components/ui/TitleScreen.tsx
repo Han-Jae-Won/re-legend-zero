@@ -18,6 +18,7 @@ import { soundEngine } from "@/lib/audio/soundEngine";
 import { HERO_EN_META, UI_COPY } from "@/lib/i18n";
 import { parseAndValidateSaveJson } from "@/lib/storage/jsonBackup";
 import { useGameStore } from "@/store/gameStore";
+import { LivingHeroPortrait } from "./LivingHeroPortrait";
 
 export function TitleScreen() {
   const locale = useGameStore((s) => s.locale);
@@ -130,8 +131,13 @@ export function TitleScreen() {
                 onClick={() => void selectHeroChapter(hero.id)}
               >
                 <div className="hero-strip-portrait">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={assetUrl(hero.heroPortrait)} alt={hero.heroName} />
+                  <LivingHeroPortrait
+                    src={hero.heroPortrait}
+                    alt={hero.heroName}
+                    heroId={hero.id}
+                    variant="strip"
+                    isActive={isSelected}
+                  />
                 </div>
                 <div className="hero-strip-name">
                   {locale === "en"
@@ -154,10 +160,12 @@ export function TitleScreen() {
         {/* Active Hero Spotlight Banner */}
         <div className="hero-spotlight-box">
           <div className="hero-spotlight-avatar">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={assetUrl(activeChapter.heroPortrait)}
+            <LivingHeroPortrait
+              src={activeChapter.heroPortrait}
               alt={activeChapter.heroName}
+              heroId={selectedHeroId}
+              variant="spotlight"
+              isActive
             />
           </div>
           <div className="hero-spotlight-copy">

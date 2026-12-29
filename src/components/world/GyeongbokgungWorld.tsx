@@ -426,16 +426,25 @@ function StoneLanternOrBrazier({
     }
   });
 
+  const textures = useMemo(() => getWorldTextures(), []);
+
   if (isBrazier) {
     return (
       <group position={position}>
         <mesh position={[0, 0.55, 0]} castShadow>
           <cylinderGeometry args={[0.42, 0.52, 1.1, 8]} />
-          <meshStandardMaterial color="#2b2d33" metalness={0.65} roughness={0.45} />
+          <meshStandardMaterial
+            map={textures.carvedGranite}
+            bumpMap={textures.carvedGraniteBump}
+            bumpScale={0.04}
+            color="#353840"
+            metalness={0.62}
+            roughness={0.44}
+          />
         </mesh>
         <mesh position={[0, 1.25, 0]} castShadow>
           <cylinderGeometry args={[0.62, 0.36, 0.45, 8]} />
-          <meshStandardMaterial color="#212328" metalness={0.7} roughness={0.4} />
+          <meshStandardMaterial color="#212328" metalness={0.72} roughness={0.38} />
         </mesh>
         <mesh ref={flameRef} position={[0, 1.72, 0]}>
           <coneGeometry args={[0.38, 0.82, 7]} />
@@ -453,24 +462,43 @@ function StoneLanternOrBrazier({
     <group position={position}>
       <mesh position={[0, 0.25, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[0.42, 0.52, 0.5, 6]} />
-        <meshStandardMaterial color="#9c9385" roughness={0.85} />
+        <meshStandardMaterial
+          map={textures.carvedGranite}
+          bumpMap={textures.carvedGraniteBump}
+          bumpScale={0.055}
+          color="#a89f91"
+          roughness={0.86}
+        />
       </mesh>
       <mesh position={[0, 1.05, 0]} castShadow>
         <cylinderGeometry args={[0.18, 0.22, 1.15, 6]} />
-        <meshStandardMaterial color="#c4bcb0" roughness={0.85} />
+        <meshStandardMaterial
+          map={textures.carvedGranite}
+          bumpMap={textures.carvedGraniteBump}
+          bumpScale={0.055}
+          color="#cbc3b6"
+          roughness={0.84}
+        />
       </mesh>
       <mesh position={[0, 1.82, 0]}>
         <cylinderGeometry args={[0.28, 0.28, 0.42, 6]} />
         <meshStandardMaterial
+          map={textures.hanjiWindow}
           color="#ffda93"
           emissive="#ffae42"
           emissiveIntensity={1.25}
-          roughness={0.4}
+          roughness={0.45}
         />
       </mesh>
       <mesh position={[0, 2.22, 0]} castShadow>
         <coneGeometry args={[0.56, 0.44, 6]} />
-        <meshStandardMaterial color="#9c9385" roughness={0.82} />
+        <meshStandardMaterial
+          map={textures.carvedGranite}
+          bumpMap={textures.carvedGraniteBump}
+          bumpScale={0.055}
+          color="#a49b8d"
+          roughness={0.82}
+        />
       </mesh>
     </group>
   );
@@ -486,6 +514,7 @@ function RoyalBanner({
   isTaegeukgi?: boolean;
 }) {
   const clothRef = useRef<THREE.Group>(null);
+  const textures = useMemo(() => getWorldTextures(), []);
   useFrame(({ clock }) => {
     if (clothRef.current) {
       clothRef.current.rotation.y =
@@ -496,32 +525,27 @@ function RoyalBanner({
     <group position={position}>
       <mesh position={[0, 2.3, 0]} castShadow>
         <cylinderGeometry args={[0.055, 0.07, 4.6, 8]} />
-        <meshStandardMaterial color="#4e3626" roughness={0.7} />
+        <meshStandardMaterial
+          map={textures.lacqueredWood}
+          bumpMap={textures.lacqueredWoodBump}
+          bumpScale={0.04}
+          color="#5c3e2a"
+          roughness={0.68}
+        />
       </mesh>
       <mesh position={[0, 4.65, 0]}>
         <sphereGeometry args={[0.12, 10, 10]} />
-        <meshStandardMaterial color="#c99b49" metalness={0.7} roughness={0.3} />
+        <meshStandardMaterial color="#c99b49" metalness={0.75} roughness={0.28} />
       </mesh>
-      <group ref={clothRef} position={[0.55, 3.65, 0]}>
+      <group ref={clothRef} position={[0.62, 3.65, 0]}>
         <mesh castShadow>
-          <boxGeometry args={[1.05, 1.25, 0.04]} />
+          <boxGeometry args={[isTaegeukgi ? 1.32 : 1.05, isTaegeukgi ? 0.9 : 1.25, 0.035]} />
           <meshStandardMaterial
-            color={isTaegeukgi ? "#f7f4ee" : color}
-            roughness={0.75}
+            map={isTaegeukgi ? textures.taegeukgiFlag : textures.silkBanner}
+            color={isTaegeukgi ? "#ffffff" : color}
+            roughness={0.72}
           />
         </mesh>
-        {isTaegeukgi && (
-          <>
-            <mesh position={[0, 0, 0.025]}>
-              <circleGeometry args={[0.26, 20]} />
-              <meshStandardMaterial color="#c93636" roughness={0.6} />
-            </mesh>
-            <mesh position={[0, -0.06, 0.028]}>
-              <circleGeometry args={[0.14, 16]} />
-              <meshStandardMaterial color="#234f8c" roughness={0.6} />
-            </mesh>
-          </>
-        )}
       </group>
     </group>
   );
@@ -536,27 +560,59 @@ function ProceduralMainHall({
 }) {
   return (
     <group position={[0, 0, -20]}>
+      {/* Lower Woldae Dressed Masonry Base + Granite Flagstone Top Deck */}
       <mesh position={[0, 0.5, 0]} receiveShadow castShadow>
         <boxGeometry args={[28, 1.0, 18]} />
         <meshStandardMaterial
           map={textures.stoneWall}
           bumpMap={textures.stoneWallBump}
-          bumpScale={0.05}
+          bumpScale={0.075}
           color={theme.wallColor}
           roughness={0.86}
         />
       </mesh>
-      <mesh position={[0, 1.5, -0.25]} receiveShadow castShadow>
-        <boxGeometry args={[23, 1.0, 14.5]} />
+      <mesh
+        position={[0, 1.006, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+      >
+        <planeGeometry args={[27.9, 17.9]} />
         <meshStandardMaterial
-          map={textures.stoneWall}
-          bumpMap={textures.stoneWallBump}
-          bumpScale={0.04}
+          map={textures.terraceDeck}
+          bumpMap={textures.terraceDeckBump}
+          bumpScale={0.055}
           color={theme.pathColor}
           roughness={0.84}
         />
       </mesh>
 
+      {/* Upper Woldae Dressed Masonry Base + Granite Flagstone Top Deck */}
+      <mesh position={[0, 1.5, -0.25]} receiveShadow castShadow>
+        <boxGeometry args={[23, 1.0, 14.5]} />
+        <meshStandardMaterial
+          map={textures.stoneWall}
+          bumpMap={textures.stoneWallBump}
+          bumpScale={0.07}
+          color={theme.wallColor}
+          roughness={0.85}
+        />
+      </mesh>
+      <mesh
+        position={[0, 2.006, -0.25]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+      >
+        <planeGeometry args={[22.9, 14.4]} />
+        <meshStandardMaterial
+          map={textures.terraceDeck}
+          bumpMap={textures.terraceDeckBump}
+          bumpScale={0.05}
+          color={theme.pathCenterColor}
+          roughness={0.82}
+        />
+      </mesh>
+
+      {/* Carved Granite Lower Stairs & Royal Dapdo Ramp */}
       {[0, 1, 2, 3, 4].map((i) => (
         <mesh
           key={`lower-step-${i}`}
@@ -566,7 +622,9 @@ function ProceduralMainHall({
         >
           <boxGeometry args={[6.4, 0.2, 0.72]} />
           <meshStandardMaterial
-            map={textures.granitePath}
+            map={textures.carvedGranite}
+            bumpMap={textures.carvedGraniteBump}
+            bumpScale={0.055}
             color={theme.pathCenterColor}
             roughness={0.82}
           />
@@ -580,12 +638,15 @@ function ProceduralMainHall({
       >
         <boxGeometry args={[1.6, 0.12, 3.7]} />
         <meshStandardMaterial
-          map={textures.granitePath}
+          map={textures.carvedGranite}
+          bumpMap={textures.carvedGraniteBump}
+          bumpScale={0.06}
           color={theme.pathCenterColor}
-          roughness={0.72}
+          roughness={0.76}
         />
       </mesh>
 
+      {/* Carved Granite Upper Stairs */}
       {[0, 1, 2, 3].map((i) => (
         <mesh
           key={`upper-step-${i}`}
@@ -595,45 +656,81 @@ function ProceduralMainHall({
         >
           <boxGeometry args={[5.6, 0.25, 0.56]} />
           <meshStandardMaterial
-            map={textures.granitePath}
+            map={textures.carvedGranite}
+            bumpMap={textures.carvedGraniteBump}
+            bumpScale={0.055}
             color={theme.pathCenterColor}
             roughness={0.82}
           />
         </mesh>
       ))}
 
+      {/* Carved Granite Balustrade Posts, Lotus Finials & Rails (난간석) */}
       {[-13.5, -10.2, -6.8, -3.5, 3.5, 6.8, 10.2, 13.5].map((x) => (
         <group key={`bal-post-${x}`} position={[x, 1.35, 8.85]}>
-          <mesh castShadow>
+          <mesh castShadow receiveShadow>
             <boxGeometry args={[0.38, 0.75, 0.38]} />
-            <meshStandardMaterial color={theme.wallColor} roughness={0.84} />
+            <meshStandardMaterial
+              map={textures.carvedGranite}
+              bumpMap={textures.carvedGraniteBump}
+              bumpScale={0.055}
+              color={theme.wallColor}
+              roughness={0.84}
+            />
           </mesh>
           <mesh position={[0, 0.45, 0]} castShadow>
             <sphereGeometry args={[0.2, 12, 10]} />
-            <meshStandardMaterial color={theme.pathCenterColor} roughness={0.76} />
+            <meshStandardMaterial
+              map={textures.carvedGranite}
+              bumpMap={textures.carvedGraniteBump}
+              bumpScale={0.045}
+              color={theme.pathCenterColor}
+              roughness={0.78}
+            />
           </mesh>
         </group>
       ))}
-      <mesh position={[-8.5, 1.48, 8.85]} castShadow>
+      <mesh position={[-8.5, 1.48, 8.85]} castShadow receiveShadow>
         <boxGeometry args={[10.2, 0.18, 0.24]} />
-        <meshStandardMaterial color={theme.wallColor} roughness={0.84} />
+        <meshStandardMaterial
+          map={textures.carvedGranite}
+          bumpMap={textures.carvedGraniteBump}
+          bumpScale={0.05}
+          color={theme.wallColor}
+          roughness={0.84}
+        />
       </mesh>
-      <mesh position={[8.5, 1.48, 8.85]} castShadow>
+      <mesh position={[8.5, 1.48, 8.85]} castShadow receiveShadow>
         <boxGeometry args={[10.2, 0.18, 0.24]} />
-        <meshStandardMaterial color={theme.wallColor} roughness={0.84} />
+        <meshStandardMaterial
+          map={textures.carvedGranite}
+          bumpMap={textures.carvedGraniteBump}
+          bumpScale={0.05}
+          color={theme.wallColor}
+          roughness={0.84}
+        />
       </mesh>
 
+      {/* Carved Stone Main Hall Stylobate & Hanok Lime Plaster Walls */}
       <mesh position={[0, 2.25, -1.2]} receiveShadow castShadow>
         <boxGeometry args={[18.8, 0.5, 10.4]} />
         <meshStandardMaterial
-          map={textures.stoneWall}
+          map={textures.carvedGranite}
+          bumpMap={textures.carvedGraniteBump}
+          bumpScale={0.06}
           color={theme.wallColor}
           roughness={0.84}
         />
       </mesh>
       <mesh position={[0, 4.9, -1.2]} castShadow receiveShadow>
         <boxGeometry args={[17.2, 4.8, 8.8]} />
-        <meshStandardMaterial color="#f2e7d3" roughness={0.84} />
+        <meshStandardMaterial
+          map={textures.hanokPlaster}
+          bumpMap={textures.hanokPlasterBump}
+          bumpScale={0.045}
+          color="#f7efe0"
+          roughness={0.86}
+        />
       </mesh>
       {/* Lattice Hanji Doors flanking Main Hall Entrance */}
       {[-5.4, 5.4].map((wx) => (
@@ -649,22 +746,61 @@ function ProceduralMainHall({
       ))}
       <mesh position={[0, 4.35, 3.24]}>
         <boxGeometry args={[4.4, 3.7, 0.14]} />
-        <meshStandardMaterial color="#2a1912" roughness={0.68} />
+        <meshStandardMaterial
+          map={textures.lacqueredWood}
+          bumpMap={textures.lacqueredWoodBump}
+          bumpScale={0.05}
+          color="#382218"
+          roughness={0.62}
+        />
       </mesh>
       <mesh position={[0, 3.55, 3.16]}>
         <boxGeometry args={[1.6, 1.4, 0.2]} />
-        <meshStandardMaterial color="#d4a44e" metalness={0.62} roughness={0.32} />
+        <meshStandardMaterial color="#d4a44e" metalness={0.65} roughness={0.3} />
       </mesh>
 
+      {/* Monumental Red-Lacquered Pine Columns with Granite Plinth Stones (주춧돌) */}
       {[-8.4, -5.6, -2.8, 2.8, 5.6, 8.4].map((x) => (
         <React.Fragment key={`pillar-${x}`}>
-          <mesh position={[x, 4.85, 3.45]} castShadow>
-            <cylinderGeometry args={[0.26, 0.3, 5.0, 14]} />
-            <meshStandardMaterial color={theme.pillarColor} roughness={0.62} />
+          <mesh position={[x, 2.56, 3.45]} castShadow receiveShadow>
+            <cylinderGeometry args={[0.38, 0.44, 0.22, 12]} />
+            <meshStandardMaterial
+              map={textures.carvedGranite}
+              bumpMap={textures.carvedGraniteBump}
+              bumpScale={0.05}
+              color="#cfc7b8"
+              roughness={0.84}
+            />
           </mesh>
-          <mesh position={[x, 4.85, -5.85]} castShadow>
-            <cylinderGeometry args={[0.26, 0.3, 5.0, 14]} />
-            <meshStandardMaterial color={theme.pillarColor} roughness={0.62} />
+          <mesh position={[x, 4.92, 3.45]} castShadow>
+            <cylinderGeometry args={[0.26, 0.3, 4.85, 16]} />
+            <meshStandardMaterial
+              map={textures.lacqueredWood}
+              bumpMap={textures.lacqueredWoodBump}
+              bumpScale={0.06}
+              color={theme.pillarColor}
+              roughness={0.54}
+            />
+          </mesh>
+          <mesh position={[x, 2.56, -5.85]} castShadow receiveShadow>
+            <cylinderGeometry args={[0.38, 0.44, 0.22, 12]} />
+            <meshStandardMaterial
+              map={textures.carvedGranite}
+              bumpMap={textures.carvedGraniteBump}
+              bumpScale={0.05}
+              color="#cfc7b8"
+              roughness={0.84}
+            />
+          </mesh>
+          <mesh position={[x, 4.92, -5.85]} castShadow>
+            <cylinderGeometry args={[0.26, 0.3, 4.85, 16]} />
+            <meshStandardMaterial
+              map={textures.lacqueredWood}
+              bumpMap={textures.lacqueredWoodBump}
+              bumpScale={0.06}
+              color={theme.pillarColor}
+              roughness={0.54}
+            />
           </mesh>
         </React.Fragment>
       ))}
@@ -675,56 +811,72 @@ function ProceduralMainHall({
         <meshStandardMaterial
           map={textures.dancheongEave}
           color="#e8ece9"
-          roughness={0.68}
+          roughness={0.66}
         />
       </mesh>
       <mesh position={[0, 7.0, -1.2]}>
         <boxGeometry args={[18.9, 0.22, 10.3]} />
-        <meshStandardMaterial color={theme.pillarColor} roughness={0.68} />
+        <meshStandardMaterial
+          map={textures.lacqueredWood}
+          bumpMap={textures.lacqueredWoodBump}
+          bumpScale={0.04}
+          color={theme.pillarColor}
+          roughness={0.58}
+        />
       </mesh>
       <mesh position={[0, 8.55, -1.2]} rotation={[0, Math.PI / 4, 0]} castShadow>
         <coneGeometry args={[16.2, 2.35, 4]} />
         <meshStandardMaterial
           map={textures.giwaRoof}
           bumpMap={textures.giwaBump}
-          bumpScale={0.09}
+          bumpScale={0.11}
           color={theme.roofColor}
-          roughness={0.68}
+          roughness={0.66}
         />
       </mesh>
       <mesh position={[0, 10.15, -1.2]} castShadow>
         <boxGeometry args={[12.8, 2.4, 6.4]} />
-        <meshStandardMaterial color={theme.pillarColor} roughness={0.66} />
+        <meshStandardMaterial
+          map={textures.lacqueredWood}
+          bumpMap={textures.lacqueredWoodBump}
+          bumpScale={0.05}
+          color={theme.pillarColor}
+          roughness={0.6}
+        />
       </mesh>
       <mesh position={[0, 11.45, -1.2]} castShadow>
         <boxGeometry args={[14.0, 0.55, 7.6]} />
         <meshStandardMaterial
           map={textures.dancheongEave}
           color="#e8ece9"
-          roughness={0.68}
+          roughness={0.66}
         />
       </mesh>
       <mesh position={[0, 9.75, 2.15]} castShadow>
         <boxGeometry args={[2.9, 1.15, 0.18]} />
-        <meshStandardMaterial color="#1f1a17" roughness={0.45} />
+        <meshStandardMaterial color="#1f1a17" roughness={0.42} />
       </mesh>
       <mesh position={[0, 9.75, 2.25]}>
         <boxGeometry args={[2.6, 0.85, 0.04]} />
-        <meshStandardMaterial color="#e0b357" metalness={0.72} roughness={0.28} />
+        <meshStandardMaterial color="#e0b357" metalness={0.75} roughness={0.26} />
       </mesh>
       <mesh position={[0, 13.05, -1.2]} rotation={[0, Math.PI / 4, 0]} castShadow>
         <coneGeometry args={[12.2, 3.0, 4]} />
         <meshStandardMaterial
           map={textures.giwaRoof}
           bumpMap={textures.giwaBump}
-          bumpScale={0.09}
+          bumpScale={0.11}
           color={theme.roofColor}
-          roughness={0.66}
+          roughness={0.64}
         />
       </mesh>
       <mesh position={[0, 14.5, -1.2]} castShadow>
         <boxGeometry args={[8.4, 0.42, 0.52]} />
-        <meshStandardMaterial color="#67707c" roughness={0.6} />
+        <meshStandardMaterial
+          map={textures.carvedGranite}
+          color="#67707c"
+          roughness={0.58}
+        />
       </mesh>
 
       <RoyalBanner
@@ -755,18 +907,30 @@ function ProceduralWestHall({
         <meshStandardMaterial
           map={textures.stoneWall}
           bumpMap={textures.stoneWallBump}
-          bumpScale={0.05}
+          bumpScale={0.07}
           color={theme.wallColor}
           roughness={0.86}
         />
       </mesh>
       <mesh position={[4.6, 0.95, 0]} castShadow receiveShadow>
         <boxGeometry args={[2.0, 0.16, 13.8]} />
-        <meshStandardMaterial map={textures.woodDeck} color="#a07b58" roughness={0.78} />
+        <meshStandardMaterial
+          map={textures.woodDeck}
+          bumpMap={textures.woodDeckBump}
+          bumpScale={0.045}
+          color="#a8815c"
+          roughness={0.76}
+        />
       </mesh>
       <mesh position={[-0.4, 2.6, 0]} castShadow receiveShadow>
         <boxGeometry args={[8.8, 3.4, 13.4]} />
-        <meshStandardMaterial color="#f5ebd8" roughness={0.84} />
+        <meshStandardMaterial
+          map={textures.hanokPlaster}
+          bumpMap={textures.hanokPlasterBump}
+          bumpScale={0.045}
+          color="#f7efe0"
+          roughness={0.86}
+        />
       </mesh>
       {[-4.2, -1.4, 1.4, 4.2].map((z) => (
         <mesh key={`jip-win-${z}`} position={[4.03, 2.55, z]}>
@@ -780,23 +944,41 @@ function ProceduralWestHall({
         </mesh>
       ))}
       {[-6.2, -3.1, 0, 3.1, 6.2].map((z) => (
-        <mesh key={`jip-pil-${z}`} position={[5.1, 2.65, z]} castShadow>
-          <cylinderGeometry args={[0.18, 0.2, 3.4, 12]} />
-          <meshStandardMaterial color={theme.pillarColor} roughness={0.64} />
-        </mesh>
+        <React.Fragment key={`jip-pil-${z}`}>
+          <mesh position={[5.1, 1.08, z]} castShadow receiveShadow>
+            <cylinderGeometry args={[0.25, 0.29, 0.16, 10]} />
+            <meshStandardMaterial
+              map={textures.carvedGranite}
+              bumpMap={textures.carvedGraniteBump}
+              bumpScale={0.04}
+              color="#cfc7b8"
+              roughness={0.84}
+            />
+          </mesh>
+          <mesh position={[5.1, 2.72, z]} castShadow>
+            <cylinderGeometry args={[0.18, 0.2, 3.3, 14]} />
+            <meshStandardMaterial
+              map={textures.lacqueredWood}
+              bumpMap={textures.lacqueredWoodBump}
+              bumpScale={0.055}
+              color={theme.pillarColor}
+              roughness={0.56}
+            />
+          </mesh>
+        </React.Fragment>
       ))}
       <mesh position={[0.2, 4.45, 0]} castShadow>
         <boxGeometry args={[10.8, 0.42, 14.4]} />
-        <meshStandardMaterial map={textures.dancheongEave} color="#e8ece9" roughness={0.68} />
+        <meshStandardMaterial map={textures.dancheongEave} color="#e8ece9" roughness={0.66} />
       </mesh>
       <mesh position={[0.2, 5.75, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
         <coneGeometry args={[10.8, 2.4, 4]} />
         <meshStandardMaterial
           map={textures.giwaRoof}
           bumpMap={textures.giwaBump}
-          bumpScale={0.08}
+          bumpScale={0.1}
           color={theme.roofColor}
-          roughness={0.68}
+          roughness={0.66}
         />
       </mesh>
     </group>
@@ -804,7 +986,11 @@ function ProceduralWestHall({
 }
 
 // East Landmark 1: Sejong — Ganuidae Observatory
-function ProceduralGanuidaeObservatory() {
+function ProceduralGanuidaeObservatory({
+  textures,
+}: {
+  textures: WorldTextureBundle;
+}) {
   const outerRingRef = useRef<THREE.Mesh>(null);
   const innerRingRef = useRef<THREE.Mesh>(null);
 
@@ -821,7 +1007,23 @@ function ProceduralGanuidaeObservatory() {
     <group position={[22, 0, -2]}>
       <mesh position={[0, 0.6, 0]} castShadow receiveShadow>
         <boxGeometry args={[10.0, 1.2, 12.0]} />
-        <meshStandardMaterial color="#c4bcb0" roughness={0.88} />
+        <meshStandardMaterial
+          map={textures.stoneWall}
+          bumpMap={textures.stoneWallBump}
+          bumpScale={0.07}
+          color="#cbc3b6"
+          roughness={0.86}
+        />
+      </mesh>
+      <mesh position={[0, 1.206, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[9.9, 11.9]} />
+        <meshStandardMaterial
+          map={textures.terraceDeck}
+          bumpMap={textures.terraceDeckBump}
+          bumpScale={0.05}
+          color="#d5cdbf"
+          roughness={0.84}
+        />
       </mesh>
       {[0, 1, 2, 3].map((i) => (
         <mesh
@@ -831,13 +1033,25 @@ function ProceduralGanuidaeObservatory() {
           receiveShadow
         >
           <boxGeometry args={[0.68, 0.3, 3.0]} />
-          <meshStandardMaterial color="#d6cebf" roughness={0.85} />
+          <meshStandardMaterial
+            map={textures.carvedGranite}
+            bumpMap={textures.carvedGraniteBump}
+            bumpScale={0.055}
+            color="#d8d0c2"
+            roughness={0.84}
+          />
         </mesh>
       ))}
       <group position={[0, 1.2, 0]}>
-        <mesh position={[0, 0.45, 0]} castShadow>
+        <mesh position={[0, 0.45, 0]} castShadow receiveShadow>
           <cylinderGeometry args={[0.95, 1.12, 0.9, 8]} />
-          <meshStandardMaterial color="#9c9385" roughness={0.85} />
+          <meshStandardMaterial
+            map={textures.carvedGranite}
+            bumpMap={textures.carvedGraniteBump}
+            bumpScale={0.06}
+            color="#a99f91"
+            roughness={0.84}
+          />
         </mesh>
         <group position={[0, 2.05, 0]}>
           <mesh ref={outerRingRef} castShadow>
@@ -859,7 +1073,11 @@ function ProceduralGanuidaeObservatory() {
 }
 
 // East Landmark 2: Yi Sun-sin — Turtle Ship Drydock + Ocean Fleet
-function ProceduralTurtleShipDock() {
+function ProceduralTurtleShipDock({
+  textures,
+}: {
+  textures: WorldTextureBundle;
+}) {
   const shipRef = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
@@ -873,7 +1091,13 @@ function ProceduralTurtleShipDock() {
     <group position={[22, 0, -2]}>
       <mesh position={[0, 0.6, 0]} castShadow receiveShadow>
         <boxGeometry args={[10.0, 1.2, 12.0]} />
-        <meshStandardMaterial color="#616970" roughness={0.88} />
+        <meshStandardMaterial
+          map={textures.stoneWall}
+          bumpMap={textures.stoneWallBump}
+          bumpScale={0.07}
+          color="#6e7780"
+          roughness={0.86}
+        />
       </mesh>
       {[0, 1, 2, 3].map((i) => (
         <mesh
@@ -883,45 +1107,152 @@ function ProceduralTurtleShipDock() {
           receiveShadow
         >
           <boxGeometry args={[0.68, 0.3, 3.0]} />
-          <meshStandardMaterial color="#856b50" roughness={0.85} />
+          <meshStandardMaterial
+            map={textures.woodDeck}
+            bumpMap={textures.woodDeckBump}
+            bumpScale={0.05}
+            color="#94785b"
+            roughness={0.82}
+          />
         </mesh>
       ))}
       <mesh position={[0, 1.22, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[8.6, 10.6]} />
-        <meshStandardMaterial color="#1f536e" metalness={0.4} roughness={0.18} />
+        <meshStandardMaterial
+          color="#1f536e"
+          bumpMap={textures.waterRipple}
+          bumpScale={0.08}
+          metalness={0.42}
+          roughness={0.16}
+        />
       </mesh>
       <group ref={shipRef} position={[0, 1.65, 0]} rotation={[0, -Math.PI / 2, 0]}>
-        <mesh castShadow>
-          <boxGeometry args={[5.8, 0.9, 2.3]} />
-          <meshStandardMaterial color="#6b4a2f" roughness={0.84} />
+        {/* Sculpted Multi-Tiered Oak Hull */}
+        <mesh castShadow receiveShadow>
+          <boxGeometry args={[5.8, 0.92, 2.35]} />
+          <meshStandardMaterial
+            map={textures.woodDeck}
+            bumpMap={textures.woodDeckBump}
+            bumpScale={0.055}
+            color="#7a5638"
+            roughness={0.8}
+          />
         </mesh>
-        <mesh position={[0, 0.72, 0]} scale={[1.0, 0.52, 0.96]} castShadow>
-          <cylinderGeometry args={[1.15, 1.25, 5.4, 10]} />
-          <meshStandardMaterial color="#3e4247" metalness={0.55} roughness={0.48} />
+        {/* Tapered Prow & Stern Hull Extensions */}
+        <mesh position={[3.05, 0.08, 0]} rotation={[0, 0, 0.14]} castShadow>
+          <boxGeometry args={[0.95, 0.78, 1.75]} />
+          <meshStandardMaterial
+            map={textures.woodDeck}
+            color="#6b4a2f"
+            roughness={0.82}
+          />
         </mesh>
-        {[-1.8, -0.9, 0, 0.9, 1.8].map((x) => (
-          <mesh key={`spike-${x}`} position={[x, 1.28, 0]}>
-            <coneGeometry args={[0.11, 0.34, 5]} />
-            <meshStandardMaterial color="#8a9096" metalness={0.78} roughness={0.32} />
+        <mesh position={[-3.05, 0.12, 0]} rotation={[0, 0, -0.1]} castShadow>
+          <boxGeometry args={[0.85, 0.85, 1.85]} />
+          <meshStandardMaterial
+            map={textures.woodDeck}
+            color="#65452b"
+            roughness={0.82}
+          />
+        </mesh>
+        {/* Gold Hull Gunwale Trim */}
+        {([-1.2, 1.2] as const).map((sz) => (
+          <mesh key={`trim-${sz}`} position={[0, 0.42, sz]}>
+            <boxGeometry args={[5.85, 0.1, 0.08]} />
+            <meshStandardMaterial color="#cfa450" metalness={0.65} roughness={0.34} />
           </mesh>
         ))}
-        <group position={[3.25, 0.55, 0]}>
-          <mesh castShadow>
-            <boxGeometry args={[0.95, 0.65, 0.7]} />
-            <meshStandardMaterial color="#c89a45" metalness={0.62} roughness={0.35} />
+        {/* Rowing Oars & Side Cannon Barrels on Port & Starboard */}
+        {[-1.9, -0.95, 0, 0.95, 1.9].map((ox) => (
+          <React.Fragment key={`oars-${ox}`}>
+            <mesh position={[ox, -0.1, 1.55]} rotation={[0.55, 0, 0]} castShadow>
+              <cylinderGeometry args={[0.04, 0.055, 1.45, 6]} />
+              <meshStandardMaterial color="#8c6744" roughness={0.84} />
+            </mesh>
+            <mesh position={[ox, -0.1, -1.55]} rotation={[-0.55, 0, 0]} castShadow>
+              <cylinderGeometry args={[0.04, 0.055, 1.45, 6]} />
+              <meshStandardMaterial color="#8c6744" roughness={0.84} />
+            </mesh>
+            <mesh position={[ox, 0.28, 1.24]} rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[0.065, 0.08, 0.34, 8]} />
+              <meshStandardMaterial color="#2a2d33" metalness={0.78} roughness={0.34} />
+            </mesh>
+            <mesh position={[ox, 0.28, -1.24]} rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[0.065, 0.08, 0.34, 8]} />
+              <meshStandardMaterial color="#2a2d33" metalness={0.78} roughness={0.34} />
+            </mesh>
+          </React.Fragment>
+        ))}
+        {/* Iron-Plated Curved Turtle Shell Roof */}
+        <mesh position={[0, 0.74, 0]} scale={[1.0, 0.52, 0.96]} rotation={[0, 0, Math.PI / 2]} castShadow>
+          <cylinderGeometry args={[1.15, 1.22, 5.45, 12]} />
+          <meshStandardMaterial
+            map={textures.carvedGranite}
+            bumpMap={textures.carvedGraniteBump}
+            bumpScale={0.05}
+            color="#4a5852"
+            metalness={0.55}
+            roughness={0.44}
+          />
+        </mesh>
+        {/* Triple Rows of Steel Roof Spikes (송곳) */}
+        {[-1.8, -0.9, 0, 0.9, 1.8].map((x) => (
+          <React.Fragment key={`spike-${x}`}>
+            <mesh position={[x, 1.32, 0]}>
+              <coneGeometry args={[0.09, 0.32, 5]} />
+              <meshStandardMaterial color="#b4bec6" metalness={0.82} roughness={0.28} />
+            </mesh>
+            <mesh position={[x, 1.16, 0.58]} rotation={[0.45, 0, 0]}>
+              <coneGeometry args={[0.075, 0.26, 5]} />
+              <meshStandardMaterial color="#b4bec6" metalness={0.82} roughness={0.28} />
+            </mesh>
+            <mesh position={[x, 1.16, -0.58]} rotation={[-0.45, 0, 0]}>
+              <coneGeometry args={[0.075, 0.26, 5]} />
+              <meshStandardMaterial color="#b4bec6" metalness={0.82} roughness={0.28} />
+            </mesh>
+          </React.Fragment>
+        ))}
+        {/* Sculpted Horned Golden Dragon Head Prow (용머리) */}
+        <group position={[3.55, 0.72, 0]}>
+          <mesh position={[-0.25, -0.18, 0]} rotation={[0, 0, -0.45]} castShadow>
+            <cylinderGeometry args={[0.24, 0.32, 0.65, 10]} />
+            <meshStandardMaterial color="#c4943e" metalness={0.68} roughness={0.32} />
           </mesh>
-          <mesh position={[0.45, 0.05, 0]}>
-            <sphereGeometry args={[0.22, 10, 10]} />
-            <meshStandardMaterial color="#b5332a" emissive="#ff6b35" emissiveIntensity={0.5} />
+          <mesh castShadow>
+            <boxGeometry args={[0.92, 0.62, 0.68]} />
+            <meshStandardMaterial color="#d4a44a" metalness={0.7} roughness={0.3} />
+          </mesh>
+          {/* Dragon horns */}
+          <mesh position={[-0.12, 0.42, 0.24]} rotation={[0.35, 0, 0.35]}>
+            <coneGeometry args={[0.06, 0.38, 6]} />
+            <meshStandardMaterial color="#f0cc74" metalness={0.8} roughness={0.25} />
+          </mesh>
+          <mesh position={[-0.12, 0.42, -0.24]} rotation={[-0.35, 0, 0.35]}>
+            <coneGeometry args={[0.06, 0.38, 6]} />
+            <meshStandardMaterial color="#f0cc74" metalness={0.8} roughness={0.25} />
+          </mesh>
+          {/* Glowing Cannon Mouth */}
+          <mesh position={[0.44, 0.02, 0]}>
+            <sphereGeometry args={[0.2, 10, 10]} />
+            <meshStandardMaterial color="#b5332a" emissive="#ff6b35" emissiveIntensity={0.65} />
           </mesh>
         </group>
+        {/* Mast & Fluttering Admiral Sail (수자기) */}
         <mesh position={[-0.4, 2.35, 0]} castShadow>
-          <cylinderGeometry args={[0.07, 0.09, 3.3, 8]} />
-          <meshStandardMaterial color="#4e3626" roughness={0.8} />
+          <cylinderGeometry args={[0.07, 0.09, 3.3, 10]} />
+          <meshStandardMaterial
+            map={textures.lacqueredWood}
+            color="#5a3f2d"
+            roughness={0.78}
+          />
         </mesh>
         <mesh position={[-0.4, 3.35, 0.65]} castShadow>
-          <boxGeometry args={[0.06, 1.15, 1.3]} />
-          <meshStandardMaterial color="#d4a955" roughness={0.7} />
+          <boxGeometry args={[0.06, 1.25, 1.45]} />
+          <meshStandardMaterial
+            map={textures.silkBanner}
+            color="#d8ad56"
+            roughness={0.68}
+          />
         </mesh>
       </group>
     </group>
@@ -929,7 +1260,11 @@ function ProceduralTurtleShipDock() {
 }
 
 // East Landmark 3: Jeongjo — Animated Geojunggi Crane
-function ProceduralGeojunggiPlatform() {
+function ProceduralGeojunggiPlatform({
+  textures,
+}: {
+  textures: WorldTextureBundle;
+}) {
   const stoneRef = useRef<THREE.Mesh>(null);
   const wheelRef = useRef<THREE.Mesh>(null);
   useFrame(({ clock }) => {
@@ -942,7 +1277,23 @@ function ProceduralGeojunggiPlatform() {
     <group position={[22, 0, -2]}>
       <mesh position={[0, 0.6, 0]} castShadow receiveShadow>
         <boxGeometry args={[10.0, 1.2, 12.0]} />
-        <meshStandardMaterial color="#878d96" roughness={0.88} />
+        <meshStandardMaterial
+          map={textures.stoneWall}
+          bumpMap={textures.stoneWallBump}
+          bumpScale={0.075}
+          color="#969ca6"
+          roughness={0.86}
+        />
+      </mesh>
+      <mesh position={[0, 1.206, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[9.9, 11.9]} />
+        <meshStandardMaterial
+          map={textures.terraceDeck}
+          bumpMap={textures.terraceDeckBump}
+          bumpScale={0.055}
+          color="#b2b7c0"
+          roughness={0.84}
+        />
       </mesh>
       {[0, 1, 2, 3].map((i) => (
         <mesh
@@ -952,7 +1303,13 @@ function ProceduralGeojunggiPlatform() {
           receiveShadow
         >
           <boxGeometry args={[0.68, 0.3, 3.0]} />
-          <meshStandardMaterial color="#aeb3ba" roughness={0.85} />
+          <meshStandardMaterial
+            map={textures.carvedGranite}
+            bumpMap={textures.carvedGraniteBump}
+            bumpScale={0.055}
+            color="#b5bac2"
+            roughness={0.84}
+          />
         </mesh>
       ))}
       <group position={[0, 1.2, 0]}>
@@ -969,16 +1326,28 @@ function ProceduralGeojunggiPlatform() {
             castShadow
           >
             <boxGeometry args={[0.24, 4.4, 0.24]} />
-            <meshStandardMaterial color="#6e4b2e" roughness={0.86} />
+            <meshStandardMaterial
+              map={textures.lacqueredWood}
+              bumpMap={textures.lacqueredWoodBump}
+              bumpScale={0.05}
+              color="#7a5434"
+              roughness={0.82}
+            />
           </mesh>
         ))}
         <mesh position={[0, 4.1, 0]} castShadow>
           <boxGeometry args={[2.3, 0.32, 0.4]} />
-          <meshStandardMaterial color="#583a22" roughness={0.84} />
+          <meshStandardMaterial
+            map={textures.lacqueredWood}
+            bumpMap={textures.lacqueredWoodBump}
+            bumpScale={0.05}
+            color="#664428"
+            roughness={0.8}
+          />
         </mesh>
         <mesh ref={wheelRef} position={[0, 3.7, 0]} castShadow>
           <cylinderGeometry args={[0.42, 0.42, 0.26, 16]} />
-          <meshStandardMaterial color="#b58a48" metalness={0.55} roughness={0.4} />
+          <meshStandardMaterial color="#b58a48" metalness={0.58} roughness={0.38} />
         </mesh>
         <mesh position={[0, 2.75, 0]}>
           <cylinderGeometry args={[0.04, 0.04, 2.1, 8]} />
@@ -986,7 +1355,13 @@ function ProceduralGeojunggiPlatform() {
         </mesh>
         <mesh ref={stoneRef} position={[0, 1.9, 0]} castShadow>
           <boxGeometry args={[1.45, 0.92, 1.1]} />
-          <meshStandardMaterial color="#ccc4b6" roughness={0.86} />
+          <meshStandardMaterial
+            map={textures.carvedGranite}
+            bumpMap={textures.carvedGraniteBump}
+            bumpScale={0.065}
+            color="#d0c8ba"
+            roughness={0.86}
+          />
         </mesh>
       </group>
     </group>
@@ -994,12 +1369,32 @@ function ProceduralGeojunggiPlatform() {
 }
 
 // East Landmark 4: Gwanggaeto — Towering 6.4m Gwanggaeto Stele Monument + War Braziers
-function ProceduralGwanggaetoStele() {
+function ProceduralGwanggaetoStele({
+  textures,
+}: {
+  textures: WorldTextureBundle;
+}) {
   return (
     <group position={[22, 0, -2]}>
       <mesh position={[0, 0.6, 0]} castShadow receiveShadow>
         <boxGeometry args={[10.0, 1.2, 12.0]} />
-        <meshStandardMaterial color="#3c4047" roughness={0.9} />
+        <meshStandardMaterial
+          map={textures.stoneWall}
+          bumpMap={textures.stoneWallBump}
+          bumpScale={0.08}
+          color="#4b5059"
+          roughness={0.88}
+        />
+      </mesh>
+      <mesh position={[0, 1.206, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[9.9, 11.9]} />
+        <meshStandardMaterial
+          map={textures.terraceDeck}
+          bumpMap={textures.terraceDeckBump}
+          bumpScale={0.06}
+          color="#5c626d"
+          roughness={0.86}
+        />
       </mesh>
       {[0, 1, 2, 3].map((i) => (
         <mesh
@@ -1009,18 +1404,36 @@ function ProceduralGwanggaetoStele() {
           receiveShadow
         >
           <boxGeometry args={[0.68, 0.3, 3.0]} />
-          <meshStandardMaterial color="#585e68" roughness={0.86} />
+          <meshStandardMaterial
+            map={textures.carvedGranite}
+            bumpMap={textures.carvedGraniteBump}
+            bumpScale={0.06}
+            color="#666d78"
+            roughness={0.86}
+          />
         </mesh>
       ))}
       {/* Giant Basalt Stele Pedestal & 6.4m Monolith */}
       <group position={[0, 1.2, 0]}>
-        <mesh position={[0, 0.4, 0]} castShadow>
+        <mesh position={[0, 0.4, 0]} castShadow receiveShadow>
           <boxGeometry args={[3.0, 0.8, 2.6]} />
-          <meshStandardMaterial color="#4a4e57" roughness={0.9} />
+          <meshStandardMaterial
+            map={textures.carvedGranite}
+            bumpMap={textures.carvedGraniteBump}
+            bumpScale={0.075}
+            color="#585d66"
+            roughness={0.88}
+          />
         </mesh>
-        <mesh position={[0, 3.8, 0]} castShadow>
+        <mesh position={[0, 3.8, 0]} castShadow receiveShadow>
           <boxGeometry args={[1.65, 6.2, 1.35]} />
-          <meshStandardMaterial color="#5c5952" roughness={0.92} />
+          <meshStandardMaterial
+            map={textures.carvedGranite}
+            bumpMap={textures.carvedGraniteBump}
+            bumpScale={0.085}
+            color="#6b675e"
+            roughness={0.9}
+          />
         </mesh>
         {/* Golden Engraved Inscription Face */}
         <mesh position={[-0.84, 3.9, 0]} rotation={[0, -Math.PI / 2, 0]}>
@@ -1040,7 +1453,11 @@ function ProceduralGwanggaetoStele() {
 }
 
 // East Landmark 5: Yu Gwan-sun — Giant Taegeukgi Monument & Maebongsan Signal Torch
-function ProceduralTaegeukgiMonument() {
+function ProceduralTaegeukgiMonument({
+  textures,
+}: {
+  textures: WorldTextureBundle;
+}) {
   const flagRef = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
     if (flagRef.current) {
@@ -1052,7 +1469,23 @@ function ProceduralTaegeukgiMonument() {
     <group position={[22, 0, -2]}>
       <mesh position={[0, 0.6, 0]} castShadow receiveShadow>
         <boxGeometry args={[10.0, 1.2, 12.0]} />
-        <meshStandardMaterial color="#c4b59c" roughness={0.88} />
+        <meshStandardMaterial
+          map={textures.stoneWall}
+          bumpMap={textures.stoneWallBump}
+          bumpScale={0.07}
+          color="#cbc0ab"
+          roughness={0.86}
+        />
+      </mesh>
+      <mesh position={[0, 1.206, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[9.9, 11.9]} />
+        <meshStandardMaterial
+          map={textures.terraceDeck}
+          bumpMap={textures.terraceDeckBump}
+          bumpScale={0.05}
+          color="#d8cdb9"
+          roughness={0.84}
+        />
       </mesh>
       {[0, 1, 2, 3].map((i) => (
         <mesh
@@ -1062,27 +1495,33 @@ function ProceduralTaegeukgiMonument() {
           receiveShadow
         >
           <boxGeometry args={[0.68, 0.3, 3.0]} />
-          <meshStandardMaterial color="#d9ccb6" roughness={0.85} />
+          <meshStandardMaterial
+            map={textures.carvedGranite}
+            bumpMap={textures.carvedGraniteBump}
+            bumpScale={0.055}
+            color="#ded2be"
+            roughness={0.84}
+          />
         </mesh>
       ))}
       <group position={[0, 1.2, 0]}>
-        {/* Tall Flagpole & Fluttering Taegeukgi */}
+        {/* Tall Flagpole & Fluttering Authentic 4-Trigram Taegeukgi */}
         <mesh position={[0, 3.8, 0]} castShadow>
-          <cylinderGeometry args={[0.08, 0.12, 7.6, 10]} />
-          <meshStandardMaterial color="#d8d4cc" metalness={0.4} roughness={0.4} />
+          <cylinderGeometry args={[0.08, 0.12, 7.6, 12]} />
+          <meshStandardMaterial color="#d8d4cc" metalness={0.45} roughness={0.36} />
+        </mesh>
+        <mesh position={[0, 7.65, 0]}>
+          <sphereGeometry args={[0.16, 12, 10]} />
+          <meshStandardMaterial color="#d6ad52" metalness={0.78} roughness={0.28} />
         </mesh>
         <group ref={flagRef} position={[1.45, 6.2, 0]}>
           <mesh castShadow>
-            <boxGeometry args={[2.8, 1.85, 0.05]} />
-            <meshStandardMaterial color="#faf8f4" roughness={0.7} />
-          </mesh>
-          <mesh position={[0, 0, 0.035]}>
-            <circleGeometry args={[0.48, 24]} />
-            <meshStandardMaterial color="#c93636" roughness={0.55} />
-          </mesh>
-          <mesh position={[0, -0.1, 0.04]}>
-            <circleGeometry args={[0.26, 20]} />
-            <meshStandardMaterial color="#234f8c" roughness={0.55} />
+            <boxGeometry args={[2.8, 1.85, 0.04]} />
+            <meshStandardMaterial
+              map={textures.taegeukgiFlag}
+              color="#ffffff"
+              roughness={0.7}
+            />
           </mesh>
         </group>
         {/* Maebongsan Independence Signal Torch */}
@@ -1136,12 +1575,21 @@ function SurroundingOceanForYiSunSin({
       ].map(([x, y, z, ry], idx) => (
         <group key={`ship-${idx}`} position={[x, y, z]} rotation={[0, ry, 0]}>
           <mesh>
-            <boxGeometry args={[7.5, 1.4, 2.8]} />
-            <meshStandardMaterial color="#5c4028" roughness={0.85} />
+            <boxGeometry args={[7.8, 1.35, 2.9]} />
+            <meshStandardMaterial map={textures.woodDeck} color="#6b4a2e" roughness={0.84} />
           </mesh>
-          <mesh position={[0, 3.0, 0]}>
-            <boxGeometry args={[0.12, 4.2, 2.4]} />
-            <meshStandardMaterial color="#ede4d3" roughness={0.8} />
+          {/* Upper battle deck & Admiral command tower (장대) */}
+          <mesh position={[0, 1.15, 0]}>
+            <boxGeometry args={[6.4, 0.8, 2.5]} />
+            <meshStandardMaterial map={textures.woodDeck} color="#583c24" roughness={0.82} />
+          </mesh>
+          <mesh position={[-0.8, 2.0, 0]}>
+            <boxGeometry args={[2.2, 1.1, 1.8]} />
+            <meshStandardMaterial map={textures.lacqueredWood} color="#7c2822" roughness={0.68} />
+          </mesh>
+          <mesh position={[0.4, 3.4, 0]}>
+            <boxGeometry args={[0.14, 4.4, 2.6]} />
+            <meshStandardMaterial map={textures.silkBanner} color="#ede4d3" roughness={0.78} />
           </mesh>
         </group>
       ))}
@@ -1417,9 +1865,9 @@ export function GyeongbokgungWorld() {
             <meshStandardMaterial
               map={textures.graniteGround}
               bumpMap={textures.graniteBump}
-              bumpScale={0.05}
+              bumpScale={0.072}
               color={theme.groundColor}
-              roughness={0.9}
+              roughness={0.88}
             />
           </mesh>
         </>
@@ -1429,9 +1877,9 @@ export function GyeongbokgungWorld() {
           <meshStandardMaterial
             map={textures.graniteGround}
             bumpMap={textures.graniteBump}
-            bumpScale={0.055}
+            bumpScale={0.075}
             color={theme.groundColor}
-            roughness={0.9}
+            roughness={0.88}
           />
         </mesh>
       )}
@@ -1441,8 +1889,10 @@ export function GyeongbokgungWorld() {
         <boxGeometry args={[6.4, 0.05, 36.5]} />
         <meshStandardMaterial
           map={theme.hasOceanSurround ? textures.woodDeck : textures.granitePath}
-          bumpMap={textures.graniteBump}
-          bumpScale={0.035}
+          bumpMap={
+            theme.hasOceanSurround ? textures.woodDeckBump : textures.graniteBump
+          }
+          bumpScale={0.055}
           color={theme.pathColor}
           roughness={0.82}
         />
@@ -1451,6 +1901,12 @@ export function GyeongbokgungWorld() {
         <boxGeometry args={[2.0, 0.04, 36.5]} />
         <meshStandardMaterial
           map={theme.hasOceanSurround ? textures.woodDeck : textures.granitePath}
+          bumpMap={
+            theme.hasOceanSurround
+              ? textures.woodDeckBump
+              : textures.carvedGraniteBump
+          }
+          bumpScale={0.045}
           color={theme.pathCenterColor}
           roughness={0.78}
         />
@@ -1462,7 +1918,9 @@ export function GyeongbokgungWorld() {
           <mesh position={[-5.2, 0.62, z]} castShadow receiveShadow>
             <boxGeometry args={[0.48, 1.24, 0.34]} />
             <meshStandardMaterial
-              map={textures.stoneWall}
+              map={textures.carvedGranite}
+              bumpMap={textures.carvedGraniteBump}
+              bumpScale={0.055}
               color={idx === 2 ? "#e2d4b5" : theme.wallColor}
               roughness={0.84}
             />
@@ -1470,7 +1928,9 @@ export function GyeongbokgungWorld() {
           <mesh position={[5.2, 0.62, z]} castShadow receiveShadow>
             <boxGeometry args={[0.48, 1.24, 0.34]} />
             <meshStandardMaterial
-              map={textures.stoneWall}
+              map={textures.carvedGranite}
+              bumpMap={textures.carvedGraniteBump}
+              bumpScale={0.055}
               color={theme.wallColor}
               roughness={0.84}
             />
@@ -1494,13 +1954,21 @@ export function GyeongbokgungWorld() {
       {selectedHeroId === "sejong" && (
         <OptionalGlbModel
           assetKey="honcheoni"
-          fallback={<ProceduralGanuidaeObservatory />}
+          fallback={<ProceduralGanuidaeObservatory textures={textures} />}
         />
       )}
-      {selectedHeroId === "yisunsin" && <ProceduralTurtleShipDock />}
-      {selectedHeroId === "jeongjo" && <ProceduralGeojunggiPlatform />}
-      {selectedHeroId === "gwanggaeto" && <ProceduralGwanggaetoStele />}
-      {selectedHeroId === "yugwansun" && <ProceduralTaegeukgiMonument />}
+      {selectedHeroId === "yisunsin" && (
+        <ProceduralTurtleShipDock textures={textures} />
+      )}
+      {selectedHeroId === "jeongjo" && (
+        <ProceduralGeojunggiPlatform textures={textures} />
+      )}
+      {selectedHeroId === "gwanggaeto" && (
+        <ProceduralGwanggaetoStele textures={textures} />
+      )}
+      {selectedHeroId === "yugwansun" && (
+        <ProceduralTaegeukgiMonument textures={textures} />
+      )}
 
       {/* Southwest Pond / Ice Basin / Harbor Pool + Signature Tree */}
       <LotusPondOrBasin heroId={selectedHeroId} textures={textures} />
@@ -1601,11 +2069,23 @@ export function GyeongbokgungWorld() {
         </mesh>
         <mesh position={[-4.5, 2.6, 0]} castShadow>
           <boxGeometry args={[1.6, 5.2, 2.4]} />
-          <meshStandardMaterial color={theme.pillarColor} roughness={0.68} />
+          <meshStandardMaterial
+            map={textures.lacqueredWood}
+            bumpMap={textures.lacqueredWoodBump}
+            bumpScale={0.055}
+            color={theme.pillarColor}
+            roughness={0.58}
+          />
         </mesh>
         <mesh position={[4.5, 2.6, 0]} castShadow>
           <boxGeometry args={[1.6, 5.2, 2.4]} />
-          <meshStandardMaterial color={theme.pillarColor} roughness={0.68} />
+          <meshStandardMaterial
+            map={textures.lacqueredWood}
+            bumpMap={textures.lacqueredWoodBump}
+            bumpScale={0.055}
+            color={theme.pillarColor}
+            roughness={0.58}
+          />
         </mesh>
         <mesh position={[0, 5.4, 0]} castShadow>
           <boxGeometry args={[14.5, 1.2, 4.2]} />

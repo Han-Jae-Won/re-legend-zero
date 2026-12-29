@@ -5,8 +5,6 @@ export interface BoxCollider {
   maxX: number;
   minZ: number;
   maxZ: number;
-  /** Optional height ceiling: collider only blocks if player Y is below this */
-  maxBlockY?: number;
 }
 
 export interface CircleCollider {
@@ -22,33 +20,24 @@ export const WORLD_BOUNDS = {
   maxZ: 28.5,
 };
 
-const PLAYER_RADIUS = 0.55;
+const PLAYER_RADIUS = 0.42;
 
-// Static AABB obstacles aligned with GyeongbokgungWorld.tsx geometry
+/**
+ * Full-height impassable structure AABBs aligned with GyeongbokgungWorld.tsx geometry.
+ * NOTE: Terrace retaining walls are intentionally NOT solid boxes with maxBlockY, because
+ * stepping off a terrace while Y lerped downward previously caused players to materialize
+ * inside a box collider and become permanently trapped. Elevation step-up blocking is now
+ * handled cleanly by getGroundElevation() alone, while solid buildings use MTV push-out.
+ */
 const BOX_COLLIDERS: BoxCollider[] = [
   // Geunjeongjeon main hall structure (impassable at all heights)
-  { minX: -9.8, maxX: 9.8, minZ: -26.5, maxZ: -16.1 },
+  { minX: -9.6, maxX: 9.6, minZ: -26.5, maxZ: -16.2 },
 
-  // Geunjeongjeon Lower Woldae retaining walls (leave central stair x: [-3.1, 3.1] open)
-  { minX: -14.2, maxX: -3.1, minZ: -29.2, maxZ: -10.8, maxBlockY: 0.75 },
-  { minX: 3.1, maxX: 14.2, minZ: -29.2, maxZ: -10.8, maxBlockY: 0.75 },
-
-  // Geunjeongjeon Upper Woldae retaining walls (leave central upper stair x: [-2.7, 2.7] open)
-  { minX: -11.7, maxX: -2.7, minZ: -27.5, maxZ: -12.9, maxBlockY: 1.75 },
-  { minX: 2.7, maxX: 11.7, minZ: -27.5, maxZ: -12.9, maxBlockY: 1.75 },
-
-  // Geunjeongjeon outer railings when already standing on terrace (prevent walking off sides)
-  { minX: -14.5, maxX: -13.7, minZ: -29.2, maxZ: -10.8 },
-  { minX: 13.7, maxX: 14.5, minZ: -29.2, maxZ: -10.8 },
-  { minX: -14.2, maxX: 14.2, minZ: -29.5, maxZ: -28.6 },
+  // Geunjeongjeon rear terrace wall
+  { minX: -14.2, maxX: 14.2, minZ: -29.6, maxZ: -28.7 },
 
   // Jiphyeonjeon Hall (West Wing)
   { minX: -28.6, maxX: -17.4, minZ: -9.6, maxZ: 5.6 },
-
-  // Ganuidae Observatory Platform (leave west stair x: [14.4, 17.2], z: [-3.4, -0.6] open)
-  { minX: 17.0, maxX: 27.2, minZ: -8.2, maxZ: -3.5, maxBlockY: 0.9 },
-  { minX: 17.0, maxX: 27.2, minZ: -0.5, maxZ: 4.2, maxBlockY: 0.9 },
-  { minX: 26.8, maxX: 27.5, minZ: -8.2, maxZ: 4.2 },
 
   // Gyeonghoeru Lotus Pond (Southwest garden water)
   { minX: -30.5, maxX: -13.8, minZ: 10.8, maxZ: 24.4 },
@@ -62,30 +51,30 @@ const BOX_COLLIDERS: BoxCollider[] = [
 const STATIC_CIRCLES: CircleCollider[] = [
   // Rank stones (품계석)
   ...[-3, 1, 5, 9, 13, 17].flatMap((z) => [
-    { x: -5.2, z, radius: 0.52 },
-    { x: 5.2, z, radius: 0.52 },
+    { x: -5.2, z, radius: 0.42 },
+    { x: 5.2, z, radius: 0.42 },
   ]),
   // Courtyard stone lanterns (석등)
-  { x: -9.5, z: -7.0, radius: 0.6 },
-  { x: 9.5, z: -7.0, radius: 0.6 },
-  { x: -9.5, z: 12.0, radius: 0.6 },
-  { x: 9.5, z: 12.0, radius: 0.6 },
+  { x: -9.5, z: -7.0, radius: 0.52 },
+  { x: 9.5, z: -7.0, radius: 0.52 },
+  { x: -9.5, z: 12.0, radius: 0.52 },
+  { x: 9.5, z: 12.0, radius: 0.52 },
   // Pine trees (소나무)
-  { x: -24.0, z: -17.5, radius: 1.05 },
-  { x: -19.5, z: -23.0, radius: 1.05 },
-  { x: 22.5, z: -18.5, radius: 1.05 },
-  { x: 26.5, z: 14.5, radius: 1.05 },
-  { x: 20.0, z: 21.0, radius: 1.05 },
+  { x: -24.0, z: -17.5, radius: 0.95 },
+  { x: -19.5, z: -23.0, radius: 0.95 },
+  { x: 22.5, z: -18.5, radius: 0.95 },
+  { x: 26.5, z: 14.5, radius: 0.95 },
+  { x: 20.0, z: 21.0, radius: 0.95 },
   // Observatory Armillary pedestal center
-  { x: 22.0, z: -2.0, radius: 1.15 },
+  { x: 22.0, z: -2.0, radius: 1.05 },
   // Sundial & Rain Gauge pedestals
-  { x: 20.0, z: 1.8, radius: 0.65 },
-  { x: 24.2, z: -5.2, radius: 0.55 },
+  { x: 20.0, z: 1.8, radius: 0.58 },
+  { x: 24.2, z: -5.2, radius: 0.5 },
   // NPCs
   ...NPCS.map((npc) => ({
     x: npc.position[0],
     z: npc.position[2],
-    radius: 0.72,
+    radius: 0.56,
   })),
 ];
 
@@ -100,7 +89,7 @@ export function getGroundElevation(x: number, z: number): number {
   }
 
   // Geunjeongjeon Upper Royal Stairs (z: -11.0 -> -13.0 ramps 1.0 -> 2.0)
-  if (x >= -2.9 && x <= 2.9 && z >= -13.0 && z <= -11.0) {
+  if (x >= -3.0 && x <= 3.0 && z >= -13.0 && z <= -11.0) {
     const t = (-11.0 - z) / 2.0;
     return 1.0 + Math.max(0, Math.min(1, t)) * 1.0;
   }
@@ -111,7 +100,7 @@ export function getGroundElevation(x: number, z: number): number {
   }
 
   // Geunjeongjeon Lower Royal Stairs (z: -7.5 -> -11.0 ramps 0.0 -> 1.0)
-  if (x >= -3.3 && x <= 3.3 && z >= -11.0 && z <= -7.5) {
+  if (x >= -3.4 && x <= 3.4 && z >= -11.0 && z <= -7.5) {
     const t = (-7.5 - z) / 3.5;
     return Math.max(0, Math.min(1, t)) * 1.0;
   }
@@ -122,7 +111,7 @@ export function getGroundElevation(x: number, z: number): number {
   }
 
   // Ganuidae Observatory West Stairs (x: 14.5 -> 17.0 ramps 0.0 -> 1.2)
-  if (x >= 14.5 && x <= 17.0 && z >= -3.6 && z <= -0.4) {
+  if (x >= 14.5 && x <= 17.0 && z >= -3.8 && z <= -0.2) {
     const t = (x - 14.5) / 2.5;
     return Math.max(0, Math.min(1, t)) * 1.2;
   }
@@ -130,51 +119,84 @@ export function getGroundElevation(x: number, z: number): number {
   return 0;
 }
 
-function isBlocked(x: number, z: number, currentY: number): boolean {
-  if (
-    x < WORLD_BOUNDS.minX ||
-    x > WORLD_BOUNDS.maxX ||
-    z < WORLD_BOUNDS.minZ ||
-    z > WORLD_BOUNDS.maxZ
-  ) {
-    return true;
-  }
+/**
+ * Computes continuous Minimum Translation Vector (MTV) push-out so a player
+ * can never get trapped inside any solid building, pillar, rock, or NPC collider.
+ */
+function depenetratePosition(
+  rawX: number,
+  rawZ: number
+): { x: number; z: number; pushed: boolean } {
+  let x = Math.max(WORLD_BOUNDS.minX, Math.min(WORLD_BOUNDS.maxX, rawX));
+  let z = Math.max(WORLD_BOUNDS.minZ, Math.min(WORLD_BOUNDS.maxZ, rawZ));
+  let pushed = x !== rawX || z !== rawZ;
 
-  // Prevent stepping straight up tall ledges without using stairs
-  const targetY = getGroundElevation(x, z);
-  if (targetY - currentY > 0.55) {
-    return true;
-  }
+  // Two relaxation passes handle corners cleanly without oscillation
+  for (let pass = 0; pass < 2; pass++) {
+    for (const box of BOX_COLLIDERS) {
+      const minX = box.minX - PLAYER_RADIUS;
+      const maxX = box.maxX + PLAYER_RADIUS;
+      const minZ = box.minZ - PLAYER_RADIUS;
+      const maxZ = box.maxZ + PLAYER_RADIUS;
 
-  for (const box of BOX_COLLIDERS) {
-    if (box.maxBlockY !== undefined && currentY >= box.maxBlockY) {
-      continue;
+      if (x > minX && x < maxX && z > minZ && z < maxZ) {
+        const pushLeft = x - minX;
+        const pushRight = maxX - x;
+        const pushBack = z - minZ;
+        const pushFront = maxZ - z;
+        const minPush = Math.min(pushLeft, pushRight, pushBack, pushFront);
+
+        if (minPush === pushLeft) x = minX;
+        else if (minPush === pushRight) x = maxX;
+        else if (minPush === pushBack) z = minZ;
+        else z = maxZ;
+        pushed = true;
+      }
     }
-    if (
-      x + PLAYER_RADIUS > box.minX &&
-      x - PLAYER_RADIUS < box.maxX &&
-      z + PLAYER_RADIUS > box.minZ &&
-      z - PLAYER_RADIUS < box.maxZ
-    ) {
-      return true;
+
+    for (const c of STATIC_CIRCLES) {
+      const dx = x - c.x;
+      const dz = z - c.z;
+      const minDist = c.radius + PLAYER_RADIUS;
+      const distSq = dx * dx + dz * dz;
+      if (distSq < minDist * minDist) {
+        const dist = Math.sqrt(distSq);
+        if (dist > 0.0001) {
+          const push = minDist - dist;
+          x += (dx / dist) * push;
+          z += (dz / dist) * push;
+        } else {
+          z += minDist;
+        }
+        pushed = true;
+      }
     }
+
+    x = Math.max(WORLD_BOUNDS.minX, Math.min(WORLD_BOUNDS.maxX, x));
+    z = Math.max(WORLD_BOUNDS.minZ, Math.min(WORLD_BOUNDS.maxZ, z));
   }
 
-  for (const c of STATIC_CIRCLES) {
-    const dx = x - c.x;
-    const dz = z - c.z;
-    const minDist = c.radius + PLAYER_RADIUS;
-    if (dx * dx + dz * dz < minDist * minDist) {
-      return true;
-    }
-  }
-
-  return false;
+  return { x, z, pushed };
 }
 
 /**
- * Resolves desired movement with axis-separated sliding so King Sejong
- * glides smoothly along palace walls, pillars, and balustrades.
+ * Ensures any saved/teleported coordinate starts on valid non-overlapping ground.
+ */
+export function ensureSafePlayerPosition(
+  x: number,
+  z: number
+): { x: number; y: number; z: number } {
+  const safe = depenetratePosition(x, z);
+  return {
+    x: safe.x,
+    y: getGroundElevation(safe.x, safe.z),
+    z: safe.z,
+  };
+}
+
+/**
+ * Resolves desired movement with elevation step-up checks and continuous MTV sliding
+ * so the player glides smoothly along palace walls, terraces, and pillars without ever snagging.
  */
 export function resolvePlayerMovement(
   currentX: number,
@@ -183,39 +205,50 @@ export function resolvePlayerMovement(
   desiredZ: number,
   currentY: number
 ): { x: number; y: number; z: number; collided: boolean } {
-  if (!isBlocked(desiredX, desiredZ, currentY)) {
+  const stepCheck = (tx: number, tz: number): boolean => {
+    const targetY = getGroundElevation(tx, tz);
+    return targetY - currentY <= 0.58;
+  };
+
+  // 1. Try full desired movement + smooth MTV push-out from solids
+  const full = depenetratePosition(desiredX, desiredZ);
+  if (stepCheck(full.x, full.z)) {
     return {
-      x: desiredX,
-      y: getGroundElevation(desiredX, desiredZ),
-      z: desiredZ,
-      collided: false,
+      x: full.x,
+      y: getGroundElevation(full.x, full.z),
+      z: full.z,
+      collided: full.pushed,
     };
   }
 
-  // Try sliding along X only
-  if (!isBlocked(desiredX, currentZ, currentY)) {
+  // 2. Elevation ledge blocked full diagonal: slide cleanly along X only
+  const slideX = depenetratePosition(desiredX, currentZ);
+  if (stepCheck(slideX.x, slideX.z)) {
     return {
-      x: desiredX,
-      y: getGroundElevation(desiredX, currentZ),
-      z: currentZ,
+      x: slideX.x,
+      y: getGroundElevation(slideX.x, slideX.z),
+      z: slideX.z,
       collided: true,
     };
   }
 
-  // Try sliding along Z only
-  if (!isBlocked(currentX, desiredZ, currentY)) {
+  // 3. Slide cleanly along Z only
+  const slideZ = depenetratePosition(currentX, desiredZ);
+  if (stepCheck(slideZ.x, slideZ.z)) {
     return {
-      x: currentX,
-      y: getGroundElevation(currentX, desiredZ),
-      z: desiredZ,
+      x: slideZ.x,
+      y: getGroundElevation(slideZ.x, slideZ.z),
+      z: slideZ.z,
       collided: true,
     };
   }
 
+  // 4. Fallback: still depenetrate current position so player can never freeze in place
+  const safeNow = depenetratePosition(currentX, currentZ);
   return {
-    x: currentX,
-    y: getGroundElevation(currentX, currentZ),
-    z: currentZ,
+    x: safeNow.x,
+    y: getGroundElevation(safeNow.x, safeNow.z),
+    z: safeNow.z,
     collided: true,
   };
 }
