@@ -6,6 +6,7 @@ import {
   Box,
   Film,
   Gamepad2,
+  Globe,
   Play,
   RotateCcw,
   Sparkles,
@@ -14,10 +15,12 @@ import {
 import { getHeroChapter, HERO_LIST } from "@/data/chapters";
 import { assetUrl } from "@/lib/assetUrl";
 import { soundEngine } from "@/lib/audio/soundEngine";
+import { HERO_EN_META, UI_COPY } from "@/lib/i18n";
 import { parseAndValidateSaveJson } from "@/lib/storage/jsonBackup";
 import { useGameStore } from "@/store/gameStore";
 
 export function TitleScreen() {
+  const locale = useGameStore((s) => s.locale);
   const selectedHeroId = useGameStore((s) => s.selectedHeroId);
   const savedHeroSummary = useGameStore((s) => s.savedHeroSummary);
   const showIntro = useGameStore((s) => s.showIntro);
@@ -32,6 +35,7 @@ export function TitleScreen() {
   const continueGame = useGameStore((s) => s.continueGame);
   const replayIntro = useGameStore((s) => s.replayIntro);
   const setActiveDrawer = useGameStore((s) => s.setActiveDrawer);
+  const toggleLocale = useGameStore((s) => s.toggleLocale);
   const importSavePayload = useGameStore((s) => s.importSavePayload);
   const pushToast = useGameStore((s) => s.pushToast);
 
@@ -39,9 +43,11 @@ export function TitleScreen() {
 
   if (showIntro || hasStarted) return null;
 
+  const t = UI_COPY[locale];
   const activeChapter = getHeroChapter(selectedHeroId);
+  const activeEn = HERO_EN_META[selectedHeroId];
   const formattedSavedTime = lastSavedAt
-    ? new Date(lastSavedAt).toLocaleString("ko-KR", {
+    ? new Date(lastSavedAt).toLocaleString(locale === "en" ? "en-US" : "ko-KR", {
         month: "short",
         day: "numeric",
         hour: "2-digit",
@@ -78,15 +84,29 @@ export function TitleScreen() {
       <div className="title-vignette" />
 
       <div className="title-content title-content-wide">
-        <div className="title-seal-row">
-          <span className="title-seal-line" />
-          <span>KOREAN GREAT FIGURES · 5대 위인 3D 역사 RPG</span>
-          <span className="title-seal-line" />
+        <div className="title-top-bar">
+          <div className="title-seal-row" style={{ flex: 1 }}>
+            <span className="title-seal-line" />
+            <span>{t.kicker}</span>
+            <span className="title-seal-line" />
+          </div>
+          <button
+            id="btn-title-toggle-locale"
+            type="button"
+            className="intro-pill-btn locale-pill-btn"
+            aria-label="언어 전환 (한국어 / English)"
+            onClick={toggleLocale}
+          >
+            <Globe size={13} />
+            {locale === "ko" ? "EN" : "한국어"}
+          </button>
         </div>
 
         <div>
           <h1 className="title-heading">RE:LEGEND ZERO</h1>
-          <p className="title-chapter">{activeChapter.chapterTitle}</p>
+          <p className="title-chapter">
+            {locale === "en" ? activeEn.chapterTitle : activeChapter.chapterTitle}
+          </p>
         </div>
 
         {/* 5 Playable Great Figures Compact Selector Strip */}
@@ -98,6 +118,7 @@ export function TitleScreen() {
           {HERO_LIST.map((hero) => {
             const isSelected = hero.id === selectedHeroId;
             const savedInfo = savedHeroSummary[hero.id];
+            const enHero = HERO_EN_META[hero.id];
             return (
               <button
                 key={hero.id}
@@ -113,10 +134,14 @@ export function TitleScreen() {
                   <img src={assetUrl(hero.heroPortrait)} alt={hero.heroName} />
                 </div>
                 <div className="hero-strip-name">
-                  {hero.heroName.replace(/\s*\([^)]*\)/, "")}
+                  {locale === "en"
+                    ? enHero.shortName
+                    : hero.heroName.replace(/\s*\([^)]*\)/, "")}
                 </div>
                 <div className="hero-strip-era">
-                  {hero.eraLabel.split(" · ")[1]?.trim() ?? hero.eraLabel}
+                  {locale === "en"
+                    ? enHero.era.split(" · ")[1] ?? enHero.era
+                    : hero.eraLabel.split(" · ")[1]?.trim() ?? hero.eraLabel}
                 </div>
                 {savedInfo && (
                   <span className="hero-strip-dot" title="저장 기록 있음" />
@@ -137,11 +162,15 @@ export function TitleScreen() {
           </div>
           <div className="hero-spotlight-copy">
             <div className="hero-spotlight-meta">
-              <span>{activeChapter.eraLabel}</span>
+              <span>{locale === "en" ? activeEn.era : activeChapter.eraLabel}</span>
               <span>·</span>
-              <span>{activeChapter.locationLabel}</span>
+              <span>
+                {locale === "en" ? activeEn.location : activeChapter.locationLabel}
+              </span>
             </div>
-            <p className="hero-spotlight-desc">{activeChapter.summary}</p>
+            <p className="hero-spotlight-desc">
+              {locale === "en" ? activeEn.summary : activeChapter.summary}
+            </p>
           </div>
         </div>
 
@@ -157,8 +186,14 @@ export function TitleScreen() {
               }}
             >
               <Play size={16} />
-              이어하기 (
-              {currentAct >= 5 ? "엔딩 완료" : `제${currentAct}장`}
+              {t.continueBtn} (
+              {currentAct >= 5
+                ? locale === "en"
+                  ? "Cleared"
+                  : "엔딩 완료"
+                : locale === "en"
+                  ? `Act ${currentAct}`
+                  : `제${currentAct}장`}
               {formattedSavedTime ? ` · ${formattedSavedTime}` : ""})
             </button>
           )}
@@ -174,8 +209,10 @@ export function TitleScreen() {
           >
             {hasSavedData ? <RotateCcw size={15} /> : <BookOpen size={16} />}
             {hasSavedData
-              ? "새 여정 시작"
-              : `${activeChapter.heroName.replace(/\s*\([^)]*\)/, "")} 챕터 입장`}
+              ? t.newJourney
+              : locale === "en"
+                ? `${activeEn.shortName} · ${t.enterChapterSuffix}`
+                : `${activeChapter.heroName.replace(/\s*\([^)]*\)/, "")} ${t.enterChapterSuffix}`}
           </button>
 
           <button
@@ -192,7 +229,7 @@ export function TitleScreen() {
             }}
           >
             <Sparkles size={15} />
-            나의 위인 찾기
+            {t.findHero}
           </button>
 
           <button
@@ -209,7 +246,7 @@ export function TitleScreen() {
             }}
           >
             <Gamepad2 size={15} />
-            미니게임 · 업적
+            {t.arcadeBtn}
           </button>
 
           <button
@@ -222,7 +259,7 @@ export function TitleScreen() {
             }}
           >
             <Box size={15} />
-            3D 유물실
+            {t.relic3dBtn}
           </button>
 
           <button
@@ -235,7 +272,7 @@ export function TitleScreen() {
             }}
           >
             <Film size={15} />
-            인트로 영상
+            {t.introBtn}
           </button>
 
           <button
@@ -245,7 +282,7 @@ export function TitleScreen() {
             onClick={() => fileInputRef.current?.click()}
           >
             <Upload size={15} />
-            JSON 복원
+            {t.importJson}
           </button>
           <input
             ref={fileInputRef}
@@ -258,10 +295,10 @@ export function TitleScreen() {
 
         <div className="title-controls-strip">
           <span>
-            <span className="kbd">5개 고유 3D 배경</span> 경복궁·남해 바다·수원 화성·고구려 설원·아우내 벚꽃 장터
+            <span className="kbd">{t.featureBiomes}</span> {t.featureBiomesSub}
           </span>
           <span>
-            <span className="kbd">자동 저장</span> 위인별 IndexedDB + JSON 백업
+            <span className="kbd">{t.featureSave}</span> {t.featureSaveSub}
           </span>
         </div>
       </div>

@@ -40,13 +40,13 @@ export function GameCanvas() {
   return (
     <div className="canvas-layer" id="gyeongbokgung-canvas-container">
       <Canvas
-        shadows
+        shadows="soft"
         dpr={[1, 2]}
-        camera={{ position: [0, 7.5, 30], fov: 48, near: 0.2, far: 220 }}
+        camera={{ position: [0, 7.5, 30], fov: 48, near: 0.2, far: 260 }}
         gl={{
           antialias: true,
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.04,
+          toneMappingExposure: 1.12,
         }}
         onCreated={({ gl }) => {
           gl.domElement.addEventListener("webglcontextlost", (ev) => {

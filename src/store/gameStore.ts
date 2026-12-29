@@ -10,6 +10,7 @@ import {
   type MiniGameRecord,
 } from "@/data/contestMeta";
 import { soundEngine } from "@/lib/audio/soundEngine";
+import type { Locale } from "@/lib/i18n";
 import {
   AUTOSAVE_KEY,
   clearIndexedDb,
@@ -41,6 +42,7 @@ export type DrawerTab =
   | "relic3d";
 
 const META_STORAGE_KEY = "re-legend-zero-meta-v1";
+const LOCALE_STORAGE_KEY = "re-legend-zero-locale-v1";
 
 interface PersistedMetaState {
   miniGameRecords: Partial<Record<HeroId, MiniGameRecord>>;
@@ -111,7 +113,8 @@ interface GameStoreState {
     Record<HeroId, { currentAct: number; savedAt: string }>
   >;
 
-  // Lifecycle
+  // Lifecycle & Locale
+  locale: Locale;
   showIntro: boolean;
   hasStarted: boolean;
   hasSavedData: boolean;
@@ -159,6 +162,7 @@ interface GameStoreState {
 
   // Actions
   hydrateFromStorage: () => Promise<void>;
+  toggleLocale: () => void;
   finishIntro: () => void;
   replayIntro: () => void;
   selectHeroChapter: (
@@ -231,6 +235,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   selectedHeroId: "sejong",
   savedHeroSummary: {},
 
+  locale: "ko",
   showIntro: true,
   hasStarted: false,
   hasSavedData: false,
@@ -277,6 +282,16 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const meta = loadMetaFromStorage();
     const clearedSet = new Set<HeroId>(meta.clearedHeroIds);
 
+    let savedLocale: Locale = "ko";
+    if (typeof window !== "undefined") {
+      try {
+        const rawLoc = window.localStorage.getItem(LOCALE_STORAGE_KEY);
+        if (rawLoc === "en" || rawLoc === "ko") savedLocale = rawLoc;
+      } catch {
+        // Ignore storage error
+      }
+    }
+
     for (const hero of HERO_LIST) {
       const saved = await loadFromIndexedDb(slotKeyForHero(hero.id));
       if (saved && saved.schemaVersion === 1) {
@@ -298,6 +313,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     if (activeSave) {
       soundEngine.setMuted(activeSave.audioMuted);
       set({
+        locale: savedLocale,
         savedHeroSummary: summary,
         miniGameRecords: meta.miniGameRecords,
         unlockedAchievementIds: meta.unlockedAchievementIds,
@@ -321,6 +337,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       });
     } else {
       set({
+        locale: savedLocale,
         savedHeroSummary: summary,
         miniGameRecords: meta.miniGameRecords,
         unlockedAchievementIds: meta.unlockedAchievementIds,
@@ -329,6 +346,24 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         hasSavedData: false,
       });
     }
+  },
+
+  toggleLocale: () => {
+    const next: Locale = get().locale === "ko" ? "en" : "ko";
+    soundEngine.playClick();
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem(LOCALE_STORAGE_KEY, next);
+      } catch {
+        // Ignore storage error
+      }
+    }
+    set({ locale: next });
+    get().pushToast(
+      next === "en"
+        ? "Global Mode: English UI & Subtitles Enabled"
+        : "한국어 모드로 전환되었습니다."
+    );
   },
 
   finishIntro: () => {

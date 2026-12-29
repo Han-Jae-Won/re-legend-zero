@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   FastForward,
+  Globe,
   Pause,
   Play,
   Volume2,
@@ -11,6 +12,7 @@ import {
 import { HERO_LIST } from "@/data/chapters";
 import { assetUrl } from "@/lib/assetUrl";
 import { soundEngine } from "@/lib/audio/soundEngine";
+import { HERO_EN_META, INTRO_EN_SCENES, UI_COPY } from "@/lib/i18n";
 import { useGameStore } from "@/store/gameStore";
 
 interface CinemaScene {
@@ -83,10 +85,12 @@ function formatClock(sec: number): string {
 }
 
 export function IntroSequence() {
+  const locale = useGameStore((s) => s.locale);
   const showIntro = useGameStore((s) => s.showIntro);
   const audioMuted = useGameStore((s) => s.audioMuted);
   const finishIntro = useGameStore((s) => s.finishIntro);
   const toggleAudioMuted = useGameStore((s) => s.toggleAudioMuted);
+  const toggleLocale = useGameStore((s) => s.toggleLocale);
 
   const [elapsed, setElapsed] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -98,6 +102,11 @@ export function IntroSequence() {
   const activeScene =
     CINEMA_SCENES.find((s) => elapsed >= s.startSec && elapsed < s.endSec) ??
     CINEMA_SCENES[CINEMA_SCENES.length - 1];
+  const t = UI_COPY[locale];
+  const enScene = INTRO_EN_SCENES[activeScene.id];
+  const sceneTag = locale === "en" ? enScene.tag : activeScene.tag;
+  const sceneHeadline = locale === "en" ? enScene.headline : activeScene.headline;
+  const sceneSubtitle = locale === "en" ? enScene.subtitle : activeScene.subtitle;
 
   // Reverse chronological year counter (2026 -> 391 during scene 0)
   const displayedYear = (() => {
@@ -291,10 +300,23 @@ export function IntroSequence() {
       {/* 60fps Time-Vortex Particle Canvas */}
       <canvas ref={canvasRef} className="intro-vortex-canvas" />
 
-      {/* Top Cinema Letterbox Bar with Skip & Audio Unlock */}
+      {/* Top Cinema Letterbox Bar with Locale Toggle, Skip & Audio Unlock */}
       <div className="intro-letterbox-top">
-        <span className="intro-cinema-tag">{activeScene.tag}</span>
+        <span className="intro-cinema-tag">{sceneTag}</span>
         <div className="intro-top-actions">
+          <button
+            id="btn-intro-toggle-locale"
+            type="button"
+            className="intro-pill-btn"
+            aria-label="언어 전환"
+            onClick={(e) => {
+              e.stopPropagation();
+              toggleLocale();
+            }}
+          >
+            <Globe size={13} />
+            {locale === "ko" ? "EN" : "한국어"}
+          </button>
           {!audioUnlocked && !audioMuted && (
             <button
               id="btn-intro-unlock-audio"
@@ -306,7 +328,7 @@ export function IntroSequence() {
               }}
             >
               <Volume2 size={14} />
-              음향·음성 켜기
+              {t.introUnlock}
             </button>
           )}
           <button
@@ -318,7 +340,7 @@ export function IntroSequence() {
               handleSkip();
             }}
           >
-            건너뛰기
+            {t.introSkip}
             <FastForward size={14} />
           </button>
         </div>
@@ -329,7 +351,7 @@ export function IntroSequence() {
         {activeScene.mode === "warp" && (
           <div className="intro-warp-scene">
             <div className="intro-year-counter">AD {displayedYear}</div>
-            <h1 className="intro-headline">{activeScene.headline}</h1>
+            <h1 className="intro-headline">{sceneHeadline}</h1>
           </div>
         )}
 
@@ -344,18 +366,22 @@ export function IntroSequence() {
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={assetUrl(hero.heroPortrait)} alt={hero.heroName} />
-                  <span>{hero.heroName.replace(/\s*\([^)]*\)/, "")}</span>
+                  <span>
+                    {locale === "en"
+                      ? HERO_EN_META[hero.id].shortName
+                      : hero.heroName.replace(/\s*\([^)]*\)/, "")}
+                  </span>
                 </div>
               ))}
             </div>
-            <h1 className="intro-headline">{activeScene.headline}</h1>
+            <h1 className="intro-headline">{sceneHeadline}</h1>
           </div>
         )}
 
         {activeScene.mode === "regression" && (
           <div className="intro-regression-scene">
             <div className="intro-seal-emblem">회귀</div>
-            <h1 className="intro-headline">{activeScene.headline}</h1>
+            <h1 className="intro-headline">{sceneHeadline}</h1>
           </div>
         )}
 
@@ -363,7 +389,7 @@ export function IntroSequence() {
           <div className="intro-finale-scene">
             <div className="intro-finale-kicker">HISTORICAL REGRESSION RPG</div>
             <h1 className="intro-finale-logo">RE:LEGEND ZERO</h1>
-            <p className="intro-finale-sub">{activeScene.headline}</p>
+            <p className="intro-finale-sub">{sceneHeadline}</p>
             <button
               id="btn-intro-enter-main"
               type="button"
@@ -374,7 +400,7 @@ export function IntroSequence() {
                 handleSkip();
               }}
             >
-              메인 페이지 입장하기
+              {t.introEnterMain}
             </button>
           </div>
         )}
@@ -385,7 +411,7 @@ export function IntroSequence() {
         className="intro-letterbox-bottom"
         onClick={(e) => e.stopPropagation()}
       >
-        <p className="intro-movie-subtitle">{activeScene.subtitle}</p>
+        <p className="intro-movie-subtitle">{sceneSubtitle}</p>
 
         <div className="intro-player-controls">
           <button

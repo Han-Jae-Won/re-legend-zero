@@ -13,12 +13,16 @@ export interface FabricTextureSet {
 export interface CharacterTextureBundle {
   faceMap: THREE.CanvasTexture;
   robe: FabricTextureSet;
+  chimaMap: THREE.CanvasTexture | null;
+  taegeukgiMap: THREE.CanvasTexture | null;
   emblemMap: THREE.CanvasTexture | null;
   hatMap: THREE.CanvasTexture;
   hatBumpMap: THREE.CanvasTexture;
 }
 
 const bundleCache = new Map<CharacterArchetype, CharacterTextureBundle>();
+let cachedTaegeukgi: THREE.CanvasTexture | null = null;
+let cachedChima: THREE.CanvasTexture | null = null;
 
 function makeCanvas(
   width: number,
@@ -210,7 +214,7 @@ function createFabricTextures(archetype: CharacterArchetype): FabricTextureSet {
 
   const grad = ctx.createLinearGradient(0, 0, 0, 512);
   grad.addColorStop(0, p.highlight);
-  grad.addColorStop(0.55, p.base);
+  grad.addColorStop(0.52, p.base);
   grad.addColorStop(1, p.deep);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 512, 512);
@@ -219,102 +223,149 @@ function createFabricTextures(archetype: CharacterArchetype): FabricTextureSet {
   bCtx.fillRect(0, 0, 512, 512);
 
   if (p.mode === "armor") {
-    // Joseon Dujeonggap (두정갑): quilted lamellar plates + golden brass stud grid
-    ctx.strokeStyle = "rgba(18, 10, 8, 0.42)";
-    ctx.lineWidth = 3;
-    bCtx.strokeStyle = "#404040";
-    bCtx.lineWidth = 4;
-    for (let y = 0; y < 512; y += 32) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(512, y);
-      ctx.stroke();
-      bCtx.beginPath();
-      bCtx.moveTo(0, y);
-      bCtx.lineTo(512, y);
-      bCtx.stroke();
+    // Joseon Dujeonggap & Goguryeo Lamellar Armor: quilted plates + brass studs + gold border inlay
+    for (let row = 0; row < 16; row++) {
+      const y0 = row * 32;
+      const plateGrad = ctx.createLinearGradient(0, y0, 0, y0 + 32);
+      plateGrad.addColorStop(0, "rgba(255, 244, 224, 0.14)");
+      plateGrad.addColorStop(0.2, "rgba(255, 255, 255, 0.0)");
+      plateGrad.addColorStop(0.84, "rgba(0, 0, 0, 0.12)");
+      plateGrad.addColorStop(1, "rgba(10, 6, 4, 0.42)");
+      ctx.fillStyle = plateGrad;
+      ctx.fillRect(0, y0, 512, 32);
+
+      const bGrad = bCtx.createLinearGradient(0, y0, 0, y0 + 32);
+      bGrad.addColorStop(0, "#b4b4b4");
+      bGrad.addColorStop(0.85, "#808080");
+      bGrad.addColorStop(1, "#3c3c3c");
+      bCtx.fillStyle = bGrad;
+      bCtx.fillRect(0, y0, 512, 32);
     }
+
+    // Fine vertical stitched leather/fabric channels
+    ctx.strokeStyle = "rgba(18, 10, 8, 0.24)";
+    ctx.lineWidth = 1.6;
+    for (let x = 0; x < 512; x += 32) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, 512);
+      ctx.stroke();
+    }
+
     for (let row = 0; row < 16; row++) {
       for (let col = 0; col < 16; col++) {
         const sx = col * 32 + 16;
         const sy = row * 32 + 16;
-        // Shadow under brass stud
-        ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+        // Recessed shadow ring under brass stud
+        ctx.fillStyle = "rgba(0, 0, 0, 0.48)";
         ctx.beginPath();
-        ctx.arc(sx + 1.5, sy + 2, 5.2, 0, Math.PI * 2);
+        ctx.arc(sx + 1.4, sy + 2.2, 5.6, 0, Math.PI * 2);
         ctx.fill();
 
-        // Brass stud
-        const sg = ctx.createRadialGradient(sx - 1.5, sy - 1.5, 1, sx, sy, 5);
-        sg.addColorStop(0, "#fff2be");
-        sg.addColorStop(0.55, p.studColor ?? "#d9b059");
-        sg.addColorStop(1, "#6b4c14");
+        // Dome-shaped antique brass stud
+        const sg = ctx.createRadialGradient(sx - 1.8, sy - 1.8, 0.8, sx, sy, 5.2);
+        sg.addColorStop(0, "#fff8d6");
+        sg.addColorStop(0.45, p.studColor ?? "#d9b059");
+        sg.addColorStop(0.85, "#9c7328");
+        sg.addColorStop(1, "#553b0e");
         ctx.fillStyle = sg;
         ctx.beginPath();
-        ctx.arc(sx, sy, 4.8, 0, Math.PI * 2);
+        ctx.arc(sx, sy, 5.0, 0, Math.PI * 2);
         ctx.fill();
 
         // Raised bump rivet
-        bCtx.fillStyle = "#f2f2f2";
+        const bg = bCtx.createRadialGradient(sx, sy, 1, sx, sy, 5.4);
+        bg.addColorStop(0, "#ffffff");
+        bg.addColorStop(0.7, "#d6d6d6");
+        bg.addColorStop(1, "#606060");
+        bCtx.fillStyle = bg;
         bCtx.beginPath();
-        bCtx.arc(sx, sy, 5, 0, Math.PI * 2);
+        bCtx.arc(sx, sy, 5.4, 0, Math.PI * 2);
         bCtx.fill();
       }
     }
+
+    // Subtle gold brocade border trim along bottom hem
+    ctx.fillStyle = "rgba(222, 180, 92, 0.36)";
+    ctx.fillRect(0, 482, 512, 12);
+    ctx.fillStyle = "rgba(255, 232, 168, 0.35)";
+    ctx.fillRect(0, 476, 512, 3);
   } else {
-    // Vertical drapery folds
-    const folds = 10;
+    // Multi-harmonic organic vertical drapery folds (natural cloth pleats, not mechanical stripes)
     for (let x = 0; x < 512; x++) {
-      const wave = Math.sin((x / 512) * Math.PI * 2 * folds);
-      const foldShade = wave * 18;
+      const nx = (x / 512) * Math.PI * 2;
+      const wave =
+        Math.sin(nx * 7) * 0.55 +
+        Math.sin(nx * 13 + 0.8) * 0.28 +
+        Math.cos(nx * 3 - 0.4) * 0.17;
+      const foldShade = wave * 17;
       ctx.fillStyle =
         foldShade > 0
-          ? `rgba(255, 240, 220, ${(foldShade / 255) * 0.45})`
-          : `rgba(10, 6, 4, ${(-foldShade / 255) * 0.65})`;
+          ? `rgba(255, 244, 228, ${(foldShade / 255) * 0.42})`
+          : `rgba(12, 7, 5, ${(-foldShade / 255) * 0.58})`;
       ctx.fillRect(x, 0, 1, 512);
 
-      const bumpVal = Math.round(128 + wave * 42);
+      const bumpVal = Math.round(128 + wave * 38);
       bCtx.fillStyle = `rgb(${bumpVal},${bumpVal},${bumpVal})`;
       bCtx.fillRect(x, 0, 1, 512);
     }
 
+    // Subtle cross-weave silk twill or raw hemp fibers
     const step = p.mode === "hemp" ? 4 : 3;
     for (let y = 0; y < 512; y += step) {
       ctx.fillStyle =
         p.mode === "hemp"
-          ? "rgba(80, 66, 48, 0.08)"
-          : "rgba(255, 255, 255, 0.03)";
+          ? "rgba(86, 72, 54, 0.06)"
+          : "rgba(255, 250, 240, 0.032)";
       ctx.fillRect(0, y, 512, 1);
-      bCtx.fillStyle = "rgba(210, 210, 210, 0.14)";
+      bCtx.fillStyle =
+        p.mode === "hemp"
+          ? "rgba(215, 215, 215, 0.18)"
+          : "rgba(204, 204, 204, 0.12)";
       bCtx.fillRect(0, y, 512, 1);
     }
 
     if (p.mode === "silk") {
+      // Korean Unbomun (운보문) auspicious cloud & scroll damask weave
       ctx.strokeStyle = p.motif;
-      ctx.lineWidth = 2.2;
-      bCtx.strokeStyle = "rgba(215, 215, 215, 0.25)";
-      bCtx.lineWidth = 2;
+      ctx.lineWidth = 2.0;
+      bCtx.strokeStyle = "rgba(220, 220, 220, 0.26)";
+      bCtx.lineWidth = 1.8;
 
       for (let row = 0; row < 6; row++) {
         for (let col = 0; col < 6; col++) {
-          const cx = col * 92 + (row % 2) * 46 + 16;
-          const cy = row * 92 + 24;
+          const cx = col * 88 + (row % 2) * 44 + 18;
+          const cy = row * 88 + 26;
           for (const target of [ctx, bCtx]) {
             target.beginPath();
-            target.arc(cx, cy, 14, Math.PI * 0.9, Math.PI * 2.1);
-            target.arc(cx + 15, cy - 4, 11, Math.PI * 1.0, Math.PI * 2.2);
-            target.arc(cx - 14, cy + 2, 10, Math.PI * 0.7, Math.PI * 1.9);
+            target.arc(cx, cy, 13, Math.PI * 0.85, Math.PI * 2.15);
+            target.arc(cx + 14, cy - 3, 10, Math.PI * 1.0, Math.PI * 2.25);
+            target.arc(cx - 13, cy + 2, 9.5, Math.PI * 0.72, Math.PI * 1.92);
+            target.stroke();
+
+            // Delicate trailing cloud tail
+            target.beginPath();
+            target.moveTo(cx - 18, cy + 11);
+            target.quadraticCurveTo(cx, cy + 17, cx + 22, cy + 9);
             target.stroke();
           }
         }
       }
+
+      // Subtle royal gold-thread hem trim for kings & senior officials
+      if (archetype === "sejong" || archetype === "jeongjo") {
+        ctx.fillStyle = "rgba(232, 192, 102, 0.28)";
+        ctx.fillRect(0, 488, 512, 8);
+        ctx.fillStyle = "rgba(255, 232, 168, 0.22)";
+        ctx.fillRect(0, 482, 512, 2.5);
+      }
     } else {
-      for (let i = 0; i < 600; i++) {
+      for (let i = 0; i < 650; i++) {
         const rx = (i * 97) % 512;
         const ry = (i * 193) % 512;
         ctx.fillStyle =
-          i % 2 === 0 ? "rgba(92,78,60,0.12)" : "rgba(248,242,230,0.12)";
-        ctx.fillRect(rx, ry, 5 + (i % 6), 1.5);
+          i % 2 === 0 ? "rgba(96,82,64,0.08)" : "rgba(255,252,244,0.12)";
+        ctx.fillRect(rx, ry, 5 + (i % 6), 1.4);
       }
     }
   }
@@ -637,140 +688,599 @@ function createFaceTexture(archetype: CharacterArchetype): THREE.CanvasTexture {
   };
 
   const s = skinConfig[archetype];
+  const isFemale = archetype === "yugwansun";
+  const isModern =
+    archetype === "kimgu" ||
+    archetype === "ahnchangho" ||
+    archetype === "yunbonggil";
+  const isWarrior =
+    archetype === "yisunsin" ||
+    archetype === "kwonyul" ||
+    archetype === "gwanggaeto" ||
+    archetype === "goguryeo_general";
+
+  // 1. Base skin tone with soft subsurface warmth & ambient occlusion
   ctx.fillStyle = s.base;
   ctx.fillRect(0, 0, 512, 512);
 
-  const faceGlow = ctx.createRadialGradient(256, 245, 25, 256, 256, 180);
-  faceGlow.addColorStop(0, "rgba(255, 236, 214, 0.22)");
-  faceGlow.addColorStop(0.55, "rgba(255, 224, 198, 0.0)");
-  faceGlow.addColorStop(1, "rgba(92, 54, 34, 0.28)");
+  // Warm central T-zone & cheekbone luminance
+  const faceGlow = ctx.createRadialGradient(256, 250, 18, 256, 260, 188);
+  faceGlow.addColorStop(0, "rgba(255, 240, 224, 0.24)");
+  faceGlow.addColorStop(0.48, "rgba(255, 226, 204, 0.06)");
+  faceGlow.addColorStop(0.82, "rgba(116, 70, 44, 0.14)");
+  faceGlow.addColorStop(1, "rgba(82, 46, 28, 0.34)");
   ctx.fillStyle = faceGlow;
   ctx.fillRect(0, 0, 512, 512);
 
-  // Hair & Manggeon
+  // Subtle forehead highlight & under-chin ambient shadow
+  const foreheadGlow = ctx.createRadialGradient(256, 196, 8, 256, 198, 62);
+  foreheadGlow.addColorStop(0, "rgba(255, 244, 230, 0.2)");
+  foreheadGlow.addColorStop(1, "rgba(255, 244, 230, 0)");
+  ctx.fillStyle = foreheadGlow;
+  ctx.fillRect(170, 140, 172, 100);
+
+  const chinShadow = ctx.createLinearGradient(0, 352, 0, 445);
+  chinShadow.addColorStop(0, "rgba(86, 50, 32, 0)");
+  chinShadow.addColorStop(1, "rgba(74, 42, 26, 0.32)");
+  ctx.fillStyle = chinShadow;
+  ctx.fillRect(130, 352, 252, 100);
+
+  // 2. Hairline, Sideburns, and Era-Accurate Manggeon / Center-Parted Hair
   ctx.fillStyle = s.hair;
-  ctx.fillRect(0, 0, 512, 142);
-  ctx.fillRect(0, 120, 144, 310);
-  ctx.fillRect(368, 120, 144, 310);
+  ctx.fillRect(0, 0, 512, 134);
+  // Back & side hair wrapping behind ears
+  ctx.fillRect(0, 120, 138, 330);
+  ctx.fillRect(374, 120, 138, 330);
 
-  ctx.fillStyle = "#171514";
-  ctx.fillRect(0, 122, 512, 42);
+  if (isFemale) {
+    // Yu Gwan-sun: graceful center-parted Korean hair framing forehead & temples (NO manggeon)
+    ctx.fillStyle = s.hair;
+    ctx.beginPath();
+    ctx.moveTo(126, 130);
+    ctx.quadraticCurveTo(188, 132, 254, 152);
+    ctx.quadraticCurveTo(212, 172, 168, 206);
+    ctx.quadraticCurveTo(148, 240, 144, 295);
+    ctx.lineTo(126, 295);
+    ctx.closePath();
+    ctx.fill();
 
-  // Cheek warmth & eye sockets
-  for (const cx of [208, 304]) {
-    const blush = ctx.createRadialGradient(cx, 294, 4, cx, 294, 34);
+    ctx.beginPath();
+    ctx.moveTo(386, 130);
+    ctx.quadraticCurveTo(324, 132, 258, 152);
+    ctx.quadraticCurveTo(300, 172, 344, 206);
+    ctx.quadraticCurveTo(364, 240, 368, 295);
+    ctx.lineTo(386, 295);
+    ctx.closePath();
+    ctx.fill();
+
+    // Fine hair sheen strands along parted sweep
+    ctx.strokeStyle = "rgba(86, 76, 82, 0.35)";
+    ctx.lineWidth = 1.6;
+    for (let i = 0; i < 12; i++) {
+      const off = i * 4.2;
+      ctx.beginPath();
+      ctx.moveTo(254 - off * 0.4, 146 + off * 0.15);
+      ctx.quadraticCurveTo(195 - off * 0.6, 164 + off * 0.5, 148, 212 + off * 2.2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(258 + off * 0.4, 146 + off * 0.15);
+      ctx.quadraticCurveTo(317 + off * 0.6, 164 + off * 0.5, 364, 212 + off * 2.2);
+      ctx.stroke();
+    }
+  } else if (isModern) {
+    // Clean 1920s hair sweep with subtle side-part
+    ctx.fillStyle = s.hair;
+    ctx.beginPath();
+    ctx.moveTo(128, 130);
+    ctx.quadraticCurveTo(200, 158, 256, 150);
+    ctx.quadraticCurveTo(316, 158, 384, 130);
+    ctx.lineTo(384, 185);
+    ctx.quadraticCurveTo(364, 210, 360, 265);
+    ctx.lineTo(384, 265);
+    ctx.lineTo(384, 130);
+    ctx.closePath();
+    ctx.fill();
+
+    // Soft sideburns
+    for (const sx of [148, 364]) {
+      ctx.fillStyle = s.hair;
+      ctx.beginPath();
+      ctx.ellipse(sx, 232, 11, 34, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else {
+    // Joseon & Goguryeo: Natural hairline + finely woven horsehair Manggeon (망건)
+    const mangGrad = ctx.createLinearGradient(0, 126, 0, 166);
+    mangGrad.addColorStop(0, "#121010");
+    mangGrad.addColorStop(0.55, "#1e1b1a");
+    mangGrad.addColorStop(1, "#141212");
+    ctx.fillStyle = mangGrad;
+    ctx.fillRect(0, 126, 512, 38);
+
+    // Subtle horsehair horizontal mesh lines on manggeon
+    ctx.fillStyle = "rgba(255, 248, 236, 0.06)";
+    for (let y = 130; y < 162; y += 3) {
+      ctx.fillRect(0, y, 512, 1);
+    }
+
+    // Soft shadow beneath manggeon onto forehead
+    const mShadow = ctx.createLinearGradient(0, 164, 0, 178);
+    mShadow.addColorStop(0, "rgba(26, 16, 10, 0.36)");
+    mShadow.addColorStop(1, "rgba(26, 16, 10, 0)");
+    ctx.fillStyle = mShadow;
+    ctx.fillRect(130, 164, 252, 14);
+
+    // Natural feathered sideburns (구레나룻)
+    for (const [sx, dir] of [
+      [148, 1],
+      [364, -1],
+    ] as [number, number][]) {
+      ctx.strokeStyle = s.hair;
+      for (let i = 0; i < 18; i++) {
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(sx - dir * (i % 5) * 2.4, 164 + i * 2.2);
+        ctx.lineTo(sx + dir * (6 + (i % 4)), 228 + i * 3.8);
+        ctx.stroke();
+      }
+    }
+  }
+
+  // 3. Soft Painterly Cheek Warmth, Jaw Contour & Eye-Socket Shading
+  for (const cx of [204, 308]) {
+    const blush = ctx.createRadialGradient(cx, 286, 4, cx, 288, 38);
     blush.addColorStop(0, s.cheek);
+    blush.addColorStop(0.65, "rgba(205, 126, 108, 0.06)");
     blush.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = blush;
     ctx.beginPath();
-    ctx.arc(cx, 294, 34, 0, Math.PI * 2);
+    ctx.arc(cx, 288, 38, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  for (const ex of [220, 292]) {
-    const sock = ctx.createRadialGradient(ex, 246, 5, ex, 246, 26);
+  for (const ex of [219, 293]) {
+    const sock = ctx.createRadialGradient(ex, 245, 6, ex, 247, 29);
     sock.addColorStop(0, s.shadow);
     sock.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = sock;
     ctx.beginPath();
-    ctx.ellipse(ex, 246, 26, 16, 0, 0, Math.PI * 2);
+    ctx.ellipse(ex, 247, 29, 17, 0, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Eyebrows
-  ctx.strokeStyle = s.hair;
+  // Subtle nasolabial & maturity lines for dignified elders/kings
+  if (s.ageLines) {
+    ctx.strokeStyle = "rgba(104, 62, 40, 0.2)";
+    ctx.lineWidth = 1.8;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(234, 292);
+    ctx.quadraticCurveTo(220, 312, 224, 330);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(278, 292);
+    ctx.quadraticCurveTo(292, 312, 288, 330);
+    ctx.stroke();
+
+    // Gentle smile/wisdom crow's feet at outer eye corners
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = "rgba(104, 62, 40, 0.16)";
+    for (const [ox, dir] of [
+      [198, -1],
+      [314, 1],
+    ] as [number, number][]) {
+      ctx.beginPath();
+      ctx.moveTo(ox, 248);
+      ctx.lineTo(ox + dir * 9, 245);
+      ctx.moveTo(ox, 252);
+      ctx.lineTo(ox + dir * 8, 254);
+      ctx.stroke();
+    }
+  }
+
+  // 4. Feathered Expressive Korean Eyebrows
+  const browTilt = isWarrior ? 3.5 : isFemale ? -1.5 : 0.8;
+  const browThickness = isFemale ? 3.6 : isWarrior ? 6.2 : 5.2;
   ctx.lineCap = "round";
-  ctx.lineWidth = 6.5;
-  ctx.beginPath();
-  ctx.moveTo(196, 224);
-  ctx.quadraticCurveTo(222, 215, 243, 222);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(269, 222);
-  ctx.quadraticCurveTo(290, 215, 316, 224);
-  ctx.stroke();
 
-  // Eyes
+  for (const side of [-1, 1] as const) {
+    const innerX = 256 + side * 14;
+    const midX = 256 + side * 36;
+    const outerX = 256 + side * 62;
+    const innerY = 223 + browTilt;
+    const midY = isFemale ? 216 : 215;
+    const outerY = 223 - browTilt * 0.4;
+
+    // Soft eyebrow shadow under hairs
+    ctx.strokeStyle = "rgba(42, 28, 20, 0.24)";
+    ctx.lineWidth = browThickness + 2.4;
+    ctx.beginPath();
+    ctx.moveTo(innerX, innerY + 1.5);
+    ctx.quadraticCurveTo(midX, midY + 1.5, outerX, outerY + 1.5);
+    ctx.stroke();
+
+    // Layered individual brow strokes
+    const strokeCount = isFemale ? 18 : 26;
+    for (let i = 0; i < strokeCount; i++) {
+      const t = i / (strokeCount - 1);
+      const bx =
+        (1 - t) * (1 - t) * innerX +
+        2 * (1 - t) * t * midX +
+        t * t * outerX;
+      const by =
+        (1 - t) * (1 - t) * innerY +
+        2 * (1 - t) * t * midY +
+        t * t * outerY;
+      ctx.strokeStyle =
+        s.silverStreaks && i % 4 === 0 ? "#a9a49c" : s.hair;
+      ctx.lineWidth = (1 - Math.abs(t - 0.35) * 0.7) * (isFemale ? 1.5 : 2.1);
+      ctx.beginPath();
+      ctx.moveTo(bx - side * 2.5, by + 1.2);
+      ctx.lineTo(bx + side * 3.5, by - 1.4);
+      ctx.stroke();
+    }
+  }
+
+  // 5. Lifelike Layered Korean Eyes (Almond Sclera, Chestnut Iris Gradient, Dual Catchlights, Eyelid Fold)
   for (const [ex, dir] of [
-    [220, 1],
-    [292, -1],
+    [219, 1],
+    [293, -1],
   ] as [number, number][]) {
-    ctx.fillStyle = "#efe9e1";
+    const eyeW = isFemale ? 16.5 : 16.0;
+    const eyeH = isFemale ? 8.2 : 7.0;
+
+    // Soft natural upper eyelid crease (속쌍꺼풀 / 눈꺼풀)
+    ctx.strokeStyle = "rgba(92, 52, 34, 0.34)";
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.ellipse(ex, 248, 16, 7.5, dir * 0.06, 0, Math.PI * 2);
+    ctx.moveTo(ex - 16, 244);
+    ctx.quadraticCurveTo(ex, 234 - (isFemale ? 1.2 : 0), ex + 16, 244);
+    ctx.stroke();
+
+    // Sclera clipped inside almond eye opening
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(ex - eyeW, 249);
+    ctx.quadraticCurveTo(ex, 249 - eyeH * 1.65, ex + eyeW, 248.5);
+    ctx.quadraticCurveTo(ex, 249 + eyeH * 1.35, ex - eyeW, 249);
+    ctx.closePath();
+    ctx.clip();
+
+    // Shaded natural sclera (never flat neon white)
+    const scleraGrad = ctx.createRadialGradient(ex, 249, 2, ex, 249, eyeW + 2);
+    scleraGrad.addColorStop(0, "#f5f1ea");
+    scleraGrad.addColorStop(0.72, "#e8dfd5");
+    scleraGrad.addColorStop(1, "#c9b3a3");
+    ctx.fillStyle = scleraGrad;
+    ctx.fillRect(ex - eyeW - 2, 236, eyeW * 2 + 4, 26);
+
+    // Subtle tear-duct pinkness at inner corner
+    const innerCornerX = ex + dir * (eyeW - 2.5);
+    ctx.fillStyle = "rgba(196, 114, 108, 0.45)";
+    ctx.beginPath();
+    ctx.arc(innerCornerX, 249, 3.2, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = "#2b1d16";
+    // Warm dark-chestnut Korean iris with radial depth
+    const irisR = isFemale ? 7.6 : 6.9;
+    const irisGrad = ctx.createRadialGradient(ex, 249.5, 1.5, ex, 248.5, irisR);
+    irisGrad.addColorStop(0, "#120c09");
+    irisGrad.addColorStop(0.52, "#3a251a");
+    irisGrad.addColorStop(0.84, "#241610");
+    irisGrad.addColorStop(1, "#120b08");
+    ctx.fillStyle = irisGrad;
     ctx.beginPath();
-    ctx.arc(ex, 248, 6.8, 0, Math.PI * 2);
+    ctx.arc(ex, 248.5, irisR, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = "#0e0a08";
+    // Pupil
+    ctx.fillStyle = "#080605";
     ctx.beginPath();
-    ctx.arc(ex, 248, 3.6, 0, Math.PI * 2);
+    ctx.arc(ex, 248.5, irisR * 0.46, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = "#ffffff";
+    // Upper eyelid cast shadow over top of sclera & iris
+    const lidCast = ctx.createLinearGradient(0, 240, 0, 247);
+    lidCast.addColorStop(0, "rgba(30, 18, 12, 0.46)");
+    lidCast.addColorStop(1, "rgba(30, 18, 12, 0)");
+    ctx.fillStyle = lidCast;
+    ctx.fillRect(ex - eyeW, 240, eyeW * 2, 7);
+
+    // Dual lively specular catchlights
+    ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
     ctx.beginPath();
-    ctx.arc(ex - 2.2, 245.5, 1.8, 0, Math.PI * 2);
+    ctx.arc(ex - 2.4, 246.0, isFemale ? 2.1 : 1.75, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255, 248, 236, 0.65)";
+    ctx.beginPath();
+    ctx.arc(ex + 2.6, 250.6, 1.0, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.strokeStyle = "#261914";
-    ctx.lineWidth = 3.2;
+    ctx.restore();
+
+    // Upper lash line (crisp, tapered)
+    ctx.strokeStyle = "#1d130f";
+    ctx.lineWidth = isFemale ? 3.2 : 2.8;
+    ctx.lineCap = "round";
     ctx.beginPath();
-    ctx.moveTo(ex - 17, 249);
-    ctx.quadraticCurveTo(ex, 238, ex + 17, 248);
+    ctx.moveTo(ex - eyeW - 0.5, 249);
+    ctx.quadraticCurveTo(ex, 249 - eyeH * 1.65, ex + eyeW + 0.5, 248.5);
+    ctx.stroke();
+
+    // Subtle soft lower-lid definition
+    ctx.strokeStyle = "rgba(96, 58, 42, 0.32)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(ex - eyeW + 2, 250.5);
+    ctx.quadraticCurveTo(ex, 250 + eyeH * 1.35, ex + eyeW - 2, 250);
     ctx.stroke();
   }
 
-  // Nose & Lips
-  ctx.fillStyle = "rgba(255, 242, 224, 0.25)";
-  ctx.fillRect(252, 245, 8, 42);
-  ctx.fillStyle = "rgba(92, 54, 34, 0.45)";
+  // 6. Soft Painterly Nose Shading & Subtle Nostrils (no blocky white rectangle)
+  const noseHighlight = ctx.createRadialGradient(256, 272, 2, 256, 274, 26);
+  noseHighlight.addColorStop(0, "rgba(255, 244, 228, 0.28)");
+  noseHighlight.addColorStop(1, "rgba(255, 244, 228, 0)");
+  ctx.fillStyle = noseHighlight;
   ctx.beginPath();
-  ctx.ellipse(247, 295, 5, 3, 0.2, 0, Math.PI * 2);
-  ctx.ellipse(265, 295, 5, 3, -0.2, 0, Math.PI * 2);
+  ctx.ellipse(256, 274, 9, 26, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = "#a66353";
+  // Gentle nose-bridge side shadows & under-tip shadow
+  for (const side of [-1, 1] as const) {
+    const sideGrad = ctx.createRadialGradient(
+      256 + side * 12,
+      276,
+      1,
+      256 + side * 12,
+      276,
+      16
+    );
+    sideGrad.addColorStop(0, "rgba(104, 62, 40, 0.16)");
+    sideGrad.addColorStop(1, "rgba(104, 62, 40, 0)");
+    ctx.fillStyle = sideGrad;
+    ctx.beginPath();
+    ctx.ellipse(256 + side * 12, 276, 8, 22, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const noseTipShadow = ctx.createRadialGradient(256, 297, 2, 256, 297, 16);
+  noseTipShadow.addColorStop(0, "rgba(94, 54, 36, 0.28)");
+  noseTipShadow.addColorStop(1, "rgba(94, 54, 36, 0)");
+  ctx.fillStyle = noseTipShadow;
+  ctx.beginPath();
+  ctx.ellipse(256, 297, 16, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "rgba(84, 46, 30, 0.36)";
+  ctx.beginPath();
+  ctx.ellipse(248, 296, 4.2, 2.3, 0.18, 0, Math.PI * 2);
+  ctx.ellipse(264, 296, 4.2, 2.3, -0.18, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Subtle philtrum dimple (인중)
+  ctx.strokeStyle = "rgba(110, 68, 46, 0.16)";
+  ctx.lineWidth = 2.0;
+  ctx.beginPath();
+  ctx.moveTo(256, 303);
+  ctx.lineTo(256, 316);
+  ctx.stroke();
+
+  // 7. Natural Sculpted Lips (Upper Cupid's Bow, Soft Lower Lip & Gentle Dignity)
+  const upperLipColor = isFemale ? "#be6c68" : "#9c5e52";
+  const lowerLipColor = isFemale ? "#d2837e" : "#b06e60";
+
+  // Upper lip
+  ctx.fillStyle = upperLipColor;
   ctx.beginPath();
   ctx.moveTo(234, 326);
-  ctx.quadraticCurveTo(256, 320, 278, 326);
-  ctx.quadraticCurveTo(256, 338, 234, 326);
+  ctx.quadraticCurveTo(246, 318, 256, 322);
+  ctx.quadraticCurveTo(266, 318, 278, 326);
+  ctx.quadraticCurveTo(256, 329, 234, 326);
+  ctx.closePath();
   ctx.fill();
 
-  // Mustache & Beard strands (skipped for Yu Gwan-sun & clean-shaven youth)
+  // Lower lip
+  ctx.fillStyle = lowerLipColor;
+  ctx.beginPath();
+  ctx.moveTo(236, 326.5);
+  ctx.quadraticCurveTo(256, 328.5, 276, 326.5);
+  ctx.quadraticCurveTo(256, 339.5, 236, 326.5);
+  ctx.closePath();
+  ctx.fill();
+
+  // Mouth parting line & soft corner dimples
+  ctx.strokeStyle = "rgba(74, 36, 28, 0.52)";
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(233, 326.2);
+  ctx.quadraticCurveTo(256, 328.2, 279, 326.2);
+  ctx.stroke();
+
+  // Soft lower-lip highlight
+  ctx.fillStyle = isFemale
+    ? "rgba(255, 235, 230, 0.34)"
+    : "rgba(255, 230, 215, 0.18)";
+  ctx.beginPath();
+  ctx.ellipse(256, 331.5, 9, 2.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Subtle shadow under lower lip
+  const underLip = ctx.createRadialGradient(256, 342, 2, 256, 342, 16);
+  underLip.addColorStop(0, "rgba(88, 50, 34, 0.25)");
+  underLip.addColorStop(1, "rgba(88, 50, 34, 0)");
+  ctx.fillStyle = underLip;
+  ctx.beginPath();
+  ctx.ellipse(256, 342, 16, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 8. Layered Natural Mustache & Beard Hair Strokes (for bearded figures)
   if (s.beardDensity > 0) {
-    const strands = Math.round(88 * s.beardDensity);
-    ctx.strokeStyle = s.beard;
+    const strands = Math.round(96 * s.beardDensity);
     for (let i = 0; i < strands; i++) {
-      const t = i / strands;
-      const x = 224 + t * 64;
-      ctx.lineWidth = 1.4;
+      const t = i / (strands - 1);
+      const x = 222 + t * 68;
+      const centerDist = Math.abs(t - 0.5) * 2;
+      const baseY = 313 + centerDist * 3.5;
+      const sweep = (x < 256 ? -1 : 1) * (2.5 + centerDist * 6.5);
+      ctx.strokeStyle =
+        s.silverStreaks && i % 4 === 0 ? "#b8b4ae" : s.beard;
+      ctx.lineWidth = 1.35;
       ctx.beginPath();
-      ctx.moveTo(x, 314);
-      ctx.lineTo(x + (x < 256 ? -4 : 4), 325 + (i % 4));
+      ctx.moveTo(x, baseY);
+      ctx.quadraticCurveTo(x + sweep * 0.45, baseY + 6, x + sweep, baseY + 12 + (i % 4));
       ctx.stroke();
     }
+
     if (s.beardDensity >= 0.6) {
-      for (let i = 0; i < strands * 1.4; i++) {
-        const t = i / (strands * 1.4);
-        const x = 212 + t * 88;
-        const distFromCenter = Math.abs(x - 256) / 44;
-        const startY = 338 + (1 - distFromCenter) * 4;
-        const len = (1 - distFromCenter * 0.55) * 42 * s.beardDensity;
+      const chinCount = Math.round(strands * 1.45);
+      for (let i = 0; i < chinCount; i++) {
+        const t = i / (chinCount - 1);
+        const x = 214 + t * 84;
+        const distFromCenter = Math.abs(x - 256) / 42;
+        const startY = 340 + (1 - distFromCenter) * 4;
+        const len = (1 - distFromCenter * 0.58) * 44 * s.beardDensity;
         ctx.strokeStyle =
-          s.silverStreaks && i % 3 === 0 ? "#b8b5b0" : s.beard;
-        ctx.lineWidth = 1.5;
+          s.silverStreaks && i % 3 === 0 ? "#bebbb4" : s.beard;
+        ctx.lineWidth = 1.45;
         ctx.beginPath();
         ctx.moveTo(x, startY);
-        ctx.lineTo(x + Math.sin(i) * 2.5, startY + len);
+        ctx.quadraticCurveTo(
+          x + Math.sin(i * 0.7) * 2.2,
+          startY + len * 0.55,
+          x + Math.sin(i) * 3.0,
+          startY + len
+        );
         ctx.stroke();
       }
     }
   }
 
   return configureTexture(canvas, true);
+}
+
+/**
+ * Generates an authentic Korean Taegeukgi flag texture (white field, red-over-blue Taegeuk, 4 trigrams).
+ */
+function createTaegeukgiTexture(): THREE.CanvasTexture {
+  if (cachedTaegeukgi) return cachedTaegeukgi;
+  const [canvas, ctx] = makeCanvas(512, 340);
+
+  // Warm linen-white flag ground
+  ctx.fillStyle = "#f7f4ec";
+  ctx.fillRect(0, 0, 512, 340);
+
+  // Subtle fabric ripples
+  for (let x = 0; x < 512; x += 2) {
+    const wave = Math.sin((x / 512) * Math.PI * 5);
+    ctx.fillStyle =
+      wave > 0
+        ? `rgba(255,255,255,${wave * 0.08})`
+        : `rgba(40,32,24,${-wave * 0.07})`;
+    ctx.fillRect(x, 0, 2, 340);
+  }
+
+  const cx = 256;
+  const cy = 170;
+  const R = 76;
+
+  // Classic rotated Taegeuk (red upper-left, blue lower-right)
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(-0.56);
+
+  // Blue bottom semicircle
+  ctx.fillStyle = "#184188";
+  ctx.beginPath();
+  ctx.arc(0, 0, R, 0, Math.PI);
+  ctx.closePath();
+  ctx.fill();
+
+  // Red top semicircle
+  ctx.fillStyle = "#c92b30";
+  ctx.beginPath();
+  ctx.arc(0, 0, R, Math.PI, Math.PI * 2);
+  ctx.closePath();
+  ctx.fill();
+
+  // Red left inner lobe
+  ctx.fillStyle = "#c92b30";
+  ctx.beginPath();
+  ctx.arc(-R / 2, 0, R / 2, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Blue right inner lobe
+  ctx.fillStyle = "#184188";
+  ctx.beginPath();
+  ctx.arc(R / 2, 0, R / 2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Helper for the 4 trigrams (건, 곤, 감, 리)
+  const drawTrigram = (
+    angleRad: number,
+    bars: [boolean, boolean, boolean] // true = solid, false = broken
+  ) => {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angleRad);
+    ctx.fillStyle = "#1a191a";
+    const startDist = R + 24;
+    const barW = 72;
+    const barH = 11;
+    const gap = 17;
+    bars.forEach((solid, idx) => {
+      const y = -startDist - idx * gap;
+      if (solid) {
+        ctx.fillRect(-barW / 2, y - barH / 2, barW, barH);
+      } else {
+        ctx.fillRect(-barW / 2, y - barH / 2, barW * 0.45, barH);
+        ctx.fillRect(barW * 0.05, y - barH / 2, barW * 0.45, barH);
+      }
+    });
+    ctx.restore();
+  };
+
+  drawTrigram(-Math.PI * 0.31, [true, true, true]); // 건 (top-left)
+  drawTrigram(Math.PI * 0.31, [false, true, false]); // 감 (top-right)
+  drawTrigram(-Math.PI * 0.69, [true, false, true]); // 리 (bottom-left)
+  drawTrigram(Math.PI * 0.69, [false, false, false]); // 곤 (bottom-right)
+
+  cachedTaegeukgi = configureTexture(canvas, true);
+  return cachedTaegeukgi;
+}
+
+/**
+ * Generates finely pleated dark charcoal-black Korean Chima (치마) skirt fabric for Yu Gwan-sun.
+ */
+function createPleatedChimaTexture(): THREE.CanvasTexture {
+  if (cachedChima) return cachedChima;
+  const [canvas, ctx] = makeCanvas(512, 512);
+  const grad = ctx.createLinearGradient(0, 0, 0, 512);
+  grad.addColorStop(0, "#292b32");
+  grad.addColorStop(0.55, "#1b1d23");
+  grad.addColorStop(1, "#121318");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Crisp fine vertical hanbok chima pleats (잔주름)
+  for (let x = 0; x < 512; x++) {
+    const p = Math.sin((x / 512) * Math.PI * 2 * 24);
+    ctx.fillStyle =
+      p > 0
+        ? `rgba(210, 216, 232, ${p * 0.08})`
+        : `rgba(0, 0, 0, ${-p * 0.26})`;
+    ctx.fillRect(x, 0, 1, 512);
+  }
+
+  // Subtle woven cotton cross-grain
+  ctx.fillStyle = "rgba(255, 255, 255, 0.025)";
+  for (let y = 0; y < 512; y += 3) {
+    ctx.fillRect(0, y, 512, 1);
+  }
+
+  cachedChima = configureTexture(canvas, true);
+  return cachedChima;
 }
 
 function createHatTextures(
@@ -861,6 +1371,8 @@ export function getCharacterTextures(
   const bundle: CharacterTextureBundle = {
     faceMap: createFaceTexture(archetype),
     robe: createFabricTextures(archetype),
+    chimaMap: archetype === "yugwansun" ? createPleatedChimaTexture() : null,
+    taegeukgiMap: archetype === "yugwansun" ? createTaegeukgiTexture() : null,
     emblemMap,
     hatMap: hat.map,
     hatBumpMap: hat.bumpMap,

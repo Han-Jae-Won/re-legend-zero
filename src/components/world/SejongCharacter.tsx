@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { getHeroChapter } from "@/data/chapters";
 import { soundEngine } from "@/lib/audio/soundEngine";
+import { getWorldTextures } from "@/lib/textures/worldTextures";
 import { resolvePlayerMovement } from "@/lib/world/collisions";
 import { useGameStore } from "@/store/gameStore";
 import { OptionalGlbModel } from "./OptionalGlbModel";
@@ -19,18 +20,30 @@ function ProceduralHeroMesh({
 }) {
   const selectedHeroId = useGameStore((s) => s.selectedHeroId);
   const chapter = getHeroChapter(selectedHeroId);
+  const worldTex = useMemo(() => getWorldTextures(), []);
 
   return (
     <group>
+      {/* Soft radial ambient-occlusion contact shadow grounding the hero */}
+      <mesh position={[0, 0.025, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[1.35, 1.35]} />
+        <meshBasicMaterial
+          map={worldTex.contactShadow}
+          transparent
+          opacity={0.78}
+          depthWrite={false}
+        />
+      </mesh>
       {/* Subtle ground presence ring under active hero */}
-      <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[0.42, 0.54, 28]} />
-        <meshBasicMaterial color="#e0b861" transparent opacity={0.38} />
+      <mesh position={[0, 0.032, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[0.42, 0.52, 28]} />
+        <meshBasicMaterial color="#e0b861" transparent opacity={0.32} depthWrite={false} />
       </mesh>
       <RealisticJoseonCharacter
         archetype={chapter.heroArchetype}
         isMovingRef={isMovingRef}
         speedRatioRef={speedRatioRef}
+        isPlayer
         idlePose={
           selectedHeroId === "yisunsin" || selectedHeroId === "gwanggaeto"
             ? "commander"
@@ -276,7 +289,7 @@ export function SejongController() {
 
     const handleWheel = (e: WheelEvent) => {
       camDistanceRef.current = Math.max(
-        3.0,
+        2.2,
         Math.min(18.0, camDistanceRef.current + e.deltaY * 0.008)
       );
     };

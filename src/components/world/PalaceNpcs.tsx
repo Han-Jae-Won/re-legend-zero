@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useRef } from "react";
+import React, { useMemo, useRef } from "react";
 import { Html } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { getHeroChapter } from "@/data/chapters";
+import { getWorldTextures } from "@/lib/textures/worldTextures";
 import { useGameStore } from "@/store/gameStore";
 import type { CharacterArchetype, NpcDefinition } from "@/types/game";
 import { OptionalGlbModel } from "./OptionalGlbModel";
@@ -34,6 +35,7 @@ function ProceduralNpcBody({
   showNameplate: boolean;
 }) {
   const groupRef = useRef<THREE.Group>(null);
+  const worldTex = useMemo(() => getWorldTextures(), []);
   const archetype: CharacterArchetype =
     npc.archetype ?? (npc.id as CharacterArchetype);
 
@@ -78,12 +80,22 @@ function ProceduralNpcBody({
       rotation={[0, npc.rotationY, 0]}
       onClick={handleClick}
     >
-      <mesh position={[0, 0.04, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[0.52, 0.68, 28]} />
+      <mesh position={[0, 0.024, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[1.3, 1.3]} />
+        <meshBasicMaterial
+          map={worldTex.contactShadow}
+          transparent
+          opacity={0.74}
+          depthWrite={false}
+        />
+      </mesh>
+      <mesh position={[0, 0.036, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[0.52, 0.65, 28]} />
         <meshBasicMaterial
           color={isQuestTarget ? "#ffcf66" : "#88b3a6"}
           transparent
-          opacity={isQuestTarget ? 0.72 : 0.3}
+          opacity={isQuestTarget ? 0.68 : 0.25}
+          depthWrite={false}
         />
       </mesh>
 
@@ -94,6 +106,8 @@ function ProceduralNpcBody({
             archetype={archetype}
             idlePose={resolveNpcPose(archetype)}
             phaseOffset={npc.position[0] * 0.7}
+            npcId={npc.id}
+            npcName={npc.name}
           />
         }
       />

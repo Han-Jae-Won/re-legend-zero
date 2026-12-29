@@ -22,6 +22,7 @@ import {
 import { getHeroChapter } from "@/data/chapters";
 import { assetUrl } from "@/lib/assetUrl";
 import { soundEngine } from "@/lib/audio/soundEngine";
+import { UI_COPY } from "@/lib/i18n";
 import { useGameStore } from "@/store/gameStore";
 import type { KingdomStats } from "@/types/game";
 
@@ -155,6 +156,7 @@ function PalaceMinimap() {
 }
 
 function TouchDirectionPad() {
+  const locale = useGameStore((s) => s.locale);
   const setTouchMove = useGameStore((s) => s.setTouchMove);
   const touchSprint = useGameStore((s) => s.touchSprint);
   const setTouchSprint = useGameStore((s) => s.setTouchSprint);
@@ -163,6 +165,7 @@ function TouchDirectionPad() {
   );
   const nearbyInteractable = useGameStore((s) => s.nearbyInteractable);
   const [activeDir, setActiveDir] = useState<string | null>(null);
+  const t = UI_COPY[locale];
 
   const press = (dir: string, x: number, z: number) => {
     soundEngine.unlock();
@@ -221,7 +224,7 @@ function TouchDirectionPad() {
                 : undefined
             }
           >
-            {nearbyInteractable ? "대화" : "이동"}
+            {nearbyInteractable ? t.dpadTalk : t.dpadMove}
           </button>
           <button
             id="dpad-right"
@@ -265,7 +268,7 @@ function TouchDirectionPad() {
           }}
         >
           <Zap size={14} />
-          <span>{touchSprint ? "질주 ON" : "질주"}</span>
+          <span>{touchSprint ? t.dashOn : t.dashOff}</span>
         </button>
       </div>
     </div>
