@@ -1,0 +1,50 @@
+"use client";
+
+import React, { useEffect } from "react";
+import dynamic from "next/dynamic";
+import { DialogueModal } from "@/components/ui/DialogueModal";
+import { GameDrawers } from "@/components/ui/GameDrawers";
+import { GameHud } from "@/components/ui/GameHud";
+import { TitleScreen } from "@/components/ui/TitleScreen";
+import { useGameStore } from "@/store/gameStore";
+
+const GameCanvas = dynamic(
+  () => import("@/components/world/GameCanvas").then((mod) => mod.GameCanvas),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        className="canvas-layer"
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          background: "#161310",
+          color: "var(--royal-gold)",
+          fontFamily: "var(--font-serif)",
+          fontSize: "16px",
+        }}
+      >
+        경복궁 3D 월드를 불러오는 중입니다...
+      </div>
+    ),
+  }
+);
+
+export function ReLegendGame() {
+  const hydrateFromStorage = useGameStore((s) => s.hydrateFromStorage);
+
+  useEffect(() => {
+    void hydrateFromStorage();
+  }, [hydrateFromStorage]);
+
+  return (
+    <main className="game-shell">
+      <GameCanvas />
+      <TitleScreen />
+      <GameHud />
+      <DialogueModal />
+      <GameDrawers />
+    </main>
+  );
+}

@@ -1,0 +1,63 @@
+"use client";
+
+import React, { useState } from "react";
+import { Canvas } from "@react-three/fiber";
+import * as THREE from "three";
+import { GyeongbokgungWorld } from "./GyeongbokgungWorld";
+import { PalaceNpcs } from "./PalaceNpcs";
+import { SejongController } from "./SejongCharacter";
+
+export function GameCanvas() {
+  const [webglError, setWebglError] = useState(false);
+
+  if (webglError) {
+    return (
+      <div
+        className="canvas-layer"
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          background: "#191512",
+          padding: "24px",
+          textAlign: "center",
+        }}
+      >
+        <div className="royal-panel" style={{ padding: "24px", maxWidth: "420px" }}>
+          <h2 style={{ fontFamily: "var(--font-serif)", marginBottom: "8px" }}>
+            3D WebGL 초기화 실패
+          </h2>
+          <p style={{ fontSize: "14px", color: "var(--hanji-muted)", lineHeight: 1.6 }}>
+            현재 브라우저 환경에서 WebGL 렌더링을 사용할 수 없습니다.
+            하드웨어 가속을 활성화하거나 최신 브라우저에서 열어주세요.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="canvas-layer" id="gyeongbokgung-canvas-container">
+      <Canvas
+        shadows
+        dpr={[1, 2]}
+        camera={{ position: [0, 7.5, 30], fov: 48, near: 0.2, far: 220 }}
+        gl={{
+          antialias: true,
+          toneMapping: THREE.ACESFilmicToneMapping,
+          toneMappingExposure: 1.04,
+        }}
+        onCreated={({ gl }) => {
+          gl.domElement.addEventListener("webglcontextlost", (ev) => {
+            ev.preventDefault();
+            setWebglError(true);
+          });
+        }}
+      >
+        <GyeongbokgungWorld />
+        <SejongController />
+        <PalaceNpcs />
+      </Canvas>
+    </div>
+  );
+}

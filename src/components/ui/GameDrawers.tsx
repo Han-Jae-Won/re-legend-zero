@@ -1,0 +1,793 @@
+"use client";
+
+import React, { useRef } from "react";
+import {
+  Compass,
+  Download,
+  Play,
+  RotateCcw,
+  Save,
+  Upload,
+  X,
+} from "lucide-react";
+import {
+  getHeroChapter,
+  GREAT_FIGURES_CATALOG,
+  HERO_LIST,
+} from "@/data/chapters";
+import { assetUrl } from "@/lib/assetUrl";
+import {
+  downloadSaveJson,
+  parseAndValidateSaveJson,
+} from "@/lib/storage/jsonBackup";
+import { useGameStore } from "@/store/gameStore";
+import type { KingdomStats } from "@/types/game";
+
+const STAT_CLASSES: Record<keyof KingdomStats, string> = {
+  people: "people",
+  scholarship: "scholarship",
+  science: "science",
+  authority: "authority",
+};
+
+export function GameDrawers() {
+  const selectedHeroId = useGameStore((s) => s.selectedHeroId);
+  const savedHeroSummary = useGameStore((s) => s.savedHeroSummary);
+  const activeDrawer = useGameStore((s) => s.activeDrawer);
+  const currentAct = useGameStore((s) => s.currentAct);
+  const stats = useGameStore((s) => s.stats);
+  const historyAlignment = useGameStore((s) => s.historyAlignment);
+  const completedQuestIds = useGameStore((s) => s.completedQuestIds);
+  const chronicle = useGameStore((s) => s.chronicle);
+  const lastSavedAt = useGameStore((s) => s.lastSavedAt);
+
+  const selectHeroChapter = useGameStore((s) => s.selectHeroChapter);
+  const setActiveDrawer = useGameStore((s) => s.setActiveDrawer);
+  const teleportPlayer = useGameStore((s) => s.teleportPlayer);
+  const exportSavePayload = useGameStore((s) => s.exportSavePayload);
+  const persistNow = useGameStore((s) => s.persistNow);
+  const importSavePayload = useGameStore((s) => s.importSavePayload);
+  const resetAllProgress = useGameStore((s) => s.resetAllProgress);
+  const pushToast = useGameStore((s) => s.pushToast);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  if (activeDrawer === "none") return null;
+
+  const chapter = getHeroChapter(selectedHeroId);
+
+  const handleDownloadJson = () => {
+    const payload = exportSavePayload();
+    downloadSaveJson(payload);
+    pushToast("JSON 저장 파일 다운로드를 시작했습니다.");
+  };
+
+  const handleUploadJson = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const payload = parseAndValidateSaveJson(text);
+      await importSavePayload(payload);
+    } catch (err) {
+      pushToast(
+        err instanceof Error ? err.message : "JSON 파일을 불러올 수 없습니다."
+      );
+    } finally {
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
+
+  const handleManualSave = async () => {
+    await persistNow();
+    pushToast(
+      `브라우저 IndexedDB에 ${chapter.heroName} 진행 상태를 저장했습니다.`
+    );
+  };
+
+  const ending = chapter.evaluateEnding(
+    stats,
+    historyAlignment,
+    completedQuestIds.length
+  );
+
+  return (
+    <div
+      className="modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) setActiveDrawer("none");
+      }}
+    >
+      <div
+        className="royal-panel-strong modal-card"
+        style={activeDrawer === "heroes" ? { maxWidth: "860px" } : undefined}
+      >
+        <div className="modal-header">
+          <h2 className="modal-title">
+            {activeDrawer === "heroes" &&
+              "조선 위인 도감 · 플레이어 위인 전환"}
+            {activeDrawer === "quests" &&
+              `${chapter.heroName} · 퀘스트 일지`}
+            {activeDrawer === "chronicle" &&
+              `${chapter.heroName} · 실록 분기 연대기`}
+            {activeDrawer === "storage" && "저장 데이터 · JSON 백업 · GLB 모델"}
+            {activeDrawer === "ending" &&
+              `${chapter.heroName} · 실록 최종 평가서`}
+          </h2>
+          <button
+            id="btn-close-drawer"
+            type="button"
+            className="btn-ghost"
+            aria-label="창 닫기"
+            onClick={() => setActiveDrawer("none")}
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        <div className="modal-body">
+          {/* HEROES ENCYCLOPEDIA & CHAPTER SWITCHER TAB */}
+          {activeDrawer === "heroes" && (
+            <>
+              <div>
+                <div className="section-heading">
+                  플레이 가능한 주역 위인 (3대 챕터 — 각 챕터별 독립 저장)
+                </div>
+                <div className="hero-selector-grid">
+                  {HERO_LIST.map((hero) => {
+                    const isCurrent = hero.id === selectedHeroId;
+                    const saved = savedHeroSummary[hero.id];
+                    return (
+                      <div
+                        key={hero.id}
+                        className={`hero-select-card ${isCurrent ? "selected" : ""}`}
+                        style={{ cursor: "default" }}
+                      >
+                        <div className="hero-select-portrait">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={assetUrl(hero.heroPortrait)}
+                            alt={hero.heroName}
+                          />
+                        </div>
+                        <div className="hero-select-meta">
+                          <div className="hero-select-era">{hero.eraLabel}</div>
+                          <div className="hero-select-name">{hero.heroName}</div>
+                          <div className="hero-select-sub">
+                            {hero.locationLabel}
+                          </div>
+                          <div style={{ marginTop: "8px", display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                            {isCurrent ? (
+                              <span className="badge-status done">
+                                현재 플레이 중
+                              </span>
+                            ) : (
+                              <button
+                                id={`btn-switch-hero-${hero.id}`}
+                                type="button"
+                                className="btn-primary"
+                                style={{
+                                  padding: "6px 12px",
+                                  fontSize: "12px",
+                                }}
+                                onClick={() =>
+                                  void selectHeroChapter(hero.id, {
+                                    startPlaying: true,
+                                  })
+                                }
+                              >
+                                <Play size={12} />
+                                {saved ? "이어하기" : "이 위인으로 플레이"}
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <div className="section-heading">
+                  역사 위인 도감 ({GREAT_FIGURES_CATALOG.length}인)
+                </div>
+                <div className="encyclopedia-grid">
+                  {GREAT_FIGURES_CATALOG.map((fig) => {
+                    const targetChap = getHeroChapter(fig.chapterId);
+                    return (
+                      <div key={fig.id} className="encyclopedia-card">
+                        <div className="encyclopedia-top">
+                          <div className="encyclopedia-avatar">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={assetUrl(fig.portrait)} alt={fig.name} />
+                          </div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div className="encyclopedia-name">{fig.name}</div>
+                            <div className="encyclopedia-role">
+                              {fig.title} · {fig.era}
+                            </div>
+                            <span
+                              className={`badge-status ${
+                                fig.playable ? "active" : "done"
+                              }`}
+                              style={{ marginTop: "4px", display: "inline-block" }}
+                            >
+                              {fig.playable
+                                ? "플레이어 위인"
+                                : `${targetChap.heroName.split(" ")[0]} 챕터 등장`}
+                            </span>
+                          </div>
+                        </div>
+                        <p className="encyclopedia-bio">{fig.bio}</p>
+                        <p className="encyclopedia-quote">{fig.quote}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* QUESTS TAB */}
+          {activeDrawer === "quests" && (
+            <>
+              <div>
+                <div className="section-heading">본편 메인 퀘스트 (4장)</div>
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "10px",
+                  }}
+                >
+                  {chapter.quests
+                    .filter((q) => q.type === "main")
+                    .map((q) => {
+                      const done = completedQuestIds.includes(q.id);
+                      const locked = !done && currentAct < q.actRequired;
+                      const active = !done && currentAct === q.actRequired;
+
+                      return (
+                        <div
+                          key={q.id}
+                          className={`list-card ${done ? "completed" : ""}`}
+                        >
+                          <div className="list-card-top">
+                            <strong style={{ fontSize: "14.5px" }}>
+                              {q.title}
+                            </strong>
+                            <span
+                              className={`badge-status ${
+                                done ? "done" : active ? "active" : "locked"
+                              }`}
+                            >
+                              {done
+                                ? "완료"
+                                : active
+                                  ? "진행 중"
+                                  : `제${q.actRequired}장 해금`}
+                            </span>
+                          </div>
+                          <p
+                            style={{
+                              fontSize: "13px",
+                              color: "var(--hanji-soft)",
+                              lineHeight: 1.55,
+                            }}
+                          >
+                            {q.description}
+                          </p>
+                          <div
+                            style={{
+                              display: "flex",
+                              justifyContent: "space-between",
+                              alignItems: "center",
+                              fontSize: "12px",
+                              color: "var(--hanji-muted)",
+                              marginTop: "2px",
+                            }}
+                          >
+                            <span>보상: {q.rewardSummary}</span>
+                            {!locked && !done && (
+                              <button
+                                type="button"
+                                className="quest-action-link"
+                                onClick={() =>
+                                  teleportPlayer([
+                                    q.targetPosition[0],
+                                    q.targetPosition[1],
+                                    q.targetPosition[2] + 2.0,
+                                  ])
+                                }
+                              >
+                                <Compass size={13} />
+                                {q.targetLabel}로 이동
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                </div>
+              </div>
+
+              <div>
+                <div className="section-heading">탐색 서브 퀘스트 (3종)</div>
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "10px",
+                  }}
+                >
+                  {chapter.quests
+                    .filter((q) => q.type === "side")
+                    .map((q) => {
+                      const done = completedQuestIds.includes(q.id);
+                      return (
+                        <div
+                          key={q.id}
+                          className={`list-card ${done ? "completed" : ""}`}
+                        >
+                          <div className="list-card-top">
+                            <strong style={{ fontSize: "14.5px" }}>
+                              {q.title}
+                            </strong>
+                            <span
+                              className={`badge-status ${done ? "done" : "active"}`}
+                            >
+                              {done ? "완료" : "탐색 가능"}
+                            </span>
+                          </div>
+                          <p
+                            style={{
+                              fontSize: "13px",
+                              color: "var(--hanji-soft)",
+                              lineHeight: 1.55,
+                            }}
+                          >
+                            {q.description}
+                          </p>
+                          <div
+                            style={{
+                              display: "flex",
+                              justifyContent: "space-between",
+                              alignItems: "center",
+                              fontSize: "12px",
+                              color: "var(--hanji-muted)",
+                            }}
+                          >
+                            <span>보상: {q.rewardSummary}</span>
+                            {!done && (
+                              <button
+                                type="button"
+                                className="quest-action-link"
+                                onClick={() =>
+                                  teleportPlayer([
+                                    q.targetPosition[0],
+                                    q.targetPosition[1],
+                                    q.targetPosition[2] + 1.8,
+                                  ])
+                                }
+                              >
+                                <Compass size={13} />
+                                위치로 이동
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* CHRONICLE TAB */}
+          {activeDrawer === "chronicle" && (
+            <>
+              <div className="list-card">
+                <div className="list-card-top">
+                  <strong style={{ color: "var(--royal-gold)" }}>
+                    역사 분기 성향 지수:{" "}
+                    {historyAlignment >= 0
+                      ? `+${historyAlignment}`
+                      : historyAlignment}
+                  </strong>
+                  <span className="badge-status active">
+                    {historyAlignment >= 25
+                      ? "정사(正史) 계승"
+                      : historyAlignment <= -5
+                        ? "개혁·강권 분기"
+                        : "균형 절충 분기"}
+                  </span>
+                </div>
+                <p
+                  style={{
+                    fontSize: "13px",
+                    color: "var(--hanji-muted)",
+                    lineHeight: 1.6,
+                  }}
+                >
+                  각 장의 결단이 {chapter.heroName} 실록에 기록되며, 제4장 완료
+                  시 멀티 엔딩과 실록 등급(S/A/B/C)에 직접 반영됩니다.
+                </p>
+              </div>
+
+              {chronicle.length === 0 ? (
+                <div
+                  className="list-card"
+                  style={{ textAlign: "center", padding: "28px" }}
+                >
+                  <p style={{ fontSize: "14px", color: "var(--hanji-muted)" }}>
+                    아직 실록에 기록된 결단이 없습니다. 첫 번째 목표 인물을
+                    찾아가 대화를 시작해 보세요.
+                  </p>
+                </div>
+              ) : (
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "10px",
+                  }}
+                >
+                  {chronicle.map((entry) => (
+                    <div key={entry.sceneId} className="list-card completed">
+                      <div className="list-card-top">
+                        <strong
+                          style={{
+                            fontFamily: "var(--font-serif)",
+                            fontSize: "15px",
+                          }}
+                        >
+                          {entry.sceneTitle}
+                        </strong>
+                        <span
+                          style={{ fontSize: "12px", color: "var(--royal-gold)" }}
+                        >
+                          {entry.yearLabel}
+                        </span>
+                      </div>
+                      <div
+                        style={{
+                          fontSize: "13px",
+                          color: "#8fe0cf",
+                          fontWeight: 600,
+                        }}
+                      >
+                        선택: {entry.choiceLabel}
+                      </div>
+                      <p
+                        style={{
+                          fontSize: "13px",
+                          color: "var(--hanji-soft)",
+                          lineHeight: 1.6,
+                        }}
+                      >
+                        “{entry.chronicleEntry}”
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+
+          {/* STORAGE & JSON BACKUP TAB */}
+          {activeDrawer === "storage" && (
+            <>
+              <div className="list-card">
+                <div className="list-card-top">
+                  <strong>
+                    브라우저 자동 저장 (IndexedDB · {chapter.heroName})
+                  </strong>
+                  <span className="badge-status done">활성</span>
+                </div>
+                <p
+                  style={{
+                    fontSize: "13px",
+                    color: "var(--hanji-muted)",
+                    lineHeight: 1.6,
+                  }}
+                >
+                  세종대왕·이순신·정조대왕 각 챕터는 브라우저 IndexedDB에
+                  독립 슬롯으로 자동 저장됩니다. 마지막 저장 시각:{" "}
+                  {lastSavedAt
+                    ? new Date(lastSavedAt).toLocaleString("ko-KR")
+                    : "저장 대기 중"}
+                </p>
+                <div
+                  style={{
+                    display: "flex",
+                    gap: "8px",
+                    flexWrap: "wrap",
+                    marginTop: "6px",
+                  }}
+                >
+                  <button
+                    id="btn-manual-save"
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => void handleManualSave()}
+                  >
+                    <Save size={15} />
+                    지금 즉시 저장
+                  </button>
+                  <button
+                    id="btn-download-json"
+                    type="button"
+                    className="btn-primary"
+                    style={{ padding: "10px 18px", fontSize: "13.5px" }}
+                    onClick={handleDownloadJson}
+                  >
+                    <Download size={15} />
+                    JSON 백업 다운로드
+                  </button>
+                  <button
+                    id="btn-upload-json"
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <Upload size={15} />
+                    JSON 백업 복원
+                  </button>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".json,application/json"
+                    style={{ display: "none" }}
+                    onChange={(e) => void handleUploadJson(e)}
+                  />
+                </div>
+              </div>
+
+              <div className="list-card">
+                <div className="list-card-top">
+                  <strong>커스텀 GLB 3D 캐릭터 실시간 교체</strong>
+                  <span className="badge-status active">즉시 미리보기</span>
+                </div>
+                <p
+                  style={{
+                    fontSize: "12.5px",
+                    color: "var(--hanji-muted)",
+                    lineHeight: 1.6,
+                  }}
+                >
+                  외부에서 다운로드한 <code>.glb</code> 인체 모델을 선택하면
+                  현재 플레이어 캐릭터에 즉시 적용됩니다.
+                </p>
+                <div
+                  style={{
+                    display: "flex",
+                    gap: "8px",
+                    flexWrap: "wrap",
+                    marginTop: "4px",
+                  }}
+                >
+                  <label className="btn-secondary" style={{ cursor: "pointer" }}>
+                    <Upload size={14} />
+                    커스텀 GLB 모델 불러오기
+                    <input
+                      type="file"
+                      accept=".glb,.gltf"
+                      style={{ display: "none" }}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        const blobUrl = URL.createObjectURL(file);
+                        useGameStore
+                          .getState()
+                          .setCustomGlbUrl("sejong", blobUrl);
+                        pushToast(`커스텀 GLB 적용됨: ${file.name}`);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    onClick={() => {
+                      useGameStore.getState().setCustomGlbUrl("sejong", null);
+                      pushToast("기본 사실적 3D 캐릭터 모델로 복원했습니다.");
+                    }}
+                  >
+                    기본 모델 복원
+                  </button>
+                </div>
+              </div>
+
+              <div
+                className="list-card"
+                style={{ borderColor: "rgba(185,58,46,0.4)" }}
+              >
+                <strong style={{ color: "#f4a49c" }}>
+                  현재 챕터 진행 초기화
+                </strong>
+                <p style={{ fontSize: "12.5px", color: "var(--hanji-muted)" }}>
+                  {chapter.heroName} 챕터의 진행도와 저장 데이터를 초기화합니다.
+                </p>
+                <div>
+                  <button
+                    id="btn-reset-progress"
+                    type="button"
+                    className="btn-ghost"
+                    style={{
+                      color: "#f4a49c",
+                      borderColor: "rgba(185,58,46,0.45)",
+                    }}
+                    onClick={() => void resetAllProgress()}
+                  >
+                    <RotateCcw size={14} />
+                    처음부터 다시 시작
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* ENDING EVALUATION TAB */}
+          {activeDrawer === "ending" && (
+            <>
+              <div
+                className="ending-banner"
+                style={{
+                  backgroundImage: `linear-gradient(135deg, rgba(185, 58, 46, 0.32), rgba(20, 17, 15, 0.92)), url("${assetUrl("/images/gyeongbokgung-title.jpg")}")`,
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+                  <div className="dialogue-portrait-frame" style={{ width: "80px", height: "80px" }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={assetUrl(chapter.heroPortrait)}
+                      alt={chapter.heroName}
+                      className="dialogue-portrait-img"
+                    />
+                  </div>
+                  <div>
+                    <div
+                      style={{
+                        fontSize: "11.5px",
+                        color: "var(--royal-gold)",
+                        letterSpacing: "0.08em",
+                        marginBottom: "4px",
+                      }}
+                    >
+                      {ending.historyBranch} · 종합 점수 {ending.totalScore}점
+                    </div>
+                    <h3 className="ending-title">{ending.title}</h3>
+                    <div className="ending-subtitle">{ending.subtitle}</div>
+                  </div>
+                </div>
+                <div className="ending-rank-stamp">
+                  <span className="ending-rank-letter">{ending.rank}</span>
+                  <span className="ending-rank-caption">실록 등급</span>
+                </div>
+              </div>
+
+              <div className="list-card">
+                <p
+                  style={{
+                    fontSize: "14.5px",
+                    lineHeight: 1.75,
+                    color: "var(--hanji-light)",
+                  }}
+                >
+                  {ending.summary}
+                </p>
+                <p
+                  style={{
+                    fontFamily: "var(--font-serif)",
+                    fontSize: "14px",
+                    color: "var(--royal-gold)",
+                    marginTop: "6px",
+                    lineHeight: 1.65,
+                  }}
+                >
+                  {ending.verdictQuote}
+                </p>
+              </div>
+
+              <div className="list-card">
+                <div className="section-heading">최종 지표</div>
+                <div className="stats-grid">
+                  {(Object.keys(STAT_CLASSES) as (keyof KingdomStats)[]).map(
+                    (key) => (
+                      <div key={key} className="stat-item">
+                        <div className="stat-label-row">
+                          <span>{chapter.statLabels[key]}</span>
+                          <span className="stat-value">{stats[key]} / 100</span>
+                        </div>
+                        <div className="stat-track">
+                          <div
+                            className={`stat-fill ${STAT_CLASSES[key]}`}
+                            style={{ width: `${stats[key]}%` }}
+                          />
+                        </div>
+                      </div>
+                    )
+                  )}
+                </div>
+              </div>
+
+              {chronicle.length > 0 && (
+                <div className="list-card">
+                  <div className="section-heading">
+                    선택한 역사의 발자취 ({chronicle.length}장)
+                  </div>
+                  <div
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "8px",
+                    }}
+                  >
+                    {chronicle.map((c) => (
+                      <div
+                        key={c.sceneId}
+                        style={{
+                          fontSize: "12.5px",
+                          color: "var(--hanji-soft)",
+                          lineHeight: 1.55,
+                          borderLeft: "2px solid var(--royal-gold)",
+                          paddingLeft: "10px",
+                        }}
+                      >
+                        <strong style={{ color: "var(--royal-gold)" }}>
+                          {c.yearLabel}
+                        </strong>{" "}
+                        — {c.chronicleEntry}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        <div className="modal-footer">
+          {activeDrawer === "ending" ? (
+            <>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setActiveDrawer("heroes")}
+              >
+                다른 위인 플레이
+              </button>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={handleDownloadJson}
+              >
+                <Download size={15} />
+                실록 JSON 백업
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                style={{ padding: "10px 20px", fontSize: "13.5px" }}
+                onClick={() => setActiveDrawer("none")}
+              >
+                자유 탐색 계속
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => setActiveDrawer("none")}
+            >
+              닫기
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

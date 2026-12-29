@@ -1,0 +1,54 @@
+{
+  "version": "1.0.0",
+  "description": "RE:LEGEND ZERO GLB 3D Asset Manifest. Optional custom .glb files placed under /public/models/ will override the built-in procedural 3D meshes automatically.",
+  "assets": {
+    "sejong": {
+      "url": null,
+      "scale": 1,
+      "yOffset": 0,
+      "fallback": "procedural-sejong"
+    },
+    "geunjeongjeon": {
+      "url": null,
+      "scale": 1,
+      "yOffset": 0,
+      "fallback": "procedural-geunjeongjeon"
+    },
+    "jiphyeonjeon": {
+      "url": null,
+      "scale": 1,
+      "yOffset": 0,
+      "fallback": "procedural-jiphyeonjeon"
+    },
+    "honcheoni": {
+      "url": null,
+      "scale": 1,
+      "yOffset": 0,
+      "fallback": "procedural-honcheoni"
+    },
+    "npc_jang": {
+      "url": null,
+      "scale": 1,
+      "yOffset": 0,
+      "fallback": "procedural-npc"
+    },
+    "npc_jeong": {
+      "url": null,
+      "scale": 1,
+      "yOffset": 0,
+      "fallback": "procedural-npc"
+    },
+    "npc_choi": {
+      "url": null,
+      "scale": 1,
+      "yOffset": 0,
+      "fallback": "procedural-npc"
+    },
+    "npc_kim": {
+      "url": null,
+      "scale": 1,
+      "yOffset": 0,
+      "fallback": "procedural-npc"
+    }
+  }
+}
