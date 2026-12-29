@@ -8,7 +8,9 @@ import { soundEngine } from "@/lib/audio/soundEngine";
 import { getWorldTextures } from "@/lib/textures/worldTextures";
 import {
   ensureSafePlayerPosition,
+  getGroundElevation,
   resolvePlayerMovement,
+  WORLD_BOUNDS,
 } from "@/lib/world/collisions";
 import { useGameStore } from "@/store/gameStore";
 import { OptionalGlbModel } from "./OptionalGlbModel";
@@ -166,6 +168,54 @@ function FootstepParticles({
   );
 }
 
+function ClickTargetBeacon({
+  targetRef,
+}: {
+  targetRef: React.MutableRefObject<{ x: number; y: number; z: number } | null>;
+}) {
+  const groupRef = useRef<THREE.Group>(null);
+  const ringRef = useRef<THREE.Mesh>(null);
+
+  useFrame(({ clock }) => {
+    const target = targetRef.current;
+    if (!groupRef.current) return;
+    if (!target) {
+      groupRef.current.visible = false;
+      return;
+    }
+    groupRef.current.visible = true;
+    groupRef.current.position.set(target.x, target.y + 0.06, target.z);
+    if (ringRef.current) {
+      const pulse = 0.85 + Math.sin(clock.getElapsedTime() * 6.5) * 0.22;
+      ringRef.current.scale.set(pulse, pulse, 1);
+    }
+  });
+
+  return (
+    <group ref={groupRef} visible={false}>
+      <mesh ref={ringRef} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[0.38, 0.56, 28]} />
+        <meshBasicMaterial
+          color="#ffd778"
+          transparent
+          opacity={0.85}
+          side={THREE.DoubleSide}
+          depthWrite={false}
+        />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}>
+        <circleGeometry args={[0.16, 20]} />
+        <meshBasicMaterial
+          color="#fff0bc"
+          transparent
+          opacity={0.7}
+          depthWrite={false}
+        />
+      </mesh>
+    </group>
+  );
+}
+
 export function SejongController() {
   const { camera, gl } = useThree();
 
@@ -181,7 +231,16 @@ export function SejongController() {
   const camDistanceRef = useRef(6.8);
   const isDraggingRef = useRef(false);
   const pointerLastRef = useRef({ x: 0, y: 0 });
+  const pointerMovedDistRef = useRef(0);
+  const pointerDownButtonRef = useRef(0);
   const dragPointerIdRef = useRef<number | null>(null);
+
+  // Mouse / Tap Click-to-Move state
+  const clickTargetRef = useRef<{ x: number; y: number; z: number } | null>(null);
+  const clickSprintRef = useRef(false);
+  const clickStuckTimerRef = useRef(0);
+  const lastClickTimeRef = useRef(0);
+  const raycasterRef = useRef(new THREE.Raycaster());
 
   // Cinematic camera look-at smoother & impact camera shake
   const smoothLookAtRef = useRef(new THREE.Vector3(0, 1.75, 20));
@@ -206,6 +265,7 @@ export function SejongController() {
     const safe = ensureSafePlayerPosition(playerPosition[0], playerPosition[2]);
     posRef.current.set(safe.x, safe.y, safe.z);
     rotYRef.current = playerRotationY;
+    clickTargetRef.current = null;
     smoothLookAtRef.current.set(safe.x, safe.y + 1.75, safe.z);
     if (groupRef.current) {
       groupRef.current.position.copy(posRef.current);
@@ -213,7 +273,7 @@ export function SejongController() {
     }
   }, [teleportNonce]);
 
-  // Keyboard & Mouse/Touch Orbit Listeners
+  // Keyboard & Mouse Click-to-Move + Drag Orbit Listeners
   useEffect(() => {
     const dom = gl.domElement;
 
@@ -255,13 +315,15 @@ export function SejongController() {
       keysRef.current = {};
       isDraggingRef.current = false;
       dragPointerIdRef.current = null;
+      clickTargetRef.current = null;
     };
 
     const handlePointerDown = (e: PointerEvent) => {
-      // Allow mouse drag or touch drag on the 3D canvas
       if (e.button !== 0 && e.button !== 2 && e.pointerType === "mouse") return;
       isDraggingRef.current = true;
       dragPointerIdRef.current = e.pointerId;
+      pointerDownButtonRef.current = e.button;
+      pointerMovedDistRef.current = 0;
       pointerLastRef.current = { x: e.clientX, y: e.clientY };
     };
 
@@ -272,18 +334,76 @@ export function SejongController() {
       const dx = e.clientX - pointerLastRef.current.x;
       const dy = e.clientY - pointerLastRef.current.y;
       pointerLastRef.current = { x: e.clientX, y: e.clientY };
+      pointerMovedDistRef.current += Math.hypot(dx, dy);
 
-      camYawRef.current -= dx * 0.0065;
-      camPitchRef.current = Math.max(
-        0.16,
-        Math.min(0.95, camPitchRef.current + dy * 0.0055)
-      );
+      if (pointerMovedDistRef.current >= 4) {
+        camYawRef.current -= dx * 0.0065;
+        camPitchRef.current = Math.max(
+          0.16,
+          Math.min(0.95, camPitchRef.current + dy * 0.0055)
+        );
+      }
     };
 
     const handlePointerUp = (e: PointerEvent) => {
-      if (dragPointerIdRef.current === e.pointerId) {
-        isDraggingRef.current = false;
-        dragPointerIdRef.current = null;
+      if (dragPointerIdRef.current !== e.pointerId) return;
+      const wasClick =
+        pointerMovedDistRef.current < 8 &&
+        (pointerDownButtonRef.current === 0 || e.pointerType !== "mouse");
+      isDraggingRef.current = false;
+      dragPointerIdRef.current = null;
+
+      if (!wasClick) return;
+
+      const store = useGameStore.getState();
+      const canMoveNow =
+        store.hasStarted &&
+        !store.activeDialogue &&
+        !store.activeMiniGame &&
+        store.activeDrawer === "none";
+      if (!canMoveNow) return;
+
+      // Raycast clicked screen position onto 3D walkable ground (2-pass elevation refine)
+      const rect = dom.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const ndc = new THREE.Vector2(
+        ((e.clientX - rect.left) / rect.width) * 2 - 1,
+        -((e.clientY - rect.top) / rect.height) * 2 + 1
+      );
+      raycasterRef.current.setFromCamera(ndc, camera);
+      const hitPoint = new THREE.Vector3();
+      const plane0 = new THREE.Plane(new THREE.Vector3(0, 1, 0), -posRef.current.y);
+      if (!raycasterRef.current.ray.intersectPlane(plane0, hitPoint)) return;
+
+      const refinedY = getGroundElevation(hitPoint.x, hitPoint.z);
+      if (Math.abs(refinedY - posRef.current.y) > 0.05) {
+        const plane1 = new THREE.Plane(new THREE.Vector3(0, 1, 0), -refinedY);
+        raycasterRef.current.ray.intersectPlane(plane1, hitPoint);
+      }
+
+      const clampedX = Math.max(
+        WORLD_BOUNDS.minX + 0.5,
+        Math.min(WORLD_BOUNDS.maxX - 0.5, hitPoint.x)
+      );
+      const clampedZ = Math.max(
+        WORLD_BOUNDS.minZ + 0.5,
+        Math.min(WORLD_BOUNDS.maxZ - 0.5, hitPoint.z)
+      );
+      const safeTarget = ensureSafePlayerPosition(clampedX, clampedZ);
+
+      const now = performance.now();
+      const isDoubleClick = now - lastClickTimeRef.current < 360;
+      lastClickTimeRef.current = now;
+      const dist = Math.hypot(
+        safeTarget.x - posRef.current.x,
+        safeTarget.z - posRef.current.z
+      );
+
+      if (dist > 0.35) {
+        clickTargetRef.current = safeTarget;
+        clickSprintRef.current = isDoubleClick || dist > 9.5;
+        clickStuckTimerRef.current = 0;
+        soundEngine.unlock();
       }
     };
 
@@ -315,7 +435,7 @@ export function SejongController() {
       dom.removeEventListener("wheel", handleWheel);
       dom.removeEventListener("contextmenu", handleContextMenu);
     };
-  }, [gl]);
+  }, [camera, gl]);
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
@@ -337,6 +457,10 @@ export function SejongController() {
       !store.activeMiniGame &&
       store.activeDrawer === "none";
 
+    if (!canMove) {
+      clickTargetRef.current = null;
+    }
+
     let inputX = 0;
     let inputZ = 0;
 
@@ -352,36 +476,67 @@ export function SejongController() {
       inputZ += store.touchMove.z;
     }
 
-    const mag = Math.hypot(inputX, inputZ);
-    const isMoving = mag > 0.05;
-    isMovingRef.current = isMoving;
+    const manualMag = Math.hypot(inputX, inputZ);
+    const hasManualInput = manualMag > 0.05;
+    if (hasManualInput) {
+      // Manual keyboard or D-pad input immediately overrides click-to-move
+      clickTargetRef.current = null;
+    }
 
-    if (isMoving) {
-      const normX = inputX / Math.max(1, mag);
-      const normZ = inputZ / Math.max(1, mag);
+    let worldDirX = 0;
+    let worldDirZ = 0;
+    let isMoving = false;
+    let sprinting = false;
 
-      const sprinting = Boolean(
+    if (hasManualInput) {
+      isMoving = true;
+      const normX = inputX / Math.max(1, manualMag);
+      const normZ = inputZ / Math.max(1, manualMag);
+      sprinting = Boolean(
         keysRef.current["ShiftLeft"] ||
           keysRef.current["ShiftRight"] ||
           store.touchSprint
       );
-      speedRatioRef.current = sprinting ? 1 : 0;
-      const moveSpeed = sprinting ? 10.2 : 6.2;
 
       // Camera-relative movement direction
       const yaw = camYawRef.current;
       const sinY = Math.sin(yaw);
       const cosY = Math.cos(yaw);
+      worldDirX = normX * cosY + normZ * sinY;
+      worldDirZ = -normX * sinY + normZ * cosY;
+    } else if (canMove && clickTargetRef.current) {
+      const tgt = clickTargetRef.current;
+      const dx = tgt.x - posRef.current.x;
+      const dz = tgt.z - posRef.current.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist <= 0.42) {
+        clickTargetRef.current = null;
+      } else {
+        isMoving = true;
+        worldDirX = dx / dist;
+        worldDirZ = dz / dist;
+        sprinting = Boolean(
+          clickSprintRef.current ||
+            keysRef.current["ShiftLeft"] ||
+            keysRef.current["ShiftRight"]
+        );
+      }
+    }
 
-      const worldDirX = normX * cosY + normZ * sinY;
-      const worldDirZ = -normX * sinY + normZ * cosY;
+    isMovingRef.current = isMoving;
 
-      const desiredX = posRef.current.x + worldDirX * moveSpeed * dt;
-      const desiredZ = posRef.current.z + worldDirZ * moveSpeed * dt;
+    if (isMoving) {
+      speedRatioRef.current = sprinting ? 1 : 0;
+      const moveSpeed = sprinting ? 10.2 : 6.2;
+
+      const prevX = posRef.current.x;
+      const prevZ = posRef.current.z;
+      const desiredX = prevX + worldDirX * moveSpeed * dt;
+      const desiredZ = prevZ + worldDirZ * moveSpeed * dt;
 
       const resolved = resolvePlayerMovement(
-        posRef.current.x,
-        posRef.current.z,
+        prevX,
+        prevZ,
         desiredX,
         desiredZ,
         posRef.current.y
@@ -394,6 +549,19 @@ export function SejongController() {
         resolved.y,
         Math.min(1, dt * 14)
       );
+
+      // Stop click-to-move cleanly if blocked against a solid obstacle
+      if (clickTargetRef.current) {
+        const moved = Math.hypot(resolved.x - prevX, resolved.z - prevZ);
+        if (moved < 0.01) {
+          clickStuckTimerRef.current += dt;
+          if (clickStuckTimerRef.current > 0.32) {
+            clickTargetRef.current = null;
+          }
+        } else {
+          clickStuckTimerRef.current = 0;
+        }
+      }
 
       // Smoothly interpolate character facing toward movement vector
       const targetRotY = Math.atan2(worldDirX, worldDirZ);
@@ -570,6 +738,7 @@ export function SejongController() {
           }
         />
       </group>
+      <ClickTargetBeacon targetRef={clickTargetRef} />
       <FootstepParticles spawnQueueRef={dustQueueRef} />
     </>
   );

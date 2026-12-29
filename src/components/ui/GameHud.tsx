@@ -646,10 +646,10 @@ export function GameHud() {
         <div className="hud-bottom">
           <div className="royal-panel controls-hint-bar">
             <span>
-              <span className="kbd">WASD / 방향키</span> 이동
+              <span className="kbd">바닥 클릭 / WASD</span> 이동
             </span>
             <span>
-              <span className="kbd">Shift</span> 빠른 걸음
+              <span className="kbd">더블클릭 / Shift</span> 질주
             </span>
             <span>
               <span className="kbd">드래그 / 휠</span> 시점 · 줌
