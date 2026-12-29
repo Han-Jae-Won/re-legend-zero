@@ -4,9 +4,13 @@ import React, { useRef } from "react";
 import {
   Compass,
   Download,
+  Gamepad2,
+  ImageDown,
   Play,
   RotateCcw,
   Save,
+  Sparkles,
+  Trophy,
   Upload,
   X,
 } from "lucide-react";
@@ -15,7 +19,13 @@ import {
   GREAT_FIGURES_CATALOG,
   HERO_LIST,
 } from "@/data/chapters";
+import {
+  ACHIEVEMENTS,
+  getButterflyEffectReport,
+  HERO_MINIGAMES,
+} from "@/data/contestMeta";
 import { assetUrl } from "@/lib/assetUrl";
+import { downloadRoyalCertificatePng } from "@/lib/export/certificatePng";
 import {
   downloadSaveJson,
   parseAndValidateSaveJson,
@@ -40,9 +50,13 @@ export function GameDrawers() {
   const completedQuestIds = useGameStore((s) => s.completedQuestIds);
   const chronicle = useGameStore((s) => s.chronicle);
   const lastSavedAt = useGameStore((s) => s.lastSavedAt);
+  const miniGameRecords = useGameStore((s) => s.miniGameRecords);
+  const clearedHeroIds = useGameStore((s) => s.clearedHeroIds);
+  const unlockedAchievementIds = useGameStore((s) => s.unlockedAchievementIds);
 
   const selectHeroChapter = useGameStore((s) => s.selectHeroChapter);
   const setActiveDrawer = useGameStore((s) => s.setActiveDrawer);
+  const openMiniGame = useGameStore((s) => s.openMiniGame);
   const teleportPlayer = useGameStore((s) => s.teleportPlayer);
   const exportSavePayload = useGameStore((s) => s.exportSavePayload);
   const persistNow = useGameStore((s) => s.persistNow);
@@ -91,6 +105,31 @@ export function GameDrawers() {
     completedQuestIds.length
   );
 
+  const butterflyReport = getButterflyEffectReport(
+    selectedHeroId,
+    historyAlignment,
+    stats,
+    miniGameRecords[selectedHeroId]?.bestRank
+  );
+
+  const allFiveCleared = HERO_LIST.every(
+    (h) => clearedHeroIds.includes(h.id) || Boolean(miniGameRecords[h.id])
+  );
+  const completionPct = Math.round(
+    (unlockedAchievementIds.length / ACHIEVEMENTS.length) * 100
+  );
+
+  const handleDownloadCertificate = async () => {
+    await downloadRoyalCertificatePng({
+      heroId: selectedHeroId,
+      stats,
+      historyAlignment,
+      ending,
+      miniGameRank: miniGameRecords[selectedHeroId]?.bestRank,
+    });
+    pushToast("「내 회귀 실록」 옥새 인증서 PNG 저장을 시작했습니다!");
+  };
+
   return (
     <div
       className="modal-overlay"
@@ -102,12 +141,18 @@ export function GameDrawers() {
     >
       <div
         className="royal-panel-strong modal-card"
-        style={activeDrawer === "heroes" ? { maxWidth: "860px" } : undefined}
+        style={
+          activeDrawer === "heroes" || activeDrawer === "arcade"
+            ? { maxWidth: "860px" }
+            : undefined
+        }
       >
         <div className="modal-header">
           <h2 className="modal-title">
             {activeDrawer === "heroes" &&
-              "조선 위인 도감 · 플레이어 위인 전환"}
+              "역사 위인 도감 · 플레이어 위인 전환"}
+            {activeDrawer === "arcade" &&
+              "시그니처 미니게임 5종 · 업적 트로피"}
             {activeDrawer === "quests" &&
               `${chapter.heroName} · 퀘스트 일지`}
             {activeDrawer === "chronicle" &&
@@ -128,6 +173,128 @@ export function GameDrawers() {
         </div>
 
         <div className="modal-body">
+          {/* ARCADE MINI-GAMES & 12 ACHIEVEMENTS TAB */}
+          {activeDrawer === "arcade" && (
+            <>
+              <div className="arcade-progress-banner">
+                <div>
+                  <div className="section-heading" style={{ marginBottom: "2px" }}>
+                    회귀 마스터리 진행도
+                  </div>
+                  <div style={{ fontSize: "13.5px", color: "var(--hanji-light)" }}>
+                    해금 업적 <strong>{unlockedAchievementIds.length}</strong> /{" "}
+                    {ACHIEVEMENTS.length} ({completionPct}%) · 시그니처 시련{" "}
+                    <strong>{Object.keys(miniGameRecords).length}</strong> / 5종
+                  </div>
+                </div>
+                <div className="arcade-pct-ring">{completionPct}%</div>
+              </div>
+
+              {allFiveCleared && (
+                <div className="hidden-finale-card">
+                  <div className="section-heading" style={{ color: "#ffe296" }}>
+                    <Sparkles size={13} style={{ display: "inline", marginRight: "5px" }} />
+                    히든 엔딩 해금 · 5대 위인 통합 회귀 완료
+                  </div>
+                  <h3 className="ending-title" style={{ fontSize: "20px" }}>
+                    진정한 역사의 계승자 (TRUE LEGEND ZERO)
+                  </h3>
+                  <p style={{ fontSize: "13px", lineHeight: 1.65, color: "var(--hanji-soft)" }}>
+                    고구려 광개토대왕에서 1919년 유관순 열사까지 1,500년의 시간 균열을 모두 관통하셨습니다.
+                    다섯 위인의 결단과 용기가 하나로 합쳐져, 2026년 대한민국의 빛나는 미래를 완성했습니다.
+                  </p>
+                </div>
+              )}
+
+              <div>
+                <div className="section-heading">
+                  5대 위인 시그니처 액션 미니게임 (클리어 시 챕터 능력치 영구 보너스)
+                </div>
+                <div className="arcade-games-grid">
+                  {HERO_LIST.map((hero) => {
+                    const mg = HERO_MINIGAMES[hero.id];
+                    const rec = miniGameRecords[hero.id];
+                    return (
+                      <div key={hero.id} className="arcade-game-card">
+                        <div className="arcade-game-top">
+                          <div className="encyclopedia-avatar" style={{ width: "52px", height: "52px" }}>
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={assetUrl(hero.heroPortrait)} alt={hero.heroName} />
+                          </div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div
+                              style={{
+                                fontSize: "11px",
+                                color: mg.accentColor,
+                                fontWeight: 700,
+                              }}
+                            >
+                              {mg.genreTag}
+                            </div>
+                            <div className="encyclopedia-name" style={{ fontSize: "14.5px" }}>
+                              {mg.title}
+                            </div>
+                            <div style={{ fontSize: "11px", color: "var(--hanji-muted)" }}>
+                              {rec
+                                ? `최고 ${rec.bestScore.toLocaleString()}점 · ${rec.bestRank}등급`
+                                : "미도전 · S등급에 도전하세요"}
+                            </div>
+                          </div>
+                        </div>
+                        <p className="encyclopedia-bio" style={{ fontSize: "12px" }}>
+                          {mg.subtitle}
+                        </p>
+                        <button
+                          id={`btn-launch-minigame-${hero.id}`}
+                          type="button"
+                          className="btn-primary"
+                          style={{
+                            padding: "8px 12px",
+                            fontSize: "12.5px",
+                            justifyContent: "center",
+                          }}
+                          onClick={() => openMiniGame(hero.id)}
+                        >
+                          <Gamepad2 size={14} />
+                          {rec ? "기록 경신 도전" : "지금 플레이"}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <div className="section-heading">
+                  실록 업적 트로피 ({unlockedAchievementIds.length} / {ACHIEVEMENTS.length})
+                </div>
+                <div className="trophy-grid">
+                  {ACHIEVEMENTS.map((ach) => {
+                    const unlocked = unlockedAchievementIds.includes(ach.id);
+                    return (
+                      <div
+                        key={ach.id}
+                        className={`trophy-card ${unlocked ? `unlocked tier-${ach.tier}` : "locked"}`}
+                      >
+                        <div className="trophy-icon">{ach.icon}</div>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div className="trophy-title">
+                            {ach.title}
+                            {unlocked && (
+                              <span className="badge-status done" style={{ marginLeft: "6px" }}>
+                                해금
+                              </span>
+                            )}
+                          </div>
+                          <div className="trophy-desc">{ach.description}</div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </>
+          )}
           {/* HEROES ENCYCLOPEDIA & CHAPTER SWITCHER TAB */}
           {activeDrawer === "heroes" && (
             <>
@@ -700,6 +867,30 @@ export function GameDrawers() {
                 </p>
               </div>
 
+              {/* 2026 Butterfly-Effect Modern Korea Newspaper */}
+              <div className="butterfly-paper-card">
+                <div className="butterfly-paper-masthead">
+                  <span>🦋 {butterflyReport.paperEdition}</span>
+                  <span className="butterfly-divergence-pill">
+                    {butterflyReport.timelineLabel} · 변곡{" "}
+                    {butterflyReport.divergencePercent}%
+                  </span>
+                </div>
+                <h4 className="butterfly-headline">
+                  {butterflyReport.headline2026}
+                </h4>
+                <div className="butterfly-subhead">
+                  {butterflyReport.subhead2026}
+                </div>
+                <p className="butterfly-article">
+                  {butterflyReport.article2026}
+                </p>
+                <div className="butterfly-citation-box">
+                  <strong>실제 정사 사료 ({butterflyReport.realHistoryCitation})</strong>
+                  <p>{butterflyReport.realHistorySummary}</p>
+                </div>
+              </div>
+
               <div className="list-card">
                 <div className="section-heading">최종 지표</div>
                 <div className="stats-grid">
@@ -758,9 +949,27 @@ export function GameDrawers() {
           )}
         </div>
 
-        <div className="modal-footer">
+        <div className="modal-footer" style={{ flexWrap: "wrap" }}>
           {activeDrawer === "ending" ? (
             <>
+              <button
+                id="btn-download-certificate-png"
+                type="button"
+                className="btn-primary"
+                style={{ padding: "9px 15px", fontSize: "13px" }}
+                onClick={() => void handleDownloadCertificate()}
+              >
+                <ImageDown size={15} />
+                옥새 인증서 PNG 저장
+              </button>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setActiveDrawer("arcade")}
+              >
+                <Trophy size={15} />
+                업적 · 미니게임
+              </button>
               <button
                 type="button"
                 className="btn-secondary"
@@ -774,12 +983,11 @@ export function GameDrawers() {
                 onClick={handleDownloadJson}
               >
                 <Download size={15} />
-                실록 JSON 백업
+                실록 JSON
               </button>
               <button
                 type="button"
-                className="btn-primary"
-                style={{ padding: "10px 20px", fontSize: "13.5px" }}
+                className="btn-secondary"
                 onClick={() => setActiveDrawer("none")}
               >
                 자유 탐색 계속

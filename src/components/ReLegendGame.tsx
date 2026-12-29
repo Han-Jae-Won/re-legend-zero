@@ -2,9 +2,11 @@
 
 import React, { useEffect } from "react";
 import dynamic from "next/dynamic";
+import { AchievementBanner } from "@/components/ui/AchievementBanner";
 import { DialogueModal } from "@/components/ui/DialogueModal";
 import { GameDrawers } from "@/components/ui/GameDrawers";
 import { GameHud } from "@/components/ui/GameHud";
+import { HeroMiniGameModal } from "@/components/ui/HeroMiniGameModal";
 import { IntroSequence } from "@/components/ui/IntroSequence";
 import { MissionFxOverlay } from "@/components/ui/MissionFxOverlay";
 import { TitleScreen } from "@/components/ui/TitleScreen";
@@ -63,8 +65,10 @@ export function ReLegendGame() {
       <TitleScreen />
       <GameHud />
       <MissionFxOverlay />
+      <AchievementBanner />
       <DialogueModal />
       <GameDrawers />
+      <HeroMiniGameModal />
     </main>
   );
 }

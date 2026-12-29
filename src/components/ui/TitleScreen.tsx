@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useRef } from "react";
-import { BookOpen, Film, Play, RotateCcw, Upload } from "lucide-react";
+import { BookOpen, Film, Gamepad2, Play, RotateCcw, Upload } from "lucide-react";
 import { getHeroChapter, HERO_LIST } from "@/data/chapters";
 import { assetUrl } from "@/lib/assetUrl";
 import { soundEngine } from "@/lib/audio/soundEngine";
@@ -22,6 +22,7 @@ export function TitleScreen() {
   const startNewGame = useGameStore((s) => s.startNewGame);
   const continueGame = useGameStore((s) => s.continueGame);
   const replayIntro = useGameStore((s) => s.replayIntro);
+  const setActiveDrawer = useGameStore((s) => s.setActiveDrawer);
   const importSavePayload = useGameStore((s) => s.importSavePayload);
   const pushToast = useGameStore((s) => s.pushToast);
 
@@ -166,6 +167,23 @@ export function TitleScreen() {
             {hasSavedData
               ? "새 여정 시작"
               : `${activeChapter.heroName.replace(/\s*\([^)]*\)/, "")} 챕터 입장`}
+          </button>
+
+          <button
+            id="btn-title-arcade"
+            type="button"
+            className="btn-secondary"
+            style={{
+              borderColor: "rgba(255, 184, 108, 0.48)",
+              color: "#ffd199",
+            }}
+            onClick={() => {
+              soundEngine.unlock();
+              setActiveDrawer("arcade");
+            }}
+          >
+            <Gamepad2 size={15} />
+            미니게임 · 업적
           </button>
 
           <button

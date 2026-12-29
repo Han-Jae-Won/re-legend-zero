@@ -883,7 +883,7 @@ button:focus-visible {
 .modal-overlay {
   position: fixed;
   inset: 0;
-  z-index: 55;
+  z-index: 75;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2236,5 +2236,648 @@ button:focus-visible {
 
   .mission-fx-title {
     font-size: 15px;
+  }
+
+  .hud-top-left {
+    max-width: calc(100vw - 256px);
+  }
+
+  .hud-toolbar {
+    gap: 2px;
+    padding: 3px;
+  }
+
+  .toolbar-btn {
+    padding: 4px;
+    min-width: 26px;
+    min-height: 26px;
+  }
+
+  .arcade-games-grid,
+  .trophy-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .sejong-tile-grid {
+    gap: 8px;
+  }
+
+  .sejong-type-tile {
+    height: 54px;
+    font-size: 22px;
+  }
+}
+
+/* ==========================================================================
+   Contest 1st-Place Game Features: Dash, 5 Mini-Games, Trophies & 2026 Paper
+   ========================================================================== */
+.mini-quick-chip.arcade {
+  color: #ffd199;
+  border-color: rgba(255, 184, 108, 0.45);
+}
+
+.dpad-cluster {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.dash-toggle-btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(18, 15, 13, 0.62);
+  border: 1.5px solid rgba(213, 169, 86, 0.35);
+  color: var(--hanji-soft);
+  font-size: 10px;
+  font-weight: 700;
+  backdrop-filter: blur(8px);
+  transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.dash-toggle-btn.active {
+  background: linear-gradient(135deg, rgba(213, 169, 86, 0.92), rgba(185, 58, 46, 0.92));
+  border-color: #fff2c6;
+  color: #19130f;
+  box-shadow: 0 0 18px rgba(213, 169, 86, 0.65);
+  transform: scale(1.06);
+}
+
+/* Live Golden Trophy Achievement Banner */
+.achievement-toast-wrap {
+  position: fixed;
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 90;
+  pointer-events: none;
+  padding: 0 14px;
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  justify-content: center;
+}
+
+.achievement-toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: rgba(18, 14, 11, 0.94);
+  border: 1.5px solid var(--royal-gold);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65), 0 0 28px rgba(213, 169, 86, 0.35);
+  backdrop-filter: blur(12px);
+  animation: fxBannerIn 3.4s ease forwards;
+}
+
+.achievement-toast.tier-gold {
+  border-color: #ffe08a;
+  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.7), 0 0 36px rgba(255, 224, 138, 0.45);
+}
+
+.achievement-toast-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: rgba(213, 169, 86, 0.18);
+  border: 1px solid rgba(213, 169, 86, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 21px;
+  flex-shrink: 0;
+}
+
+.achievement-toast-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.achievement-toast-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--royal-gold);
+}
+
+.achievement-toast-title {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--hanji-light);
+}
+
+.achievement-toast-desc {
+  font-size: 11.5px;
+  color: var(--hanji-muted);
+}
+
+/* Signature 5-Hero Mini-Games Modal */
+.minigame-modal-card {
+  max-width: 600px;
+}
+
+.minigame-ready-box,
+.minigame-result-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+  padding: 14px 8px;
+}
+
+.minigame-genre-pill {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--royal-gold);
+  background: rgba(246, 239, 226, 0.06);
+}
+
+.minigame-ready-desc {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--hanji-soft);
+  max-width: 440px;
+}
+
+.minigame-controls-pill {
+  font-size: 12px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgba(246, 239, 226, 0.08);
+  border: 1px solid rgba(213, 169, 86, 0.25);
+  color: var(--hanji-light);
+}
+
+.minigame-rank-targets {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--royal-gold);
+}
+
+.minigame-rank-targets span {
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: rgba(213, 169, 86, 0.12);
+}
+
+.minigame-live-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(15, 12, 10, 0.72);
+  border: 1px solid rgba(213, 169, 86, 0.28);
+}
+
+.minigame-score-pill {
+  font-size: 12.5px;
+  color: var(--hanji-muted);
+  white-space: nowrap;
+}
+
+.minigame-score-pill strong {
+  font-size: 16px;
+  color: var(--royal-gold);
+  margin-left: 4px;
+}
+
+.minigame-feedback-text {
+  font-size: 12px;
+  color: var(--hanji-light);
+  text-align: center;
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.minigame-combo-pill {
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--hanji-soft);
+  white-space: nowrap;
+}
+
+.minigame-combo-pill.hot {
+  background: rgba(185, 58, 46, 0.35);
+  color: #ffd166;
+  border: 1px solid rgba(255, 209, 102, 0.6);
+}
+
+.minigame-canvas {
+  width: 100%;
+  aspect-ratio: 520 / 340;
+  border-radius: 12px;
+  border: 1px solid rgba(213, 169, 86, 0.35);
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+  background: #12100e;
+}
+
+.minigame-puzzle-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.minigame-timer-bar {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.minigame-timer-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #b93a2e, #e5b762);
+  transition: width 0.1s linear;
+}
+
+.sejong-target-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(246, 239, 226, 0.06);
+  border: 1px solid rgba(213, 169, 86, 0.3);
+}
+
+.sejong-clue {
+  font-size: 12.5px;
+  color: var(--royal-gold);
+}
+
+.sejong-slots {
+  display: flex;
+  gap: 8px;
+}
+
+.sejong-slot {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 800;
+  border: 1.5px dashed rgba(213, 169, 86, 0.4);
+  color: rgba(246, 239, 226, 0.35);
+}
+
+.sejong-slot.next {
+  border-style: solid;
+  border-color: var(--royal-gold);
+  color: var(--royal-gold);
+  background: rgba(213, 169, 86, 0.12);
+}
+
+.sejong-slot.filled {
+  border-style: solid;
+  border-color: #6fd8c1;
+  background: rgba(47, 125, 110, 0.35);
+  color: #ffffff;
+}
+
+.sejong-tile-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.sejong-type-tile {
+  height: 62px;
+  border-radius: 12px;
+  font-family: var(--font-serif);
+  font-size: 26px;
+  font-weight: 900;
+  color: var(--hanji-light);
+  background: linear-gradient(180deg, rgba(64, 46, 33, 0.92), rgba(38, 27, 20, 0.96));
+  border: 1.5px solid rgba(213, 169, 86, 0.42);
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.4);
+  transition: transform 0.1s ease, border-color 0.12s ease;
+}
+
+.sejong-type-tile:hover {
+  border-color: var(--royal-gold);
+  transform: translateY(-2px);
+}
+
+.sejong-type-tile:active {
+  transform: scale(0.95);
+}
+
+.sejong-type-tile.wrong {
+  border-color: #e64d3d;
+  background: rgba(185, 58, 46, 0.45);
+}
+
+.minigame-clock-caption {
+  text-align: center;
+  font-size: 12px;
+  color: var(--hanji-muted);
+}
+
+.cavalry-lane-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.manse-pad-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.manse-pad-btn {
+  padding: 12px 6px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  background: linear-gradient(180deg, rgba(185, 58, 46, 0.35), rgba(32, 46, 86, 0.45));
+  border: 1.5px solid rgba(246, 206, 132, 0.5);
+  color: var(--hanji-light);
+}
+
+.manse-pad-btn strong {
+  font-family: var(--font-serif);
+  font-size: 16px;
+}
+
+.manse-pad-btn span {
+  font-size: 10.5px;
+  color: var(--royal-gold);
+}
+
+.manse-pad-btn:active {
+  transform: scale(0.95);
+  background: rgba(213, 169, 86, 0.36);
+}
+
+.minigame-rank-stamp {
+  width: 86px;
+  height: 86px;
+  border-radius: 16px;
+  border: 3px solid var(--royal-gold);
+  background: rgba(185, 58, 46, 0.24);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-serif);
+  color: #ffe6a8;
+  animation: fxStampSlam 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.minigame-rank-stamp span {
+  font-size: 38px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.minigame-rank-stamp small {
+  font-size: 11px;
+}
+
+.minigame-result-score {
+  font-size: 15px;
+  color: var(--hanji-soft);
+}
+
+.minigame-result-score strong {
+  font-size: 22px;
+  color: var(--royal-gold);
+}
+
+/* Arcade & Trophy Drawer */
+.arcade-progress-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(213, 169, 86, 0.16), rgba(185, 58, 46, 0.14));
+  border: 1px solid rgba(213, 169, 86, 0.42);
+}
+
+.arcade-pct-ring {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 2.5px solid var(--royal-gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--royal-gold);
+  flex-shrink: 0;
+}
+
+.hidden-finale-card {
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(213, 169, 86, 0.24), rgba(185, 58, 46, 0.24));
+  border: 1.5px solid #ffe08a;
+  box-shadow: 0 0 28px rgba(213, 169, 86, 0.26);
+}
+
+.arcade-games-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.arcade-game-card {
+  padding: 13px;
+  border-radius: 12px;
+  background: rgba(246, 239, 226, 0.05);
+  border: 1px solid rgba(213, 169, 86, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.arcade-game-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.trophy-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.trophy-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 11px;
+  background: rgba(246, 239, 226, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.trophy-card.locked {
+  opacity: 0.55;
+  filter: grayscale(0.5);
+}
+
+.trophy-card.unlocked {
+  border-color: rgba(213, 169, 86, 0.46);
+  background: rgba(213, 169, 86, 0.1);
+}
+
+.trophy-card.unlocked.tier-gold {
+  border-color: rgba(255, 220, 128, 0.72);
+  background: rgba(213, 169, 86, 0.16);
+}
+
+.trophy-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 19px;
+  flex-shrink: 0;
+}
+
+.trophy-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--hanji-light);
+}
+
+.trophy-desc {
+  font-size: 11.5px;
+  color: var(--hanji-muted);
+  line-height: 1.45;
+  margin-top: 2px;
+}
+
+/* 2026 Butterfly-Effect Modern Korea Newspaper Card */
+.butterfly-paper-card {
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(246, 235, 212, 0.1), rgba(246, 235, 212, 0.04));
+  border: 1.5px solid rgba(213, 169, 86, 0.48);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.butterfly-paper-masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px double rgba(213, 169, 86, 0.35);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--royal-gold);
+}
+
+.butterfly-divergence-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(185, 58, 46, 0.28);
+  color: #ffd6cc;
+  font-size: 11px;
+}
+
+.butterfly-headline {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 1.4;
+  color: #fff6e3;
+}
+
+.butterfly-subhead {
+  font-size: 12px;
+  font-weight: 600;
+  color: #e6bc69;
+}
+
+.butterfly-article {
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--hanji-soft);
+}
+
+.butterfly-citation-box {
+  margin-top: 2px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: rgba(47, 125, 110, 0.16);
+  border-left: 3px solid #6fd8c1;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #c8f5ea;
+}
+
+.butterfly-citation-box strong {
+  display: block;
+  margin-bottom: 3px;
+  color: #8fe0cf;
+}
+
+@media (max-width: 768px) {
+  .arcade-games-grid,
+  .trophy-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .sejong-tile-grid {
+    gap: 8px;
+  }
+
+  .sejong-type-tile {
+    height: 54px;
+    font-size: 22px;
+  }
+
+  .manse-pad-btn strong {
+    font-size: 14px;
   }
 }

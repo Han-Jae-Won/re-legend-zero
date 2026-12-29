@@ -7,14 +7,17 @@ import {
   ChevronDown,
   ChevronUp,
   Compass,
+  Gamepad2,
   HardDriveDownload,
   Home,
   Mic,
   MicOff,
   ScrollText,
+  Trophy,
   Users,
   Volume2,
   VolumeX,
+  Zap,
 } from "lucide-react";
 import { getHeroChapter } from "@/data/chapters";
 import { assetUrl } from "@/lib/assetUrl";
@@ -153,6 +156,8 @@ function PalaceMinimap() {
 
 function TouchDirectionPad() {
   const setTouchMove = useGameStore((s) => s.setTouchMove);
+  const touchSprint = useGameStore((s) => s.touchSprint);
+  const setTouchSprint = useGameStore((s) => s.setTouchSprint);
   const triggerNearbyInteraction = useGameStore(
     (s) => s.triggerNearbyInteraction
   );
@@ -172,78 +177,96 @@ function TouchDirectionPad() {
 
   return (
     <div className="touch-pad-wrap hud-interactive" aria-label="터치 이동 패드">
-      <div className="dpad-grid">
-        <div />
-        <button
-          id="dpad-up"
-          type="button"
-          className={`dpad-btn ${activeDir === "up" ? "active" : ""}`}
-          aria-label="앞으로 이동"
-          onPointerDown={() => press("up", 0, -1)}
-          onPointerUp={release}
-          onPointerLeave={release}
-          onPointerCancel={release}
-        >
-          ▲
-        </button>
-        <div />
+      <div className="dpad-cluster">
+        <div className="dpad-grid">
+          <div />
+          <button
+            id="dpad-up"
+            type="button"
+            className={`dpad-btn ${activeDir === "up" ? "active" : ""}`}
+            aria-label="앞으로 이동"
+            onPointerDown={() => press("up", 0, -1)}
+            onPointerUp={release}
+            onPointerLeave={release}
+            onPointerCancel={release}
+          >
+            ▲
+          </button>
+          <div />
+
+          <button
+            id="dpad-left"
+            type="button"
+            className={`dpad-btn ${activeDir === "left" ? "active" : ""}`}
+            aria-label="왼쪽으로 이동"
+            onPointerDown={() => press("left", -1, 0)}
+            onPointerUp={release}
+            onPointerLeave={release}
+            onPointerCancel={release}
+          >
+            ◀
+          </button>
+          <button
+            id="dpad-interact"
+            type="button"
+            className="dpad-center"
+            aria-label="상호작용"
+            onClick={() => {
+              soundEngine.unlock();
+              triggerNearbyInteraction();
+            }}
+            style={
+              nearbyInteractable
+                ? { background: "var(--royal-gold)", color: "#161412" }
+                : undefined
+            }
+          >
+            {nearbyInteractable ? "대화" : "이동"}
+          </button>
+          <button
+            id="dpad-right"
+            type="button"
+            className={`dpad-btn ${activeDir === "right" ? "active" : ""}`}
+            aria-label="오른쪽으로 이동"
+            onPointerDown={() => press("right", 1, 0)}
+            onPointerUp={release}
+            onPointerLeave={release}
+            onPointerCancel={release}
+          >
+            ▶
+          </button>
+
+          <div />
+          <button
+            id="dpad-down"
+            type="button"
+            className={`dpad-btn ${activeDir === "down" ? "active" : ""}`}
+            aria-label="뒤로 이동"
+            onPointerDown={() => press("down", 0, 1)}
+            onPointerUp={release}
+            onPointerLeave={release}
+            onPointerCancel={release}
+          >
+            ▼
+          </button>
+          <div />
+        </div>
 
         <button
-          id="dpad-left"
+          id="btn-touch-dash"
           type="button"
-          className={`dpad-btn ${activeDir === "left" ? "active" : ""}`}
-          aria-label="왼쪽으로 이동"
-          onPointerDown={() => press("left", -1, 0)}
-          onPointerUp={release}
-          onPointerLeave={release}
-          onPointerCancel={release}
-        >
-          ◀
-        </button>
-        <button
-          id="dpad-interact"
-          type="button"
-          className="dpad-center"
-          aria-label="상호작용"
+          className={`dash-toggle-btn ${touchSprint ? "active" : ""}`}
+          aria-label="질주 전환"
+          aria-pressed={touchSprint}
           onClick={() => {
             soundEngine.unlock();
-            triggerNearbyInteraction();
+            soundEngine.playClick();
+            setTouchSprint(!touchSprint);
           }}
-          style={
-            nearbyInteractable
-              ? { background: "var(--royal-gold)", color: "#161412" }
-              : undefined
-          }
         >
-          {nearbyInteractable ? "대화" : "이동"}
+          <Zap size={14} />
+          <span>{touchSprint ? "질주 ON" : "질주"}</span>
         </button>
-        <button
-          id="dpad-right"
-          type="button"
-          className={`dpad-btn ${activeDir === "right" ? "active" : ""}`}
-          aria-label="오른쪽으로 이동"
-          onPointerDown={() => press("right", 1, 0)}
-          onPointerUp={release}
-          onPointerLeave={release}
-          onPointerCancel={release}
-        >
-          ▶
-        </button>
-
-        <div />
-        <button
-          id="dpad-down"
-          type="button"
-          className={`dpad-btn ${activeDir === "down" ? "active" : ""}`}
-          aria-label="뒤로 이동"
-          onPointerDown={() => press("down", 0, 1)}
-          onPointerUp={release}
-          onPointerLeave={release}
-          onPointerCancel={release}
-        >
-          ▼
-        </button>
-        <div />
       </div>
     </div>
   );
@@ -262,11 +285,14 @@ export function GameHud() {
   const audioMuted = useGameStore((s) => s.audioMuted);
   const voiceEnabled = useGameStore((s) => s.voiceEnabled);
   const completedQuestIds = useGameStore((s) => s.completedQuestIds);
+  const unlockedAchievementIds = useGameStore((s) => s.unlockedAchievementIds);
+  const miniGameRecords = useGameStore((s) => s.miniGameRecords);
 
   const setActiveDrawer = useGameStore((s) => s.setActiveDrawer);
   const returnToTitle = useGameStore((s) => s.returnToTitle);
   const toggleAudioMuted = useGameStore((s) => s.toggleAudioMuted);
   const toggleVoiceEnabled = useGameStore((s) => s.toggleVoiceEnabled);
+  const openMiniGame = useGameStore((s) => s.openMiniGame);
   const triggerNearbyInteraction = useGameStore(
     (s) => s.triggerNearbyInteraction
   );
@@ -418,29 +444,55 @@ export function GameHud() {
                       장면 바로 진행
                     </button>
                   )}
+                  <button
+                    id="btn-hud-minigame"
+                    type="button"
+                    className="quest-action-link"
+                    onClick={() => openMiniGame(selectedHeroId)}
+                    style={{ color: "#ffb86c" }}
+                  >
+                    <Gamepad2 size={13} />
+                    시그니처 미니게임
+                    {miniGameRecords[selectedHeroId]
+                      ? ` (${miniGameRecords[selectedHeroId]?.bestRank}급)`
+                      : ""}
+                  </button>
                 </div>
               </div>
             )}
 
-            {!hudExpanded && activeScene && (
+            {!hudExpanded && (
               <div className="hud-mini-quick-row hud-interactive">
+                {activeScene && (
+                  <>
+                    <button
+                      id="btn-hud-fast-travel"
+                      type="button"
+                      className="mini-quick-chip"
+                      onClick={handleFastTravelToObjective}
+                    >
+                      <Compass size={12} />
+                      목표 이동
+                    </button>
+                    <button
+                      id="btn-hud-start-scene"
+                      type="button"
+                      className="mini-quick-chip accent"
+                      onClick={openCurrentStoryScene}
+                    >
+                      <BookMarked size={12} />
+                      스토리 진행
+                    </button>
+                  </>
+                )}
                 <button
-                  id="btn-hud-fast-travel"
+                  id="btn-hud-minigame"
                   type="button"
-                  className="mini-quick-chip"
-                  onClick={handleFastTravelToObjective}
+                  className="mini-quick-chip arcade"
+                  onClick={() => openMiniGame(selectedHeroId)}
                 >
-                  <Compass size={12} />
-                  목표 이동
-                </button>
-                <button
-                  id="btn-hud-start-scene"
-                  type="button"
-                  className="mini-quick-chip accent"
-                  onClick={openCurrentStoryScene}
-                >
-                  <BookMarked size={12} />
-                  스토리 진행
+                  <Gamepad2 size={12} />
+                  미니게임
                 </button>
               </div>
             )}
@@ -478,6 +530,22 @@ export function GameHud() {
               >
                 <Users size={15} />
                 <span className="toolbar-label">위인 도감</span>
+              </button>
+              <button
+                id="btn-open-arcade"
+                type="button"
+                className="btn-ghost toolbar-btn"
+                title={`아케이드 · 업적 (${unlockedAchievementIds.length}/12)`}
+                style={{
+                  borderColor: "rgba(255, 184, 108, 0.45)",
+                  color: "#ffb86c",
+                }}
+                onClick={() => setActiveDrawer("arcade")}
+              >
+                <Trophy size={15} />
+                <span className="toolbar-label">
+                  업적 {unlockedAchievementIds.length}/12
+                </span>
               </button>
               <button
                 id="btn-open-quests"

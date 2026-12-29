@@ -41,6 +41,115 @@ function ProceduralHeroMesh({
   );
 }
 
+interface DustPuff {
+  active: boolean;
+  pos: THREE.Vector3;
+  vel: THREE.Vector3;
+  age: number;
+  life: number;
+  size: number;
+}
+
+const BIOME_PUFF_COLOR: Record<string, string> = {
+  sejong: "#d9c6a3",
+  yisunsin: "#a9e1f6",
+  jeongjo: "#df9e6c",
+  gwanggaeto: "#f2f8ff",
+  yugwansun: "#f9c4d6",
+};
+
+function FootstepParticles({
+  spawnQueueRef,
+}: {
+  spawnQueueRef: React.MutableRefObject<
+    Array<{ x: number; y: number; z: number; sprinting: boolean }>
+  >;
+}) {
+  const selectedHeroId = useGameStore((s) => s.selectedHeroId);
+  const meshRefs = useRef<Array<THREE.Mesh | null>>([]);
+  const poolRef = useRef<DustPuff[]>(
+    Array.from({ length: 24 }, () => ({
+      active: false,
+      pos: new THREE.Vector3(0, -100, 0),
+      vel: new THREE.Vector3(),
+      age: 0,
+      life: 0.6,
+      size: 0.14,
+    }))
+  );
+  const cursorRef = useRef(0);
+
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05);
+    const queue = spawnQueueRef.current;
+    while (queue.length > 0) {
+      const ev = queue.shift();
+      if (!ev) break;
+      const count = ev.sprinting ? 3 : 2;
+      for (let c = 0; c < count; c++) {
+        const p = poolRef.current[cursorRef.current % poolRef.current.length];
+        cursorRef.current += 1;
+        const ang = Math.random() * Math.PI * 2;
+        const spd = (ev.sprinting ? 1.2 : 0.7) * (0.5 + Math.random() * 0.7);
+        p.active = true;
+        p.age = 0;
+        p.life = ev.sprinting ? 0.55 : 0.48;
+        p.size = ev.sprinting ? 0.18 : 0.12;
+        p.pos.set(
+          ev.x + (Math.random() - 0.5) * 0.3,
+          ev.y + 0.08,
+          ev.z + (Math.random() - 0.5) * 0.3
+        );
+        p.vel.set(Math.cos(ang) * spd, 0.7 + Math.random() * 0.7, Math.sin(ang) * spd);
+      }
+    }
+
+    for (let i = 0; i < poolRef.current.length; i++) {
+      const p = poolRef.current[i];
+      const mesh = meshRefs.current[i];
+      if (!mesh) continue;
+      if (!p.active) {
+        mesh.visible = false;
+        continue;
+      }
+      p.age += dt;
+      if (p.age >= p.life) {
+        p.active = false;
+        mesh.visible = false;
+        continue;
+      }
+      p.pos.addScaledVector(p.vel, dt);
+      p.vel.y -= 1.2 * dt;
+      const t = p.age / p.life;
+      const s = p.size * (0.6 + t * 1.1) * (1 - t * 0.85);
+      mesh.visible = true;
+      mesh.position.copy(p.pos);
+      mesh.scale.setScalar(Math.max(0.01, s));
+      const mat = mesh.material as THREE.MeshBasicMaterial;
+      mat.opacity = (1 - t) * 0.65;
+    }
+  });
+
+  const color = BIOME_PUFF_COLOR[selectedHeroId] ?? "#d9c6a3";
+
+  return (
+    <group>
+      {Array.from({ length: 24 }).map((_, i) => (
+        <mesh
+          key={i}
+          ref={(el) => {
+            meshRefs.current[i] = el;
+          }}
+          visible={false}
+        >
+          <dodecahedronGeometry args={[1, 0]} />
+          <meshBasicMaterial color={color} transparent opacity={0.5} depthWrite={false} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 export function SejongController() {
   const { camera, gl } = useThree();
 
@@ -58,6 +167,14 @@ export function SejongController() {
   const pointerLastRef = useRef({ x: 0, y: 0 });
   const dragPointerIdRef = useRef<number | null>(null);
 
+  // Cinematic camera look-at smoother & impact camera shake
+  const smoothLookAtRef = useRef(new THREE.Vector3(0, 1.75, 20));
+  const shakeTimerRef = useRef(0);
+  const lastMissionFxIdRef = useRef<number | null>(null);
+  const dustQueueRef = useRef<
+    Array<{ x: number; y: number; z: number; sprinting: boolean }>
+  >([]);
+
   // Keyboard state
   const keysRef = useRef<Record<string, boolean>>({});
   const syncTimerRef = useRef(0);
@@ -72,6 +189,11 @@ export function SejongController() {
     const { playerPosition, playerRotationY } = useGameStore.getState();
     posRef.current.set(playerPosition[0], playerPosition[1], playerPosition[2]);
     rotYRef.current = playerRotationY;
+    smoothLookAtRef.current.set(
+      playerPosition[0],
+      playerPosition[1] + 1.75,
+      playerPosition[2]
+    );
     if (groupRef.current) {
       groupRef.current.position.copy(posRef.current);
       groupRef.current.rotation.y = rotYRef.current;
@@ -87,7 +209,7 @@ export function SejongController() {
       keysRef.current[code] = true;
 
       const store = useGameStore.getState();
-      if (!store.hasStarted) return;
+      if (!store.hasStarted || store.activeMiniGame) return;
 
       if (code === "KeyE" || code === "Space" || code === "Enter") {
         if (store.activeDialogue) {
@@ -186,10 +308,20 @@ export function SejongController() {
     const dt = Math.min(delta, 0.05);
     const store = useGameStore.getState();
 
-    // Freeze walking while title screen, dialogue, or drawer is open
+    // Detect new Mission FX to fire punchy camera shake
+    if (
+      store.activeMissionFx &&
+      store.activeMissionFx.id !== lastMissionFxIdRef.current
+    ) {
+      lastMissionFxIdRef.current = store.activeMissionFx.id;
+      shakeTimerRef.current = 0.5;
+    }
+
+    // Freeze walking while title screen, dialogue, drawer, or mini-game is open
     const canMove =
       store.hasStarted &&
       !store.activeDialogue &&
+      !store.activeMiniGame &&
       store.activeDrawer === "none";
 
     let inputX = 0;
@@ -216,10 +348,12 @@ export function SejongController() {
       const normZ = inputZ / Math.max(1, mag);
 
       const sprinting = Boolean(
-        keysRef.current["ShiftLeft"] || keysRef.current["ShiftRight"]
+        keysRef.current["ShiftLeft"] ||
+          keysRef.current["ShiftRight"] ||
+          store.touchSprint
       );
       speedRatioRef.current = sprinting ? 1 : 0;
-      const moveSpeed = sprinting ? 9.4 : 6.2;
+      const moveSpeed = sprinting ? 10.2 : 6.2;
 
       // Camera-relative movement direction
       const yaw = camYawRef.current;
@@ -257,12 +391,18 @@ export function SejongController() {
 
       dirtySinceSaveRef.current = true;
 
-      // Stride-synced biome footstep audio
-      const strideInterval = sprinting ? 0.27 : 0.4;
+      // Stride-synced biome footstep audio + 3D dust/snow/petal particles
+      const strideInterval = sprinting ? 0.25 : 0.4;
       footstepTimerRef.current += dt;
       if (footstepTimerRef.current >= strideInterval) {
         footstepTimerRef.current = 0;
         soundEngine.playFootstep(store.selectedHeroId, sprinting);
+        dustQueueRef.current.push({
+          x: posRef.current.x,
+          y: posRef.current.y,
+          z: posRef.current.z,
+          sprinting,
+        });
       }
     } else {
       footstepTimerRef.current = 0.28;
@@ -273,26 +413,59 @@ export function SejongController() {
       groupRef.current.rotation.y = rotYRef.current;
     }
 
-    // Smooth 3rd-person orbit camera follow
-    const targetLookAt = new THREE.Vector3(
-      posRef.current.x,
-      posRef.current.y + 1.75,
-      posRef.current.z
-    );
-    const dist = camDistanceRef.current;
-    const pitch = camPitchRef.current;
-    const yaw = camYawRef.current;
+    // Smooth 3rd-person orbit camera OR Cinematic Over-the-Shoulder Dialogue Zoom
+    const inDialogue = Boolean(store.activeDialogue && store.hasStarted);
+    const targetLookAt = new THREE.Vector3();
+    const desiredCamPos = new THREE.Vector3();
 
-    const desiredCamPos = new THREE.Vector3(
-      targetLookAt.x + Math.sin(yaw) * Math.cos(pitch) * dist,
-      targetLookAt.y + Math.sin(pitch) * dist,
-      targetLookAt.z + Math.cos(yaw) * Math.cos(pitch) * dist
-    );
+    if (inDialogue) {
+      // Dramatic close-up over-the-shoulder angle during conversations
+      const fwdX = Math.sin(rotYRef.current);
+      const fwdZ = Math.cos(rotYRef.current);
+      const rightX = Math.cos(rotYRef.current);
+      const rightZ = -Math.sin(rotYRef.current);
+
+      targetLookAt.set(
+        posRef.current.x + fwdX * 1.4,
+        posRef.current.y + 1.65,
+        posRef.current.z + fwdZ * 1.4
+      );
+      desiredCamPos.set(
+        posRef.current.x - fwdX * 2.8 + rightX * 1.35,
+        posRef.current.y + 2.15,
+        posRef.current.z - fwdZ * 2.8 + rightZ * 1.35
+      );
+    } else {
+      targetLookAt.set(
+        posRef.current.x,
+        posRef.current.y + 1.75,
+        posRef.current.z
+      );
+      const dist = camDistanceRef.current;
+      const pitch = camPitchRef.current;
+      const yaw = camYawRef.current;
+
+      desiredCamPos.set(
+        targetLookAt.x + Math.sin(yaw) * Math.cos(pitch) * dist,
+        targetLookAt.y + Math.sin(pitch) * dist,
+        targetLookAt.z + Math.cos(yaw) * Math.cos(pitch) * dist
+      );
+    }
+
     // Keep camera above ground
     desiredCamPos.y = Math.max(posRef.current.y + 1.2, desiredCamPos.y);
 
-    camera.position.lerp(desiredCamPos, Math.min(1, dt * 8.5));
-    camera.lookAt(targetLookAt);
+    // Apply decaying impact camera shake on mission choice / mini-game victory
+    if (shakeTimerRef.current > 0) {
+      shakeTimerRef.current = Math.max(0, shakeTimerRef.current - dt);
+      const amp = shakeTimerRef.current * 0.42;
+      desiredCamPos.x += (Math.random() - 0.5) * amp;
+      desiredCamPos.y += (Math.random() - 0.5) * amp;
+    }
+
+    camera.position.lerp(desiredCamPos, Math.min(1, dt * (inDialogue ? 5.5 : 8.5)));
+    smoothLookAtRef.current.lerp(targetLookAt, Math.min(1, dt * 8.0));
+    camera.lookAt(smoothLookAtRef.current);
 
     // Sync transform to Zustand & scan nearby interactables ~10 times/sec
     syncTimerRef.current += dt;
@@ -372,16 +545,19 @@ export function SejongController() {
   });
 
   return (
-    <group ref={groupRef} position={[0, 0, 20]} rotation={[0, Math.PI, 0]}>
-      <OptionalGlbModel
-        assetKey="sejong"
-        fallback={
-          <ProceduralHeroMesh
-            isMovingRef={isMovingRef}
-            speedRatioRef={speedRatioRef}
-          />
-        }
-      />
-    </group>
+    <>
+      <group ref={groupRef} position={[0, 0, 20]} rotation={[0, Math.PI, 0]}>
+        <OptionalGlbModel
+          assetKey="sejong"
+          fallback={
+            <ProceduralHeroMesh
+              isMovingRef={isMovingRef}
+              speedRatioRef={speedRatioRef}
+            />
+          }
+        />
+      </group>
+      <FootstepParticles spawnQueueRef={dustQueueRef} />
+    </>
   );
 }

@@ -318,6 +318,53 @@ class SoundEngine {
     });
   }
 
+  public playHit() {
+    this.playTone(680, 0.09, "triangle", 0.09, 0);
+    this.playTone(960, 0.14, "sine", 0.07, 0.04);
+  }
+
+  public playCannon() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    this.playTone(95, 0.36, "sawtooth", 0.14, 0);
+    this.playTone(58, 0.45, "sine", 0.18, 0.02);
+    if (this.noiseBuffer) {
+      const now = ctx.currentTime;
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(540, now);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.18, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      src.start(now, 0, 0.4);
+    }
+  }
+
+  public playCombo(combo: number) {
+    const scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66];
+    const freq = scale[Math.min(scale.length - 1, Math.max(0, combo - 1))];
+    this.playTone(freq, 0.18, "triangle", 0.09, 0);
+    this.playTone(freq * 1.5, 0.22, "sine", 0.055, 0.045);
+  }
+
+  public playMiss() {
+    this.playTone(210, 0.16, "sawtooth", 0.07, 0);
+    this.playTone(155, 0.22, "triangle", 0.08, 0.08);
+  }
+
+  public playTrophyUnlock() {
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+    notes.forEach((f, idx) => {
+      this.playTone(f, 0.42, "triangle", 0.085, idx * 0.07);
+    });
+  }
+
   /**
    * Plays pre-rendered Neural Korean Voice Acting MP3 for realistic human speech,
    * falling back to natural un-distorted Web Speech only if an audio file is missing.

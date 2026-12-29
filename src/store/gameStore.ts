@@ -2,6 +2,13 @@
 
 import { create } from "zustand";
 import { getHeroChapter, HERO_LIST } from "@/data/chapters";
+import {
+  ACHIEVEMENTS,
+  HERO_MINIGAMES,
+  type AchievementDefinition,
+  type MiniGameRank,
+  type MiniGameRecord,
+} from "@/data/contestMeta";
 import { soundEngine } from "@/lib/audio/soundEngine";
 import {
   AUTOSAVE_KEY,
@@ -28,7 +35,51 @@ export type DrawerTab =
   | "chronicle"
   | "storage"
   | "ending"
-  | "heroes";
+  | "heroes"
+  | "arcade";
+
+const META_STORAGE_KEY = "re-legend-zero-meta-v1";
+
+interface PersistedMetaState {
+  miniGameRecords: Partial<Record<HeroId, MiniGameRecord>>;
+  unlockedAchievementIds: string[];
+  clearedHeroIds: HeroId[];
+}
+
+function loadMetaFromStorage(): PersistedMetaState {
+  if (typeof window === "undefined") {
+    return { miniGameRecords: {}, unlockedAchievementIds: [], clearedHeroIds: [] };
+  }
+  try {
+    const raw = window.localStorage.getItem(META_STORAGE_KEY);
+    if (!raw) {
+      return { miniGameRecords: {}, unlockedAchievementIds: [], clearedHeroIds: [] };
+    }
+    const parsed = JSON.parse(raw) as Partial<PersistedMetaState>;
+    return {
+      miniGameRecords: parsed.miniGameRecords ?? {},
+      unlockedAchievementIds: Array.isArray(parsed.unlockedAchievementIds)
+        ? parsed.unlockedAchievementIds
+        : [],
+      clearedHeroIds: Array.isArray(parsed.clearedHeroIds)
+        ? parsed.clearedHeroIds
+        : [],
+    };
+  } catch {
+    return { miniGameRecords: {}, unlockedAchievementIds: [], clearedHeroIds: [] };
+  }
+}
+
+function saveMetaToStorage(meta: PersistedMetaState) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(META_STORAGE_KEY, JSON.stringify(meta));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+const RANK_ORDER: Record<MiniGameRank, number> = { B: 1, A: 2, S: 3 };
 
 export interface NearbyInteractable {
   kind: "npc" | "relic";
@@ -90,8 +141,16 @@ interface GameStoreState {
   audioMuted: boolean;
   voiceEnabled: boolean;
 
-  // Touch / Mobile directional input
+  // Contest Game Features: Mini-Games, Achievements & Cross-Hero Progression
+  activeMiniGame: HeroId | null;
+  miniGameRecords: Partial<Record<HeroId, MiniGameRecord>>;
+  clearedHeroIds: HeroId[];
+  unlockedAchievementIds: string[];
+  achievementBanner: AchievementDefinition | null;
+
+  // Touch / Mobile directional input & dash
   touchMove: { x: number; z: number };
+  touchSprint: boolean;
 
   // Runtime custom GLB overrides
   customGlbUrls: Record<string, string>;
@@ -111,12 +170,19 @@ interface GameStoreState {
   teleportPlayer: (pos: [number, number, number], rotY?: number) => void;
   setNearbyInteractable: (target: NearbyInteractable | null) => void;
   setTouchMove: (x: number, z: number) => void;
+  setTouchSprint: (active: boolean) => void;
   setCustomGlbUrl: (assetKey: string, url: string | null) => void;
   setActiveDrawer: (drawer: DrawerTab) => void;
   toggleAudioMuted: () => void;
   toggleVoiceEnabled: () => void;
   pushToast: (text: string) => void;
   triggerMissionFx: (fx: Omit<MissionFxEvent, "id">) => void;
+
+  // Mini-Games & Achievements
+  openMiniGame: (heroId?: HeroId) => void;
+  closeMiniGame: () => void;
+  completeMiniGame: (heroId: HeroId, score: number, rank: MiniGameRank) => void;
+  unlockAchievement: (achievementId: string) => void;
 
   // Interactions & Story
   triggerNearbyInteraction: () => void;
@@ -191,7 +257,14 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   audioMuted: false,
   voiceEnabled: true,
 
+  activeMiniGame: null,
+  miniGameRecords: {},
+  clearedHeroIds: [],
+  unlockedAchievementIds: [],
+  achievementBanner: null,
+
   touchMove: { x: 0, z: 0 },
+  touchSprint: false,
   customGlbUrls: {},
 
   hydrateFromStorage: async () => {
@@ -199,6 +272,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       Record<HeroId, { currentAct: number; savedAt: string }>
     > = {};
     const loadedSaves: Partial<Record<HeroId, SavePayloadV1>> = {};
+    const meta = loadMetaFromStorage();
+    const clearedSet = new Set<HeroId>(meta.clearedHeroIds);
 
     for (const hero of HERO_LIST) {
       const saved = await loadFromIndexedDb(slotKeyForHero(hero.id));
@@ -208,9 +283,13 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
           currentAct: saved.currentAct,
           savedAt: saved.savedAt,
         };
+        if (saved.currentAct >= 5) {
+          clearedSet.add(hero.id);
+        }
       }
     }
 
+    const clearedHeroIds = [...clearedSet];
     const activeId = get().selectedHeroId;
     const activeSave = loadedSaves[activeId];
 
@@ -218,6 +297,9 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       soundEngine.setMuted(activeSave.audioMuted);
       set({
         savedHeroSummary: summary,
+        miniGameRecords: meta.miniGameRecords,
+        unlockedAchievementIds: meta.unlockedAchievementIds,
+        clearedHeroIds,
         hasSavedData: true,
         isHydrated: true,
         lastSavedAt: activeSave.savedAt,
@@ -238,6 +320,9 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     } else {
       set({
         savedHeroSummary: summary,
+        miniGameRecords: meta.miniGameRecords,
+        unlockedAchievementIds: meta.unlockedAchievementIds,
+        clearedHeroIds,
         isHydrated: true,
         hasSavedData: false,
       });
@@ -326,6 +411,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
     if (options?.startPlaying) {
       await get().persistNow();
+      get().unlockAchievement("first_regression");
       get().pushToast(
         `${chapter.heroName} 챕터 시작 · ${chapter.locationLabel}`
       );
@@ -345,6 +431,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     soundEngine.playClick();
     const chapter = getHeroChapter(get().selectedHeroId);
     set({ hasStarted: true, activeDrawer: "none" });
+    get().unlockAchievement("first_regression");
     get().pushToast(`${chapter.heroName}의 저장된 여정을 이어갑니다.`);
   },
 
@@ -355,6 +442,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       hasStarted: false,
       activeDialogue: null,
       activeDrawer: "none",
+      activeMiniGame: null,
       nearbyInteractable: null,
     });
   },
@@ -387,6 +475,133 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
   setTouchMove: (x, z) => {
     set({ touchMove: { x, z } });
+  },
+
+  setTouchSprint: (active) => {
+    set({ touchSprint: active });
+  },
+
+  openMiniGame: (heroId) => {
+    const targetHero = heroId ?? get().selectedHeroId;
+    soundEngine.unlock();
+    soundEngine.stopSpeech();
+    soundEngine.playChoice();
+    set({
+      activeMiniGame: targetHero,
+      activeDialogue: null,
+      activeDrawer: "none",
+    });
+  },
+
+  closeMiniGame: () => {
+    soundEngine.playClick();
+    set({ activeMiniGame: null });
+  },
+
+  completeMiniGame: (heroId, score, rank) => {
+    const state = get();
+    const meta = HERO_MINIGAMES[heroId];
+    const chapter = getHeroChapter(heroId);
+    const prev = state.miniGameRecords[heroId];
+    const nextRecord: MiniGameRecord = {
+      bestScore: Math.max(prev?.bestScore ?? 0, score),
+      bestRank:
+        prev && RANK_ORDER[prev.bestRank] > RANK_ORDER[rank]
+          ? prev.bestRank
+          : rank,
+      plays: (prev?.plays ?? 0) + 1,
+      clearedAt: new Date().toISOString(),
+    };
+
+    const nextRecords: Partial<Record<HeroId, MiniGameRecord>> = {
+      ...state.miniGameRecords,
+      [heroId]: nextRecord,
+    };
+
+    const bonus = rank === "S" ? 10 : rank === "A" ? 7 : 4;
+    const bonusDelta: Partial<KingdomStats> = {
+      [meta.rewardStat]: bonus,
+      people: Math.ceil(bonus / 2),
+    };
+
+    const applyToCurrent = state.selectedHeroId === heroId;
+    const nextStats = applyToCurrent
+      ? applyStatDelta(state.stats, bonusDelta)
+      : state.stats;
+
+    set({
+      miniGameRecords: nextRecords,
+      stats: nextStats,
+    });
+
+    saveMetaToStorage({
+      miniGameRecords: nextRecords,
+      unlockedAchievementIds: get().unlockedAchievementIds,
+      clearedHeroIds: get().clearedHeroIds,
+    });
+
+    soundEngine.playMissionBurst();
+    get().triggerMissionFx({
+      kind: "quest-complete",
+      title: `${meta.title} · ${rank}등급 달성!`,
+      subtitle: `${score.toLocaleString()}점 기록 · ${meta.rewardLabel}`,
+      stampText: `${rank}급`,
+      accentColor: meta.accentColor,
+      statDeltas: applyToCurrent
+        ? Object.entries(bonusDelta).map(([k, v]) => ({
+            label: chapter.statLabels[k as keyof KingdomStats],
+            delta: v ?? 0,
+          }))
+        : [],
+    });
+
+    // Unlock mini-game achievements
+    get().unlockAchievement(`minigame_${heroId}`);
+    if (rank === "S") {
+      get().unlockAchievement("arcade_s_rank");
+    }
+    const clearedMiniGameCount = Object.keys(nextRecords).length;
+    if (clearedMiniGameCount >= 3) {
+      get().unlockAchievement("arcade_master_3");
+    }
+    const allFiveCompleted = HERO_LIST.every(
+      (h) =>
+        Boolean(nextRecords[h.id]) || get().clearedHeroIds.includes(h.id)
+    );
+    if (allFiveCompleted) {
+      get().unlockAchievement("all_five_legends");
+    }
+
+    if (applyToCurrent && state.hasStarted) {
+      void get().persistNow();
+    }
+  },
+
+  unlockAchievement: (achievementId) => {
+    const state = get();
+    if (state.unlockedAchievementIds.includes(achievementId)) return;
+    const def = ACHIEVEMENTS.find((a) => a.id === achievementId);
+    if (!def) return;
+
+    const nextIds = [...state.unlockedAchievementIds, achievementId];
+    set({
+      unlockedAchievementIds: nextIds,
+      achievementBanner: def,
+    });
+    saveMetaToStorage({
+      miniGameRecords: state.miniGameRecords,
+      unlockedAchievementIds: nextIds,
+      clearedHeroIds: state.clearedHeroIds,
+    });
+    soundEngine.playTrophyUnlock();
+
+    if (typeof window !== "undefined") {
+      window.setTimeout(() => {
+        set((s) =>
+          s.achievementBanner?.id === def.id ? { achievementBanner: null } : s
+        );
+      }, 3600);
+    }
   },
 
   setCustomGlbUrl: (assetKey, url) => {
@@ -565,6 +780,9 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
           delta: v ?? 0,
         })),
       });
+      if (nextInspected.length >= 2) {
+        get().unlockAchievement("relic_hunter");
+      }
       void get().persistNow();
     }
 
@@ -664,10 +882,15 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
     const nextAct = Math.min(5, scene.actNumber + 1);
     const finishedChapter = nextAct >= 5;
+    const nextAlignment = state.historyAlignment + choice.historyShift;
+    const nextClearedHeroIds =
+      finishedChapter && !state.clearedHeroIds.includes(state.selectedHeroId)
+        ? [...state.clearedHeroIds, state.selectedHeroId]
+        : state.clearedHeroIds;
 
     set({
       stats: nextStats,
-      historyAlignment: state.historyAlignment + choice.historyShift,
+      historyAlignment: nextAlignment,
       completedSceneIds: nextCompletedScenes,
       completedQuestIds: nextCompletedQuests,
       chronicle: [...state.chronicle, record],
@@ -675,7 +898,29 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       activeDialogue: null,
       endingSeen: finishedChapter ? true : state.endingSeen,
       activeDrawer: finishedChapter ? "ending" : "none",
+      clearedHeroIds: nextClearedHeroIds,
     });
+
+    get().unlockAchievement("first_choice");
+
+    if (finishedChapter) {
+      saveMetaToStorage({
+        miniGameRecords: get().miniGameRecords,
+        unlockedAchievementIds: get().unlockedAchievementIds,
+        clearedHeroIds: nextClearedHeroIds,
+      });
+      if (nextAlignment < 15) {
+        get().unlockAchievement("butterfly_reformer");
+      }
+      const allFive = HERO_LIST.every(
+        (h) =>
+          nextClearedHeroIds.includes(h.id) ||
+          Boolean(get().miniGameRecords[h.id])
+      );
+      if (allFive) {
+        get().unlockAchievement("all_five_legends");
+      }
+    }
 
     get().triggerMissionFx({
       kind: "choice",
