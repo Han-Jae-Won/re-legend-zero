@@ -3158,7 +3158,7 @@ button:focus-visible {
 }
 
 /* ============================================================================
- * LIVING HERO PORTRAIT FRAMES ("액자 속 살아 움직이는 위인" · iOS Safari Safe)
+ * LIVING HERO PORTRAIT FRAMES ("액자 속 살아 움직이는 위인" · Dynamic 2.5D · iOS Safe)
  * ============================================================================ */
 .living-frame {
   position: relative;
@@ -3167,7 +3167,6 @@ button:focus-visible {
   border-radius: inherit;
   overflow: hidden;
   background: radial-gradient(circle at 50% 35%, #2b211a, #120d0a);
-  /* iOS Safari GPU clipping guard for rounded overflow:hidden */
   -webkit-mask-image: -webkit-radial-gradient(white, black);
   isolation: isolate;
 }
@@ -3176,9 +3175,21 @@ button:focus-visible {
   position: relative;
   width: 100%;
   height: 100%;
+  perspective: 180px;
   transform-style: preserve-3d;
-  transition: transform 0.22s ease-out;
+  transition: transform 0.18s ease-out;
   will-change: transform;
+}
+
+.living-portrait-stage.is-bursting {
+  animation: livingTapBurst 0.46s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes livingTapBurst {
+  0% { transform: scale(1); }
+  38% { transform: scale(1.14) rotate(-2deg); }
+  70% { transform: scale(0.98) rotate(1deg); }
+  100% { transform: scale(1); }
 }
 
 .living-portrait-img {
@@ -3188,8 +3199,8 @@ button:focus-visible {
   object-position: 50% 14%;
   display: block;
   transform-origin: 50% 78%;
-  will-change: transform;
-  animation: livingPortraitBreathe 5.4s ease-in-out var(--living-delay, 0s) infinite;
+  will-change: transform, filter;
+  animation: livingHeroSejong 3.6s ease-in-out var(--living-delay, 0s) infinite;
 }
 
 .living-portrait-img.is-svg {
@@ -3197,97 +3208,186 @@ button:focus-visible {
   object-position: center bottom;
 }
 
+/* Unique Dynamic Choreography per Historical Figure */
+.living-portrait-img.living-motion-sejong {
+  animation: livingHeroSejong 3.6s ease-in-out var(--living-delay, 0s) infinite;
+}
+
+.living-portrait-img.living-motion-yisunsin {
+  animation: livingHeroYiSunSin 3.0s ease-in-out var(--living-delay, 0s) infinite;
+}
+
+.living-portrait-img.living-motion-jeongjo {
+  animation: livingHeroJeongjo 3.4s ease-in-out var(--living-delay, 0s) infinite;
+}
+
+.living-portrait-img.living-motion-gwanggaeto {
+  animation: livingHeroGwanggaeto 2.7s ease-in-out var(--living-delay, 0s) infinite;
+}
+
+.living-portrait-img.living-motion-yugwansun {
+  animation: livingHeroYuGwanSun 2.9s ease-in-out var(--living-delay, 0s) infinite;
+}
+
 .living-frame.is-active .living-portrait-img {
-  animation: livingPortraitHeroAlive 4.8s ease-in-out var(--living-delay, 0s) infinite;
+  animation-duration: 2.5s;
 }
 
-.living-frame:hover .living-portrait-img {
-  animation-duration: 3.4s;
-}
-
-@keyframes livingPortraitBreathe {
+/* 1. Sejong: Regal breath, dignified gaze turn & wise nod toward viewer */
+@keyframes livingHeroSejong {
   0%, 100% {
-    transform: scale(1.07) translate3d(0, 0, 0) rotate(0deg);
+    transform: perspective(180px) scale(1.13) translate3d(0, 0, 0) rotate(0deg) rotateY(0deg);
+    filter: brightness(1);
   }
   25% {
-    transform: scale(1.105) translate3d(1.5%, -1.2%, 0) rotate(1.1deg);
+    transform: perspective(180px) scale(1.22) translate3d(3.8%, -3.5%, 0) rotate(2.8deg) rotateY(10deg);
+    filter: brightness(1.09);
   }
-  50% {
-    transform: scale(1.085) translate3d(0, -1.8%, 0) rotate(-0.6deg);
+  52% {
+    transform: perspective(180px) scale(1.18) translate3d(-1%, 1.5%, 0) rotate(-1.5deg) rotateX(6deg);
+    filter: brightness(1.04);
   }
-  75% {
-    transform: scale(1.105) translate3d(-1.5%, -0.8%, 0) rotate(-1.2deg);
+  78% {
+    transform: perspective(180px) scale(1.21) translate3d(-4%, -2.5%, 0) rotate(-3deg) rotateY(-10deg);
+    filter: brightness(1.08);
   }
 }
 
-@keyframes livingPortraitHeroAlive {
+/* 2. Yi Sun-sin: Heroic naval deck wave roll & battle-ready horizon scan */
+@keyframes livingHeroYiSunSin {
   0%, 100% {
-    transform: scale(1.08) translate3d(0, 0, 0) rotate(0deg);
+    transform: perspective(180px) scale(1.14) translate3d(-3.5%, 1.5%, 0) rotate(-3.4deg) rotateY(-9deg);
+    filter: brightness(1);
   }
-  20% {
-    transform: scale(1.125) translate3d(2%, -1.8%, 0) rotate(1.6deg);
+  30% {
+    transform: perspective(180px) scale(1.24) translate3d(1%, -4.5%, 0) rotate(1.2deg) rotateX(-5deg);
+    filter: brightness(1.12);
+  }
+  60% {
+    transform: perspective(180px) scale(1.19) translate3d(4.2%, 0.5%, 0) rotate(3.6deg) rotateY(11deg);
+    filter: brightness(1.06);
+  }
+  85% {
+    transform: perspective(180px) scale(1.22) translate3d(-1.5%, -3%, 0) rotate(-1.8deg) rotateY(-5deg);
+    filter: brightness(1.09);
+  }
+}
+
+/* 3. Jeongjo: Confident scholar-king lean-in & poised sweeping look */
+@keyframes livingHeroJeongjo {
+  0%, 100% {
+    transform: perspective(180px) scale(1.13) translate3d(0, 0, 0) rotate(0deg) rotateY(0deg);
+  }
+  28% {
+    transform: perspective(180px) scale(1.23) translate3d(-4.2%, -3.2%, 0) rotate(-3deg) rotateY(-12deg);
+    filter: brightness(1.1);
+  }
+  55% {
+    transform: perspective(180px) scale(1.26) translate3d(0, -4.2%, 0) rotate(0.8deg) rotateX(-4deg);
+    filter: brightness(1.14);
+  }
+  82% {
+    transform: perspective(180px) scale(1.2) translate3d(4%, -2%, 0) rotate(3.1deg) rotateY(11deg);
+    filter: brightness(1.06);
+  }
+}
+
+/* 4. Gwanggaeto: Fierce imperial warhorse surge & bold commanding gaze */
+@keyframes livingHeroGwanggaeto {
+  0%, 100% {
+    transform: perspective(180px) scale(1.15) translate3d(0, 2%, 0) rotate(0deg) rotateY(0deg);
+    filter: brightness(1.02);
+  }
+  22% {
+    transform: perspective(180px) scale(1.26) translate3d(3.5%, -5%, 0) rotate(3.4deg) rotateY(12deg);
+    filter: brightness(1.14);
   }
   48% {
-    transform: scale(1.095) translate3d(-0.6%, -2.4%, 0) rotate(-0.8deg);
+    transform: perspective(180px) scale(1.17) translate3d(-2%, 1.5%, 0) rotate(-2deg) rotateY(-6deg);
+    filter: brightness(1.04);
   }
-  72% {
-    transform: scale(1.13) translate3d(-2%, -1.2%, 0) rotate(-1.7deg);
-  }
-  88% {
-    transform: scale(1.105) translate3d(0.8%, -0.6%, 0) rotate(0.7deg);
+  74% {
+    transform: perspective(180px) scale(1.27) translate3d(-4%, -5.2%, 0) rotate(-3.6deg) rotateY(-12deg);
+    filter: brightness(1.15);
   }
 }
 
-/* Warm living candlelight glow over portrait face */
+/* 5. Yu Gwan-sun: Spirited Taegeukgi rally bounce & uplifting skyward poise */
+@keyframes livingHeroYuGwanSun {
+  0%, 100% {
+    transform: perspective(180px) scale(1.13) translate3d(0, 1.5%, 0) rotate(-1deg) rotateY(-4deg);
+    filter: brightness(1.02);
+  }
+  26% {
+    transform: perspective(180px) scale(1.23) translate3d(3.8%, -4.8%, 0) rotate(3.2deg) rotateY(10deg);
+    filter: brightness(1.12);
+  }
+  52% {
+    transform: perspective(180px) scale(1.16) translate3d(0.5%, 0.5%, 0) rotate(0.5deg) rotateY(2deg);
+    filter: brightness(1.05);
+  }
+  78% {
+    transform: perspective(180px) scale(1.24) translate3d(-3.5%, -4.5%, 0) rotate(-3.2deg) rotateY(-10deg);
+    filter: brightness(1.13);
+  }
+}
+
+/* Dynamic warm shifting light across the living painting */
 .living-warmth-glow {
   position: absolute;
-  inset: 0;
+  inset: -15%;
   pointer-events: none;
   background: radial-gradient(
     circle at 50% 34%,
-    rgba(255, 224, 152, 0.22),
-    transparent 62%
+    rgba(255, 224, 152, 0.34),
+    transparent 58%
   );
   mix-blend-mode: screen;
-  opacity: 0.45;
-  animation: livingWarmthPulse 4.2s ease-in-out var(--living-delay, 0s) infinite;
+  opacity: 0.55;
+  animation: livingWarmthShift 3.2s ease-in-out var(--living-delay, 0s) infinite;
 }
 
-@keyframes livingWarmthPulse {
-  0%, 100% { opacity: 0.3; }
-  50% { opacity: 0.72; }
+@keyframes livingWarmthShift {
+  0%, 100% {
+    opacity: 0.32;
+    transform: translate3d(-10%, 4%, 0) scale(0.95);
+  }
+  50% {
+    opacity: 0.85;
+    transform: translate3d(10%, -8%, 0) scale(1.15);
+  }
 }
 
-/* Museum glass diagonal sheen sweeping gently across the portrait frame */
+/* Crisp museum glass sheen sweeping faster & brighter */
 .living-glass-sheen {
   position: absolute;
-  inset: -40%;
+  inset: -45%;
   pointer-events: none;
   background: linear-gradient(
     118deg,
-    transparent 40%,
-    rgba(255, 244, 212, 0.24) 50%,
-    transparent 60%
+    transparent 38%,
+    rgba(255, 248, 224, 0.34) 50%,
+    transparent 62%
   );
-  transform: translateX(-110%);
-  animation: livingGlassSweep 6.8s ease-in-out var(--living-delay, 0s) infinite;
+  transform: translateX(-115%);
+  animation: livingGlassSweep 4.4s ease-in-out var(--living-delay, 0s) infinite;
 }
 
 @keyframes livingGlassSweep {
-  0%, 62%, 100% {
-    transform: translateX(-115%);
+  0%, 46%, 100% {
+    transform: translateX(-120%);
     opacity: 0;
   }
-  74% {
-    opacity: 0.9;
+  64% {
+    opacity: 1;
   }
-  92% {
-    transform: translateX(115%);
+  88% {
+    transform: translateX(120%);
     opacity: 0;
   }
 }
 
-/* Era-authentic atmospheric particles floating inside the picture frame */
+/* 5 lively era-authentic particles floating inside the picture frame */
 .living-particles {
   position: absolute;
   inset: 0;
@@ -3297,92 +3397,115 @@ button:focus-visible {
 
 .living-particle {
   position: absolute;
-  font-size: 9px;
+  font-size: 10.5px;
   font-weight: 800;
-  color: var(--living-tint, rgba(246, 212, 126, 0.85));
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+  color: var(--living-tint, rgba(246, 212, 126, 0.94));
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
   opacity: 0;
   will-change: transform, opacity;
 }
 
 .living-frame-strip .living-particle {
-  font-size: 7.5px;
+  font-size: 8.5px;
 }
 
 .living-particle.lp-1 {
-  left: 16%;
-  bottom: 6%;
-  animation: livingFloatUp 4.6s ease-in-out var(--living-delay, 0s) infinite;
+  left: 12%;
+  bottom: 4%;
+  animation: livingFloatUp 3.2s ease-in-out var(--living-delay, 0s) infinite;
 }
 
 .living-particle.lp-2 {
-  right: 14%;
-  bottom: 14%;
-  animation: livingFloatUp 5.4s ease-in-out calc(var(--living-delay, 0s) - 1.8s) infinite;
+  right: 12%;
+  bottom: 10%;
+  animation: livingFloatUp 3.7s ease-in-out calc(var(--living-delay, 0s) - 1.1s) infinite;
 }
 
 .living-particle.lp-3 {
-  left: 52%;
-  bottom: 4%;
-  animation: livingFloatUp 6.1s ease-in-out calc(var(--living-delay, 0s) - 3.1s) infinite;
+  left: 48%;
+  bottom: 2%;
+  animation: livingFloatUp 4.1s ease-in-out calc(var(--living-delay, 0s) - 2.2s) infinite;
+}
+
+.living-particle.lp-4 {
+  left: 28%;
+  bottom: 14%;
+  animation: livingFloatUp 3.5s ease-in-out calc(var(--living-delay, 0s) - 0.6s) infinite;
+}
+
+.living-particle.lp-5 {
+  right: 26%;
+  bottom: 6%;
+  animation: livingFloatUp 3.9s ease-in-out calc(var(--living-delay, 0s) - 2.8s) infinite;
 }
 
 .living-particle.lp-snow,
 .living-particle.lp-petal {
   bottom: auto;
-  top: -10%;
+  top: -12%;
   animation-name: livingDriftDown;
 }
 
 @keyframes livingFloatUp {
   0% {
-    transform: translate3d(0, 8px, 0) scale(0.75);
+    transform: translate3d(-4px, 10px, 0) scale(0.75);
     opacity: 0;
   }
-  20% {
-    opacity: 0.88;
+  18% {
+    opacity: 0.98;
   }
-  78% {
-    opacity: 0.72;
+  75% {
+    opacity: 0.85;
   }
   100% {
-    transform: translate3d(6px, -46px, 0) scale(1.05);
+    transform: translate3d(10px, -58px, 0) scale(1.18);
     opacity: 0;
   }
 }
 
 @keyframes livingDriftDown {
   0% {
-    transform: translate3d(-4px, -6px, 0) rotate(0deg) scale(0.8);
+    transform: translate3d(-8px, -8px, 0) rotate(0deg) scale(0.8);
     opacity: 0;
   }
   18% {
-    opacity: 0.9;
+    opacity: 0.98;
   }
-  80% {
-    opacity: 0.75;
+  78% {
+    opacity: 0.88;
   }
   100% {
-    transform: translate3d(8px, 58px, 0) rotate(140deg) scale(0.95);
+    transform: translate3d(14px, 68px, 0) rotate(200deg) scale(1.08);
     opacity: 0;
   }
 }
 
-/* Ornate antique gilt frame inner bezel */
+/* Ornate antique gilt frame inner bezel with breathing gold aura on active hero */
 .living-frame-bezel {
   position: absolute;
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
   box-shadow:
-    inset 0 0 0 1.5px rgba(232, 192, 102, 0.55),
+    inset 0 0 0 1.5px rgba(232, 192, 102, 0.58),
     inset 0 0 10px rgba(0, 0, 0, 0.52);
 }
 
 .living-frame.is-active .living-frame-bezel {
-  box-shadow:
-    inset 0 0 0 2px rgba(246, 214, 130, 0.92),
-    inset 0 0 12px rgba(213, 169, 86, 0.25);
+  animation: livingFrameGlow 2.4s ease-in-out infinite;
+}
+
+@keyframes livingFrameGlow {
+  0%, 100% {
+    box-shadow:
+      inset 0 0 0 2px rgba(246, 214, 130, 0.85),
+      inset 0 0 12px rgba(213, 169, 86, 0.28);
+  }
+  50% {
+    box-shadow:
+      inset 0 0 0 2.5px rgba(255, 234, 168, 1),
+      inset 0 0 18px rgba(246, 198, 96, 0.55);
+  }
 }
 
 /* Ensure dialogue & HUD avatar containers have zero extra padding around LivingHeroPortrait */
