@@ -108,6 +108,7 @@ function ProceduralNpcBody({
             phaseOffset={npc.position[0] * 0.7}
             npcId={npc.id}
             npcName={npc.name}
+            npcPosition={npc.position}
           />
         }
       />

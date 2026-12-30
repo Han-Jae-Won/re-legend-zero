@@ -3933,4 +3933,339 @@ button:focus-visible {
   font-weight: 700;
 }
 
+/* ============================================================================
+   2.5D + CINEMATIC HISTORICAL CUTSCENE OVERLAY (2.35:1 WIDESCREEN LETTERBOX)
+   ============================================================================ */
+.cutscene-cinema-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: #05070c;
+  color: var(--hanji-light);
+  animation: cutsceneFadeIn 0.45s ease-out both;
+  cursor: pointer;
+}
+
+@keyframes cutsceneFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.cutscene-letterbox {
+  height: clamp(54px, 11vh, 96px);
+  background: #04060a;
+  border-color: rgba(213, 169, 86, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 clamp(18px, 4vw, 48px);
+  z-index: 3;
+}
+
+.cutscene-letterbox.top {
+  border-bottom: 1px solid rgba(213, 169, 86, 0.28);
+}
+
+.cutscene-letterbox.bottom {
+  border-top: 1px solid rgba(213, 169, 86, 0.28);
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+
+.cutscene-cinema-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  letter-spacing: 0.14em;
+  color: var(--royal-gold);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.cutscene-skip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(213, 169, 86, 0.15);
+  border: 1px solid rgba(213, 169, 86, 0.5);
+  color: #ffe8a6;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cutscene-stage {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px clamp(20px, 5vw, 72px);
+}
+
+.cutscene-backdrop-25d {
+  position: absolute;
+  inset: -6%;
+  background-size: cover;
+  background-position: center;
+  filter: saturate(0.85) brightness(0.42) contrast(1.1);
+  animation: cutsceneKenBurns 7.2s ease-out forwards;
+}
+
+@keyframes cutsceneKenBurns {
+  0% {
+    transform: scale(1.02) translate3d(-1.2%, 0.6%, 0);
+  }
+  100% {
+    transform: scale(1.14) translate3d(1.4%, -1.0%, 0);
+  }
+}
+
+.cutscene-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(10, 14, 24, 0.25) 0%,
+    rgba(5, 7, 12, 0.86) 80%
+  );
+}
+
+.cutscene-light-ray {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    118deg,
+    transparent 20%,
+    color-mix(in srgb, var(--cutscene-accent, #e0b45c) 18%, transparent) 48%,
+    transparent 74%
+  );
+  pointer-events: none;
+}
+
+.cutscene-content-grid {
+  position: relative;
+  z-index: 2;
+  max-width: 980px;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(170px, 240px) 1fr;
+  gap: clamp(20px, 4vw, 44px);
+  align-items: center;
+}
+
+.cutscene-portrait-frame {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid color-mix(in srgb, var(--cutscene-accent, #e0b45c) 75%, white);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.72),
+    0 0 36px color-mix(in srgb, var(--cutscene-accent, #e0b45c) 28%, transparent);
+  animation: cutscenePortraitFloat 6.8s ease-out forwards;
+}
+
+@keyframes cutscenePortraitFloat {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(-6px) scale(1.04);
+  }
+}
+
+.cutscene-portrait-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cutscene-seal-stamp {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  background: rgba(168, 38, 32, 0.92);
+  border: 1.5px solid #ffd59e;
+  color: #fff6e6;
+  font-family: var(--font-serif);
+  font-size: 18px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+.cutscene-text-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: cutsceneTextRise 0.85s ease-out 0.15s both;
+}
+
+@keyframes cutsceneTextRise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.cutscene-era-tag {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cutscene-accent, #e0b45c) 18%, rgba(10, 14, 24, 0.85));
+  border: 1px solid color-mix(in srgb, var(--cutscene-accent, #e0b45c) 60%, transparent);
+  color: #ffe8a8;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.cutscene-chapter-banner {
+  font-size: 12.5px;
+  color: var(--hanji-muted);
+  letter-spacing: 0.05em;
+}
+
+.cutscene-title {
+  font-family: var(--font-serif);
+  font-size: clamp(24px, 3.8vw, 40px);
+  font-weight: 800;
+  line-height: 1.2;
+  color: #fff6e3;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.65);
+  margin: 0;
+}
+
+.cutscene-subtitle {
+  font-size: clamp(13px, 1.6vw, 15.5px);
+  color: #e4d8c0;
+  line-height: 1.55;
+  margin: 0;
+}
+
+.cutscene-quote {
+  margin: 6px 0 0;
+  padding: 12px 16px;
+  border-left: 3px solid var(--cutscene-accent, #e0b45c);
+  background: rgba(12, 16, 26, 0.68);
+  border-radius: 0 10px 10px 0;
+  font-family: var(--font-serif);
+  font-size: clamp(13.5px, 1.7vw, 16.5px);
+  line-height: 1.65;
+  color: #ffe8b0;
+}
+
+.cutscene-progress-track {
+  width: min(560px, 88vw);
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+
+.cutscene-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #d5a956, #ffe5a3);
+  transition: width 80ms linear;
+}
+
+.cutscene-hint-copy {
+  font-size: 11px;
+  color: rgba(246, 239, 226, 0.56);
+  letter-spacing: 0.04em;
+}
+
+/* Atmosphere, Weather, Low-Spec 3D & Cutscene Demo Studio Panel */
+.atmosphere-studio-card {
+  margin-top: 10px;
+  padding: 12px 13px;
+  border-radius: 12px;
+  background: rgba(16, 24, 38, 0.72);
+  border: 1px solid rgba(90, 210, 184, 0.34);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.atmosphere-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.atmosphere-row-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--hanji-muted);
+  min-width: 62px;
+}
+
+.atmosphere-chip {
+  padding: 4px 9px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--hanji-light);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.atmosphere-chip:hover {
+  background: rgba(213, 169, 86, 0.18);
+  border-color: rgba(213, 169, 86, 0.55);
+}
+
+.atmosphere-chip.active {
+  background: rgba(213, 169, 86, 0.25);
+  border-color: #f5cc66;
+  color: #ffe8a6;
+}
+
+@media (max-width: 680px) {
+  .cutscene-content-grid {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+  .cutscene-portrait-frame {
+    width: 150px;
+    margin: 0 auto;
+  }
+  .cutscene-era-tag {
+    align-self: center;
+  }
+}
+
+
 

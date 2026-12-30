@@ -18,6 +18,7 @@ interface RealisticJoseonCharacterProps {
   isPlayer?: boolean;
   npcId?: string;
   npcName?: string;
+  npcPosition?: [number, number, number];
 }
 
 const SKIN_TONES: Record<CharacterArchetype, string> = {
@@ -364,6 +365,7 @@ export function RealisticJoseonCharacter({
   isPlayer = false,
   npcId,
   npcName,
+  npcPosition,
 }: RealisticJoseonCharacterProps) {
   const rootRef = useRef<THREE.Group>(null);
   const skirtRef = useRef<THREE.Group>(null);
@@ -390,6 +392,9 @@ export function RealisticJoseonCharacter({
   const moveBlendRef = useRef(0);
   const sprintBlendRef = useRef(0);
   const talkBlendRef = useRef(0);
+  const bowBlendRef = useRef(0);
+  const bowTimerRef = useRef(0);
+  const wasNearRef = useRef(false);
   const nextBlinkRef = useRef(2.4 + (Math.abs(phaseOffset * 1.7) % 2.8));
   const blinkProgressRef = useRef(-1);
 
@@ -492,6 +497,27 @@ export function RealisticJoseonCharacter({
     );
     const tb = talkBlendRef.current;
 
+    // Proximity-triggered traditional Joseon greeting bow (인사 / 공수 배례)
+    if (!isPlayer && npcPosition) {
+      const [px, , pz] = storeState.playerPosition;
+      const dist = Math.hypot(px - npcPosition[0], pz - npcPosition[2]);
+      const isNear = dist < 5.0 && !dlg;
+      if (isNear && !wasNearRef.current) {
+        bowTimerRef.current = 1.65; // Trigger 1.65s respectful bow greeting
+      }
+      wasNearRef.current = dist < 6.4;
+      if (bowTimerRef.current > 0) {
+        bowTimerRef.current = Math.max(0, bowTimerRef.current - dt);
+      }
+      const bowTarget = bowTimerRef.current > 0.25 ? 1 : 0;
+      bowBlendRef.current = THREE.MathUtils.lerp(
+        bowBlendRef.current,
+        bowTarget,
+        Math.min(1, dt * 4.8)
+      );
+    }
+    const bb = bowBlendRef.current;
+
     idleTimeRef.current += dt;
     const it = idleTimeRef.current;
     stridePhaseRef.current += dt * (2.2 + mb * (5.6 + sb * 3.8));
@@ -516,11 +542,12 @@ export function RealisticJoseonCharacter({
         Math.sin(it * 0.72) * 0.012 * (1 - mb);
     }
 
-    // 2. Torso counter-twist, sprinting forward lean, breathing & dialogue attentiveness
+    // 2. Torso counter-twist, sprinting forward lean, breathing, greeting bow & dialogue attentiveness
     if (torsoRef.current) {
       const walkTwist = sinT * (0.095 + sb * 0.045);
-      const idleSwayY = Math.sin(it * 0.62) * 0.028;
+      const idleSwayY = Math.sin(it * 0.62) * 0.028 * (1 - bb);
       const talkLean = Math.sin(it * 2.4) * 0.025 + 0.045;
+      const greetingBowX = bb * 0.27;
       torsoRef.current.rotation.y = THREE.MathUtils.lerp(
         idleSwayY,
         walkTwist,
@@ -528,19 +555,20 @@ export function RealisticJoseonCharacter({
       );
       torsoRef.current.rotation.x =
         mb * (0.055 + sb * 0.13) +
-        (1 - mb) * (Math.sin(it * 1.65) * 0.014 + tb * talkLean);
+        (1 - mb) * (Math.sin(it * 1.65) * 0.014 + tb * talkLean + greetingBowX);
 
       const breath = 1 + Math.sin(it * 1.65) * 0.011;
       torsoRef.current.scale.set(breath, 1 + Math.sin(it * 1.65) * 0.005, breath);
     }
 
-    // 3. Head stabilization, organic multi-harmonic idle glance & dialogue nod
+    // 3. Head stabilization, organic multi-harmonic idle glance, greeting bow & dialogue nod
     if (headRef.current) {
       const walkHeadY = -sinT * 0.042;
       const idleLookY =
-        Math.sin(it * 0.55) * 0.075 + Math.sin(it * 0.23 + 1.2) * 0.045;
+        (Math.sin(it * 0.55) * 0.075 + Math.sin(it * 0.23 + 1.2) * 0.045) *
+        (1 - bb);
       const talkNodX = Math.sin(it * 3.1) * 0.048 - 0.02;
-      const idleHeadX = Math.sin(it * 0.85) * 0.022;
+      const idleHeadX = Math.sin(it * 0.85) * 0.022 + bb * 0.2;
 
       headRef.current.rotation.y = THREE.MathUtils.lerp(
         idleLookY * (1 - tb * 0.65),
@@ -553,7 +581,7 @@ export function RealisticJoseonCharacter({
         mb
       );
       headRef.current.rotation.z =
-        Math.sin(it * 0.42 + 0.5) * 0.025 * (1 - mb) +
+        Math.sin(it * 0.42 + 0.5) * 0.025 * (1 - mb) * (1 - bb) +
         Math.sin(it * 1.7) * 0.02 * tb;
     }
 

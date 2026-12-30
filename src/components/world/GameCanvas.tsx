@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import * as THREE from "three";
+import { useGameStore } from "@/store/gameStore";
 import { GyeongbokgungWorld } from "./GyeongbokgungWorld";
 import { MissionEffects3D } from "./MissionEffects3D";
 import { PalaceNpcs } from "./PalaceNpcs";
@@ -10,6 +11,8 @@ import { SejongController } from "./SejongCharacter";
 
 export function GameCanvas() {
   const [webglError, setWebglError] = useState(false);
+  const graphicsQuality = useGameStore((s) => s.graphicsQuality);
+  const isLowSpec = graphicsQuality === "low";
 
   if (webglError) {
     return (
@@ -40,11 +43,12 @@ export function GameCanvas() {
   return (
     <div className="canvas-layer" id="gyeongbokgung-canvas-container">
       <Canvas
-        shadows="soft"
-        dpr={[1, 2]}
+        shadows={isLowSpec ? false : "soft"}
+        dpr={isLowSpec ? [0.85, 1.15] : [1, 2]}
         camera={{ position: [0, 7.5, 30], fov: 48, near: 0.2, far: 260 }}
         gl={{
           antialias: true,
+          powerPreference: "high-performance",
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.12,
         }}

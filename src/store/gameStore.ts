@@ -138,6 +138,22 @@ export interface SkillPulseEvent {
   effectText: string;
 }
 
+export type LightingMode = "auto" | "dawn" | "day" | "sunset" | "night";
+export type WeatherMode = "auto" | "clear" | "rain" | "snow" | "fog" | "wind";
+export type GraphicsQuality = "low" | "high";
+
+export interface HistoricalCutsceneEvent {
+  id: number;
+  heroId: HeroId;
+  eraLabel: string;
+  chapterBanner: string;
+  title: string;
+  subtitle: string;
+  quote: string;
+  portrait: string;
+  accentColor: string;
+}
+
 interface GameStoreState {
   // Active Hero Chapter
   selectedHeroId: HeroId;
@@ -153,6 +169,12 @@ interface GameStoreState {
   isHydrated: boolean;
   lastSavedAt: string | null;
   onboardingDismissed: boolean;
+
+  // Atmosphere, Lighting, Weather, Low-Spec 3D & Cinematic Cutscene
+  lightingMode: LightingMode;
+  weatherMode: WeatherMode;
+  graphicsQuality: GraphicsQuality;
+  activeCutscene: HistoricalCutsceneEvent | null;
 
   // Player transform
   playerPosition: [number, number, number];
@@ -201,6 +223,11 @@ interface GameStoreState {
   // Actions
   hydrateFromStorage: () => Promise<void>;
   toggleLocale: () => void;
+  setLightingMode: (mode: LightingMode) => void;
+  setWeatherMode: (mode: WeatherMode) => void;
+  setGraphicsQuality: (quality: GraphicsQuality) => void;
+  triggerHistoricalCutscene: (heroId?: HeroId) => void;
+  dismissCutscene: () => void;
   finishIntro: () => void;
   quickStartPlay: () => void;
   replayIntro: () => void;
@@ -278,6 +305,67 @@ function applyStatDelta(
 let toastCounter = 0;
 let heroSelectSeq = 0;
 
+const HERO_CUTSCENES: Record<
+  HeroId,
+  Omit<HistoricalCutsceneEvent, "id">
+> = {
+  sejong: {
+    heroId: "sejong",
+    eraLabel: "AD 1446 · 세종 28년 9월",
+    chapterBanner: "제1장 역사 시네마틱 · 훈민정음 해례본 반포",
+    title: "나랏말싸미 듕귁에 달아",
+    subtitle: "경복궁 근정전 새벽 햇살 아래, 만백성이 제 뜻을 펴는 새 문자가 열리다",
+    quote:
+      "어린 백성이 제 뜻을 펴지 못함이 가엾어, 새로 스물여덟 글자를 만드니 사람마다 쉽게 익혀 날마다 쓰게 하고자 할 따름이니라.",
+    portrait: "/images/portraits/sejong.jpg",
+    accentColor: "#e0b45c",
+  },
+  yisunsin: {
+    heroId: "yisunsin",
+    eraLabel: "AD 1592 · 선조 25년 7월",
+    chapterBanner: "제2장 역사 시네마틱 · 한산도 대첩 학익진",
+    title: "필사즉생 필생즉사(必死則生 必生則死)",
+    subtitle: "남해 안개를 가르고 출격하는 철갑 거북선과 학의 날개 진형",
+    quote:
+      "신에게는 아직 열두 척의 배가 남아 있사옵니다. 내가 살아 있는 한 적이 감히 우리 바다를 업신여기지 못하리라!",
+    portrait: "/images/portraits/yisunsin.jpg",
+    accentColor: "#4db8e8",
+  },
+  jeongjo: {
+    heroId: "jeongjo",
+    eraLabel: "AD 1796 · 정조 20년 9월",
+    chapterBanner: "제3장 역사 시네마틱 · 수원 화성 낙성연",
+    title: "백성의 땀을 덜어주는 참된 실학",
+    subtitle: "단풍 든 수원 화성 위, 정약용의 거중기와 공정한 품삯으로 빚어낸 새 조선",
+    quote:
+      "과인은 백성의 피눈물 위에 성을 쌓지 않을 것이다. 실학과 규장각의 지혜로 만백성이 존엄한 새 시대를 열리라.",
+    portrait: "/images/portraits/jeongjo.jpg",
+    accentColor: "#e89248",
+  },
+  gwanggaeto: {
+    heroId: "gwanggaeto",
+    eraLabel: "AD 391 · 고구려 영락 원년",
+    chapterBanner: "제4장 역사 시네마틱 · 요동 평정과 영락 대제국",
+    title: "하늘 아래 영원한 기쁨, 영락(永樂)",
+    subtitle: "설원 국내성의 화로 불꽃을 뒤로하고 만주 벌판을 가르는 개마무사",
+    quote:
+      "고구려의 기상은 결코 얼어붙지 않는다. 요동에서 만주까지 우리 겨레의 당당한 새 역사를 쓰리라!",
+    portrait: "/images/portraits/gwanggaeto.jpg",
+    accentColor: "#d95b48",
+  },
+  yugwansun: {
+    heroId: "yugwansun",
+    eraLabel: "AD 1919 · 4월 1일 아우내 장터",
+    chapterBanner: "제5장 역사 시네마틱 · 아우내 만세의 횃불",
+    title: "대한독립 만세, 꺼지지 않는 불꽃",
+    subtitle: "벚꽃 흩날리는 장터 한복판, 수천 군중의 손에 들린 태극기의 물결",
+    quote:
+      "나라에 바칠 목숨이 오직 하나밖에 없는 것이 소녀의 유일한 슬픔입니다. 대한독립 만세!",
+    portrait: "/images/portraits/yugwansun.jpg",
+    accentColor: "#f07596",
+  },
+};
+
 export const useGameStore = create<GameStoreState>((set, get) => ({
   selectedHeroId: "sejong",
   savedHeroSummary: {},
@@ -289,6 +377,11 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   isHydrated: false,
   lastSavedAt: null,
   onboardingDismissed: false,
+
+  lightingMode: "auto",
+  weatherMode: "auto",
+  graphicsQuality: "high",
+  activeCutscene: null,
 
   playerPosition: [...DEFAULT_SPAWN],
   playerRotationY: DEFAULT_ROT_Y,
@@ -429,6 +522,60 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         ? "Global Mode: English UI & Subtitles Enabled"
         : "한국어 모드로 전환되었습니다."
     );
+  },
+
+  setLightingMode: (mode) => {
+    soundEngine.playClick();
+    set({ lightingMode: mode });
+    const labels: Record<LightingMode, string> = {
+      auto: "조명: 시대 자동 연동",
+      dawn: "🌅 조명 전환: 새벽 햇살 & 궁궐 등롱",
+      day: "☀️ 조명 전환: 청명한 낮",
+      sunset: "🌇 조명 전환: 황금 노을",
+      night: "🕯️ 조명 전환: 야간 조명 & 흔들리는 촛불",
+    };
+    get().pushToast(labels[mode]);
+  },
+
+  setWeatherMode: (mode) => {
+    soundEngine.playClick();
+    set({ weatherMode: mode });
+    const labels: Record<WeatherMode, string> = {
+      auto: "날씨: 시대 기본 환경",
+      clear: "☀️ 날씨 전환: 맑음",
+      rain: "🌧️ 날씨 전환: 3D 빗줄기 (우천)",
+      snow: "❄️ 날씨 전환: 함박눈 (설경)",
+      fog: "🌫️ 날씨 전환: 짙은 안개 (해무)",
+      wind: "🍃 날씨 전환: 휘몰아치는 바람결",
+    };
+    get().pushToast(labels[mode]);
+  },
+
+  setGraphicsQuality: (quality) => {
+    soundEngine.playClick();
+    set({ graphicsQuality: quality });
+    get().pushToast(
+      quality === "low"
+        ? "⚡ 저사양 3D 최적화 모드 활성화 (경량 그림자·파티클 절감 · 60fps 우선)"
+        : "✨ 고화질 3D 렌더링 모드 활성화 (소프트 섀도우·고밀도 날씨)"
+    );
+  },
+
+  triggerHistoricalCutscene: (heroId) => {
+    const targetHero = heroId ?? get().selectedHeroId;
+    const base = HERO_CUTSCENES[targetHero] ?? HERO_CUTSCENES.sejong;
+    set({
+      activeDrawer: "none",
+      activeCutscene: {
+        id: Date.now(),
+        ...base,
+      },
+    });
+  },
+
+  dismissCutscene: () => {
+    soundEngine.stopSpeech();
+    set({ activeCutscene: null });
   },
 
   finishIntro: () => {
