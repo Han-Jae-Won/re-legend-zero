@@ -584,23 +584,30 @@ export function GameHud() {
 
             {/* Top-Right: Single-Row Non-Overlapping Toolbar + Desktop Minimap */}
             <div className="hud-top-right">
-              <div className="royal-panel hud-toolbar hud-interactive">
+              <div
+                className="royal-panel hud-toolbar hud-interactive"
+                onPointerDown={(e) => e.stopPropagation()}
+                onMouseDown={(e) => e.stopPropagation()}
+              >
+                <button
+                  id="btn-return-title"
+                  type="button"
+                  className="btn-ghost toolbar-btn"
+                  title="메인 페이지로"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    returnToTitle();
+                  }}
+                >
+                  <Home size={15} />
+                  <span className="toolbar-label toolbar-label-wide">메인</span>
+                </button>
                 {lastSavedAt && (
                   <span className="save-badge" title="IndexedDB 자동 저장 활성">
                     <span className="save-dot" />
                     <span className="toolbar-label toolbar-label-wide">자동저장</span>
                   </span>
                 )}
-                <button
-                  id="btn-return-title"
-                  type="button"
-                  className="btn-ghost toolbar-btn"
-                  title="메인 페이지로"
-                  onClick={returnToTitle}
-                >
-                  <Home size={15} />
-                  <span className="toolbar-label toolbar-label-wide">메인</span>
-                </button>
                 <button
                   id="btn-open-heroes"
                   type="button"

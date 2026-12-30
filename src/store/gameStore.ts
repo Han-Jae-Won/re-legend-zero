@@ -614,26 +614,80 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const seq = ++heroSelectSeq;
     const state = get();
     const prevHeroId = state.selectedHeroId;
-
-    // Immediately reflect card selection in UI so clicks never feel lagged or dropped
-    if (prevHeroId !== heroId) {
-      set({ selectedHeroId: heroId });
-    }
-
-    // Save previous hero before switching if already playing
-    if (state.hasStarted && prevHeroId !== heroId) {
-      await state.persistNow();
-    }
-
     const chapter = getHeroChapter(heroId);
-    const saved = options?.forceNew
-      ? null
-      : await loadFromIndexedDb(slotKeyForHero(heroId));
 
-    // Bail if user clicked another hero card while IndexedDB was loading
-    if (seq !== heroSelectSeq) return;
+    // Save previous hero in the background before switching if already playing
+    if (state.hasStarted && prevHeroId !== heroId) {
+      const prevPayload = state.exportSavePayload();
+      void saveToIndexedDb(prevPayload, slotKeyForHero(prevHeroId));
+    }
+
+    // Fast path: forceNew / starting fresh immediately transitions UI synchronously
+    if (options?.forceNew) {
+      soundEngine.playClick();
+      const nowIso = new Date().toISOString();
+      set((s) => ({
+        selectedHeroId: heroId,
+        showIntro: false,
+        hasStarted: options.startPlaying ? true : s.hasStarted,
+        hasSavedData: Boolean(options.startPlaying),
+        lastSavedAt: options.startPlaying ? nowIso : null,
+        playerPosition: [...DEFAULT_SPAWN],
+        playerRotationY: DEFAULT_ROT_Y,
+        teleportNonce: s.teleportNonce + 1,
+        currentAct: 1,
+        stats: { ...chapter.initialStats },
+        historyAlignment: 0,
+        completedSceneIds: [],
+        talkedNpcIds: [],
+        inspectedRelicIds: [],
+        completedQuestIds: [],
+        chronicle: [],
+        endingSeen: false,
+        activeDialogue: null,
+        activeDrawer: "none",
+        activeMiniGame: null,
+        activeCutscene: null,
+        nearbyInteractable: null,
+      }));
+
+      if (options.startPlaying) {
+        get().unlockAchievement("first_regression");
+        get().pushToast(
+          `${chapter.heroName} 챕터 시작 · ${chapter.locationLabel}`
+        );
+        // Clear old slot & persist new fresh state in background (never blocks UI entry)
+        void clearIndexedDb(slotKeyForHero(heroId)).then(() => {
+          if (seq === heroSelectSeq) {
+            void get().persistNow();
+          }
+        });
+      } else {
+        void clearIndexedDb(slotKeyForHero(heroId));
+      }
+      return;
+    }
+
+    // Synchronously reflect card selection + known saved summary so buttons never shift late
+    const knownSummary = state.savedHeroSummary[heroId];
+    set((s) => ({
+      selectedHeroId: heroId,
+      hasSavedData: Boolean(knownSummary),
+      lastSavedAt: knownSummary?.savedAt ?? null,
+      currentAct: knownSummary?.currentAct ?? 1,
+      showIntro: options?.startPlaying ? false : s.showIntro,
+      hasStarted: options?.startPlaying ? true : s.hasStarted,
+      activeDialogue: options?.startPlaying ? null : s.activeDialogue,
+      activeDrawer: options?.startPlaying ? "none" : s.activeDrawer,
+      nearbyInteractable: options?.startPlaying ? null : s.nearbyInteractable,
+    }));
 
     soundEngine.playClick();
+
+    const saved = await loadFromIndexedDb(slotKeyForHero(heroId));
+
+    // Bail if user clicked another hero card, started playing, or returned to title while loading
+    if (seq !== heroSelectSeq) return;
 
     if (saved && saved.schemaVersion === 1) {
       soundEngine.setMuted(saved.audioMuted);
@@ -659,15 +713,11 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         nearbyInteractable: null,
       });
     } else {
-      if (options?.forceNew) {
-        await clearIndexedDb(slotKeyForHero(heroId));
-        if (seq !== heroSelectSeq) return;
-      }
       set({
         selectedHeroId: heroId,
         hasStarted: options?.startPlaying ? true : get().hasStarted,
         hasSavedData: Boolean(options?.startPlaying),
-        lastSavedAt: null,
+        lastSavedAt: options?.startPlaying ? new Date().toISOString() : null,
         playerPosition: [...DEFAULT_SPAWN],
         playerRotationY: DEFAULT_ROT_Y,
         teleportNonce: get().teleportNonce + 1,
@@ -687,7 +737,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     }
 
     if (options?.startPlaying) {
-      await get().persistNow();
+      void get().persistNow();
       get().unlockAchievement("first_regression");
       get().pushToast(
         `${chapter.heroName} 챕터 시작 · ${chapter.locationLabel}`
@@ -705,23 +755,44 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   },
 
   continueGame: () => {
+    ++heroSelectSeq;
     soundEngine.playClick();
     const chapter = getHeroChapter(get().selectedHeroId);
-    set({ hasStarted: true, activeDrawer: "none" });
+    set({ showIntro: false, hasStarted: true, activeDrawer: "none" });
     get().unlockAchievement("first_regression");
     get().pushToast(`${chapter.heroName}의 저장된 여정을 이어갑니다.`);
   },
 
   returnToTitle: () => {
+    // Cancel any pending async hero selection so it cannot overwrite hasStarted=false
+    ++heroSelectSeq;
     soundEngine.playClick();
-    void get().persistNow();
-    set({
+    soundEngine.stopSpeech();
+
+    const state = get();
+    const payload = state.exportSavePayload();
+    const heroId = state.selectedHeroId;
+
+    // Immediately transition back to Title Screen synchronously
+    set((s) => ({
+      showIntro: false,
       hasStarted: false,
+      hasSavedData: true,
+      lastSavedAt: payload.savedAt,
+      savedHeroSummary: {
+        ...s.savedHeroSummary,
+        [heroId]: { currentAct: payload.currentAct, savedAt: payload.savedAt },
+      },
       activeDialogue: null,
       activeDrawer: "none",
       activeMiniGame: null,
+      activeCutscene: null,
+      activeMissionFx: null,
       nearbyInteractable: null,
-    });
+    }));
+
+    // Persist snapshot safely in background
+    void saveToIndexedDb(payload, slotKeyForHero(heroId));
   },
 
   setPlayerTransform: (pos, rotY) => {

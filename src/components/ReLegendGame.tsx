@@ -73,7 +73,7 @@ export function ReLegendGame() {
 
   return (
     <main className="game-shell">
-      <GameCanvas />
+      {hasStarted && <GameCanvas />}
       {showIntro && <IntroSequence />}
       <TitleScreen />
       <GameHud />
