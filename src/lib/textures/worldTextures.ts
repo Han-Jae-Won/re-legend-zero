@@ -3,7 +3,11 @@ import * as THREE from "three";
 export interface WorldTextureBundle {
   graniteGround: THREE.CanvasTexture;
   graniteBump: THREE.CanvasTexture;
+  courtyardSand: THREE.CanvasTexture;
+  courtyardSandBump: THREE.CanvasTexture;
   granitePath: THREE.CanvasTexture;
+  granitePathBump: THREE.CanvasTexture;
+  granitePathRoughness: THREE.CanvasTexture;
   terraceDeck: THREE.CanvasTexture;
   terraceDeckBump: THREE.CanvasTexture;
   carvedGranite: THREE.CanvasTexture;
@@ -23,8 +27,14 @@ export interface WorldTextureBundle {
   waterRipple: THREE.CanvasTexture;
   contactShadow: THREE.CanvasTexture;
   bark: THREE.CanvasTexture;
+  foliageLeaf: THREE.CanvasTexture;
+  willowFrond: THREE.CanvasTexture;
   taegeukgiFlag: THREE.CanvasTexture;
   silkBanner: THREE.CanvasTexture;
+  royalStandardRed: THREE.CanvasTexture;
+  royalStandardGold: THREE.CanvasTexture;
+  royalStandardWhite: THREE.CanvasTexture;
+  palacePlaque: THREE.CanvasTexture;
 }
 
 let cachedBundle: WorldTextureBundle | null = null;
@@ -140,28 +150,128 @@ export function getWorldTextures(): WorldTextureBundle {
     gBCtx.fillRect(px, py, 2, 2);
   }
 
-  // 2. Royal Central Flagstone Path (Larger ceremonial granite blocks)
-  const [pCol, pCtx] = makeCanvas(256, 512);
-  pCtx.fillStyle = "#eae4d8";
-  pCtx.fillRect(0, 0, 256, 512);
-  for (let r = 0; r < 10; r++) {
-    for (let c = 0; c < 3; c++) {
-      const x = c * (256 / 3);
-      const y = r * (512 / 10);
-      const v = 222 + Math.floor((rand() - 0.5) * 22);
-      pCtx.fillStyle = `rgb(${v + 5}, ${v}, ${v - 9})`;
-      pCtx.fillRect(x + 2, y + 2, 256 / 3 - 4, 512 / 10 - 4);
-      pCtx.fillStyle = "rgba(255, 252, 244, 0.2)";
-      pCtx.fillRect(x + 3, y + 3, 256 / 3 - 6, 2);
-      pCtx.strokeStyle = "rgba(82, 74, 62, 0.38)";
-      pCtx.lineWidth = 2.8;
-      pCtx.strokeRect(x + 1.5, y + 1.5, 256 / 3 - 3, 512 / 10 - 3);
+  // 2. Photorealistic Weathered Royal Flagstone Path (어도 박석 — Color + Bump + Specular Roughness)
+  const [pCol, pCtx] = makeCanvas(512, 512);
+  const [pBmp, pBCtx] = makeCanvas(512, 512);
+  const [pRgh, pRCtx] = makeCanvas(512, 512);
+  pCtx.fillStyle = "#cfc5b2";
+  pCtx.fillRect(0, 0, 512, 512);
+  pBCtx.fillStyle = "#3a3a3a";
+  pBCtx.fillRect(0, 0, 512, 512);
+  pRCtx.fillStyle = "#ececec";
+  pRCtx.fillRect(0, 0, 512, 512);
+
+  const pRows = 8;
+  const pCols = 4;
+  const pw = 512 / pCols;
+  const ph = 512 / pRows;
+  for (let r = 0; r < pRows; r++) {
+    const rowOff = (r % 2) * (pw * 0.42);
+    for (let c = -1; c <= pCols; c++) {
+      const x = c * pw + rowOff;
+      const y = r * ph;
+      const w = pw - 4;
+      const h = ph - 4;
+      const base = 186 + Math.floor((rand() - 0.5) * 44);
+      const warm = Math.floor((rand() - 0.35) * 18);
+      pCtx.fillStyle = `rgb(${base + warm + 6}, ${base + warm * 0.4}, ${base - 8})`;
+      pCtx.fillRect(x + 2, y + 2, w, h);
+
+      // Sun-worn smooth stone center reflection patch (lower roughness = gleaming morning highlight!)
+      const sheen = 112 + Math.floor(rand() * 48);
+      pRCtx.fillStyle = `rgb(${sheen}, ${sheen}, ${sheen})`;
+      pRCtx.fillRect(x + 5, y + 5, w - 6, h - 6);
+
+      // Raised uneven stone height per slab
+      const bh = 165 + Math.floor(rand() * 64);
+      pBCtx.fillStyle = `rgb(${bh}, ${bh}, ${bh})`;
+      pBCtx.fillRect(x + 3, y + 3, w - 2, h - 2);
+
+      // Chiseled sunlit top-left bevel & dark recessed bottom-right edge
+      pCtx.fillStyle = "rgba(255, 250, 236, 0.24)";
+      pCtx.fillRect(x + 3, y + 3, w - 4, 2.5);
+      pCtx.fillRect(x + 3, y + 3, 2.5, h - 4);
+      pCtx.fillStyle = "rgba(42, 34, 26, 0.24)";
+      pCtx.fillRect(x + 3, y + h - 1, w - 2, 2.5);
+
+      // Weathered stone stain blotches & faint earthy dust
+      for (let m = 0; m < 16; m++) {
+        const mx = x + 6 + rand() * (w - 12);
+        const my = y + 6 + rand() * (h - 12);
+        const mr = 4 + rand() * 14;
+        const g = pCtx.createRadialGradient(mx, my, 1, mx, my, mr);
+        g.addColorStop(
+          0,
+          rand() > 0.45 ? "rgba(74, 62, 48, 0.14)" : "rgba(248, 240, 224, 0.15)"
+        );
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        pCtx.fillStyle = g;
+        pCtx.beginPath();
+        pCtx.arc(mx, my, mr, 0, Math.PI * 2);
+        pCtx.fill();
+      }
+
+      // Deep dark earthy mortar joints (with subtle moss/sand tint)
+      pCtx.strokeStyle = "rgba(52, 44, 34, 0.68)";
+      pCtx.lineWidth = 4.5;
+      pCtx.strokeRect(x + 1.5, y + 1.5, pw - 3, ph - 3);
+      pBCtx.strokeStyle = "#181818";
+      pBCtx.lineWidth = 5.5;
+      pBCtx.strokeRect(x + 1.5, y + 1.5, pw - 3, ph - 3);
+      pRCtx.strokeStyle = "#ffffff";
+      pRCtx.lineWidth = 6.0;
+      pRCtx.strokeRect(x + 1.5, y + 1.5, pw - 3, ph - 3);
     }
   }
-  for (let i = 0; i < 1400; i++) {
-    pCtx.fillStyle =
-      rand() > 0.5 ? "rgba(56, 50, 44, 0.11)" : "rgba(255, 252, 245, 0.1)";
-    pCtx.fillRect(rand() * 256, rand() * 512, 1.6, 1.6);
+  // Fine granite mineral grain & quartz glint
+  for (let i = 0; i < 4200; i++) {
+    const gx = rand() * 512;
+    const gy = rand() * 512;
+    const dark = rand() > 0.48;
+    pCtx.fillStyle = dark ? "rgba(44, 38, 30, 0.15)" : "rgba(255, 250, 240, 0.14)";
+    pCtx.fillRect(gx, gy, 1.8, 1.8);
+    pBCtx.fillStyle = dark ? "rgba(60, 60, 60, 0.3)" : "rgba(235, 235, 235, 0.3)";
+    pBCtx.fillRect(gx, gy, 2, 2);
+  }
+
+  // 2B. Warm Sunlit Palace Courtyard Earth / Masato Sand (마사토 마당)
+  const [sandCol, sandCtx] = makeCanvas(512, 512);
+  const [sandBmp, sandBCtx] = makeCanvas(512, 512);
+  sandCtx.fillStyle = "#c8b596";
+  sandCtx.fillRect(0, 0, 512, 512);
+  sandBCtx.fillStyle = "#888888";
+  sandBCtx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 240; i++) {
+    const sx = rand() * 512;
+    const sy = rand() * 512;
+    const sr = 14 + rand() * 44;
+    const g = sandCtx.createRadialGradient(sx, sy, 2, sx, sy, sr);
+    g.addColorStop(
+      0,
+      rand() > 0.46 ? "rgba(148, 122, 88, 0.15)" : "rgba(244, 232, 206, 0.16)"
+    );
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    sandCtx.fillStyle = g;
+    sandCtx.beginPath();
+    sandCtx.arc(sx, sy, sr, 0, Math.PI * 2);
+    sandCtx.fill();
+
+    const bg = sandBCtx.createRadialGradient(sx, sy, 2, sx, sy, sr);
+    bg.addColorStop(0, rand() > 0.5 ? "rgba(180,180,180,0.22)" : "rgba(92,92,92,0.22)");
+    bg.addColorStop(1, "rgba(136,136,136,0)");
+    sandBCtx.fillStyle = bg;
+    sandBCtx.beginPath();
+    sandBCtx.arc(sx, sy, sr, 0, Math.PI * 2);
+    sandBCtx.fill();
+  }
+  for (let i = 0; i < 5500; i++) {
+    const px = rand() * 512;
+    const py = rand() * 512;
+    const dark = rand() > 0.5;
+    sandCtx.fillStyle = dark ? "rgba(86, 68, 46, 0.16)" : "rgba(252, 242, 222, 0.15)";
+    sandCtx.fillRect(px, py, 1.8, 1.8);
+    sandBCtx.fillStyle = dark ? "#585858" : "#c8c8c8";
+    sandBCtx.fillRect(px, py, 1.8, 1.8);
   }
 
   // 3. Carved Korean Granite Stone (Balustrades, Stairs, Lanterns, Rank Stones, Stele)
@@ -551,13 +661,159 @@ export function getWorldTextures(): WorldTextureBundle {
   sbCtx.lineWidth = 10;
   sbCtx.strokeRect(12, 12, 232, 232);
 
+  // 16. Alpha-Masked Organic Sunlit Foliage Leaf Cluster (replaces blocky green spheres!)
+  const [flCol, flCtx] = makeCanvas(256, 256);
+  flCtx.clearRect(0, 0, 256, 256);
+  // Subtle dark woody twig skeleton
+  flCtx.strokeStyle = "rgba(62, 46, 30, 0.72)";
+  flCtx.lineWidth = 4;
+  flCtx.beginPath();
+  flCtx.moveTo(128, 245);
+  flCtx.quadraticCurveTo(120, 165, 132, 92);
+  flCtx.moveTo(126, 175);
+  flCtx.quadraticCurveTo(78, 140, 44, 108);
+  flCtx.moveTo(128, 155);
+  flCtx.quadraticCurveTo(176, 128, 212, 96);
+  flCtx.stroke();
+  // Dense organic overlapping pointed leaves (neutral bright green-white so theme.treeLeaf tints cleanly)
+  for (let i = 0; i < 165; i++) {
+    const angle = rand() * Math.PI * 2;
+    const dist = Math.pow(rand(), 0.62) * 102;
+    const lx = 128 + Math.cos(angle) * dist;
+    const ly = 122 + Math.sin(angle) * dist * 0.92;
+    const rot = rand() * Math.PI * 2;
+    const len = 12 + rand() * 14;
+    const wid = 5 + rand() * 6;
+    const shade = 185 + Math.floor(rand() * 68);
+    const warm = Math.floor(rand() * 24);
+    flCtx.save();
+    flCtx.translate(lx, ly);
+    flCtx.rotate(rot);
+    flCtx.fillStyle = `rgb(${Math.min(255, shade + warm - 10)}, ${Math.min(255, shade + 10)}, ${Math.max(120, shade - 22)})`;
+    flCtx.beginPath();
+    flCtx.ellipse(0, 0, len, wid, 0, 0, Math.PI * 2);
+    flCtx.fill();
+    flCtx.restore();
+  }
+
+  // 17. Alpha-Masked Cascading Weeping Willow Fronds (수양버들)
+  const [wfCol, wfCtx] = makeCanvas(256, 512);
+  wfCtx.clearRect(0, 0, 256, 512);
+  for (let s = 0; s < 9; s++) {
+    const sx = 24 + s * 26 + (rand() - 0.5) * 10;
+    const len = 340 + rand() * 155;
+    wfCtx.strokeStyle = "rgba(88, 102, 54, 0.8)";
+    wfCtx.lineWidth = 2.2;
+    wfCtx.beginPath();
+    wfCtx.moveTo(sx, 0);
+    wfCtx.quadraticCurveTo(sx + (rand() - 0.5) * 24, len * 0.5, sx + (rand() - 0.5) * 18, len);
+    wfCtx.stroke();
+    for (let y = 14; y < len; y += 11) {
+      const side = (Math.floor(y / 11) % 2 === 0 ? 1 : -1);
+      const shade = 188 + Math.floor(rand() * 62);
+      wfCtx.save();
+      wfCtx.translate(sx + side * 6, y);
+      wfCtx.rotate(side * 0.55);
+      wfCtx.fillStyle = `rgb(${shade - 6}, ${Math.min(255, shade + 16)}, ${shade - 38})`;
+      wfCtx.beginPath();
+      wfCtx.ellipse(0, 0, 11, 3.2, 0, 0, Math.PI * 2);
+      wfCtx.fill();
+      wfCtx.restore();
+    }
+  }
+
+  // 18. Ornate Joseon Ceremonial Royal Standards (의장기 — Red/Indigo, Imperial Gold, White Guard)
+  const makeRoyalStandard = (
+    bgTop: string,
+    bgBot: string,
+    borderCol: string,
+    accentCol: string,
+    glyph: string
+  ) => {
+    const [c, ctx] = makeCanvas(256, 384);
+    const g = ctx.createLinearGradient(0, 0, 0, 384);
+    g.addColorStop(0, bgTop);
+    g.addColorStop(1, bgBot);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 256, 384);
+    // Silk weave vertical drape shading
+    for (let x = 0; x < 256; x += 2) {
+      const wave = Math.sin((x / 256) * Math.PI * 5);
+      ctx.fillStyle =
+        wave > 0
+          ? `rgba(255,255,255,${wave * 0.11})`
+          : `rgba(10,6,4,${-wave * 0.14})`;
+      ctx.fillRect(x, 0, 2, 384);
+    }
+    // Ornate flame/cloud double border
+    ctx.strokeStyle = borderCol;
+    ctx.lineWidth = 14;
+    ctx.strokeRect(10, 10, 236, 364);
+    ctx.strokeStyle = accentCol;
+    ctx.lineWidth = 3.5;
+    ctx.strokeRect(24, 24, 208, 336);
+    // Central sacred medallion (dragon/phoenix/sun aura)
+    ctx.beginPath();
+    ctx.arc(128, 178, 66, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(18, 12, 8, 0.28)";
+    ctx.fill();
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = accentCol;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(128, 178, 52, 0, Math.PI * 2);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = borderCol;
+    ctx.stroke();
+    // Stylized calligraphy/seal emblem
+    ctx.fillStyle = accentCol;
+    ctx.font = "900 72px serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(glyph, 128, 182);
+    // Bottom fringe stripes
+    for (let x = 18; x < 238; x += 18) {
+      ctx.fillStyle = accentCol;
+      ctx.fillRect(x, 358, 9, 24);
+    }
+    return toTiledTexture(c, 1, 1, true);
+  };
+
+  const royalStandardRed = makeRoyalStandard("#9d2420", "#691412", "#26466d", "#f0c96e", "龍");
+  const royalStandardGold = makeRoyalStandard("#d8a83e", "#a47420", "#8e221d", "#241914", "王");
+  const royalStandardWhite = makeRoyalStandard("#efe7d6", "#d4c8b2", "#9e2b24", "#1d3d6e", "義");
+
+  // 19. Authentic Gold-on-Ebony Calligraphic Palace Plaque (근정전 현판)
+  const [pqCol, pqCtx] = makeCanvas(512, 192);
+  pqCtx.fillStyle = "#181310";
+  pqCtx.fillRect(0, 0, 512, 192);
+  pqCtx.strokeStyle = "#d9ae54";
+  pqCtx.lineWidth = 10;
+  pqCtx.strokeRect(10, 10, 492, 172);
+  pqCtx.strokeStyle = "#8a2822";
+  pqCtx.lineWidth = 4;
+  pqCtx.strokeRect(22, 22, 468, 148);
+  pqCtx.fillStyle = "#f2cb6e";
+  pqCtx.font = "900 84px serif";
+  pqCtx.textAlign = "center";
+  pqCtx.textBaseline = "middle";
+  pqCtx.shadowColor = "rgba(0,0,0,0.75)";
+  pqCtx.shadowBlur = 6;
+  pqCtx.fillText("勤 政 殿", 256, 100);
+
   const csTex = new THREE.CanvasTexture(csCol);
   csTex.colorSpace = THREE.SRGBColorSpace;
+  const flTex = toTiledTexture(flCol, 1, 1, true);
+  const wfTex = toTiledTexture(wfCol, 1, 1, true);
 
   cachedBundle = {
     graniteGround: toTiledTexture(gCol, 18, 18, true),
     graniteBump: toTiledTexture(gBmp, 18, 18, false),
-    granitePath: toTiledTexture(pCol, 2, 10, true),
+    courtyardSand: toTiledTexture(sandCol, 16, 16, true),
+    courtyardSandBump: toTiledTexture(sandBmp, 16, 16, false),
+    granitePath: toTiledTexture(pCol, 1.5, 9, true),
+    granitePathBump: toTiledTexture(pBmp, 1.5, 9, false),
+    granitePathRoughness: toTiledTexture(pRgh, 1.5, 9, false),
     terraceDeck: toTiledTexture(gCol, 5, 3, true),
     terraceDeckBump: toTiledTexture(gBmp, 5, 3, false),
     carvedGranite: toTiledTexture(cgCol, 2, 2, true),
@@ -577,8 +833,14 @@ export function getWorldTextures(): WorldTextureBundle {
     waterRipple: toTiledTexture(wrBmp, 14, 14, false),
     contactShadow: csTex,
     bark: toTiledTexture(bkCol, 2, 3, true),
+    foliageLeaf: flTex,
+    willowFrond: wfTex,
     taegeukgiFlag: toTiledTexture(tgCol, 1, 1, true),
     silkBanner: toTiledTexture(sbCol, 1, 1, true),
+    royalStandardRed,
+    royalStandardGold,
+    royalStandardWhite,
+    palacePlaque: toTiledTexture(pqCol, 1, 1, true),
   };
 
   return cachedBundle;

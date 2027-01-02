@@ -385,76 +385,175 @@ function createEmblemTexture(
   if (kind === "dragon-red" || kind === "dragon-navy") {
     const cx = 256;
     const cy = 256;
+
+    // Rich crimson or royal navy satin base
     ctx.beginPath();
-    ctx.arc(cx, cy, 240, 0, Math.PI * 2);
-    const bg = ctx.createRadialGradient(cx, cy, 40, cx, cy, 240);
+    ctx.arc(cx, cy, 244, 0, Math.PI * 2);
+    const bg = ctx.createRadialGradient(cx, cy - 30, 30, cx, cy, 244);
     if (kind === "dragon-red") {
-      bg.addColorStop(0, "#7c1518");
-      bg.addColorStop(1, "#4a0b0d");
+      bg.addColorStop(0, "#8f1916");
+      bg.addColorStop(0.65, "#691011");
+      bg.addColorStop(1, "#41090a");
     } else {
-      bg.addColorStop(0, "#1c335e");
-      bg.addColorStop(1, "#0f1c36");
+      bg.addColorStop(0, "#233c6e");
+      bg.addColorStop(0.65, "#16284c");
+      bg.addColorStop(1, "#0c172e");
     }
     ctx.fillStyle = bg;
     ctx.fill();
 
-    ctx.strokeStyle = "#e8be63";
+    // Multi-layered metallic gold embroidered borders (금사 테두리)
+    ctx.strokeStyle = "#d4a13c";
     ctx.lineWidth = 14;
     ctx.beginPath();
-    ctx.arc(cx, cy, 228, 0, Math.PI * 2);
+    ctx.arc(cx, cy, 232, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.strokeStyle = "#f9de95";
+    ctx.strokeStyle = "#fae092";
     ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.arc(cx, cy, 210, 0, Math.PI * 2);
+    ctx.arc(cx, cy, 222, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.fillStyle = "#d9a94b";
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
+    ctx.strokeStyle = "#c48d2d";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 206, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Intricate scalloped gold bead ring & auspicious cloud scrolls (운문)
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      ctx.fillStyle = i % 2 === 0 ? "#f4d176" : "#c89535";
       ctx.beginPath();
-      ctx.arc(
-        cx + Math.cos(a) * 184,
-        cy + Math.sin(a) * 184,
-        16,
-        0,
-        Math.PI * 2
-      );
+      ctx.arc(cx + Math.cos(a) * 214, cy + Math.sin(a) * 214, 4.2, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    ctx.strokeStyle = "#efc76c";
-    ctx.lineWidth = 34;
+    // Auspicious golden wave & cloud scrolls around inner perimeter
+    ctx.strokeStyle = "rgba(244, 206, 114, 0.72)";
+    ctx.lineWidth = 5;
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + 0.2;
+      const rx = cx + Math.cos(a) * 168;
+      const ry = cy + Math.sin(a) * 168;
+      ctx.beginPath();
+      ctx.arc(rx, ry, 18, a + 0.4, a + Math.PI * 1.45);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(rx + Math.cos(a + 0.5) * 14, ry + Math.sin(a + 0.5) * 14, 10, a, a + Math.PI * 1.3);
+      ctx.stroke();
+    }
+
+    // Subtle concentric gold radial silk threads
+    ctx.strokeStyle = "rgba(248, 218, 134, 0.16)";
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * 60, cy + Math.sin(a) * 60);
+      ctx.lineTo(cx + Math.cos(a) * 195, cy + Math.sin(a) * 195);
+      ctx.stroke();
+    }
+
+    // Sinuous Coiled Imperial Five-Clawed Gold Dragon Body (오조룡)
     ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    // Deep antique gold under-shadow
+    ctx.strokeStyle = "#9d6c1e";
+    ctx.lineWidth = 42;
     ctx.beginPath();
-    ctx.moveTo(155, 340);
-    ctx.bezierCurveTo(105, 250, 170, 150, 260, 165);
-    ctx.bezierCurveTo(360, 180, 395, 285, 320, 355);
-    ctx.bezierCurveTo(255, 405, 195, 355, 225, 285);
+    ctx.moveTo(148, 350);
+    ctx.bezierCurveTo(96, 265, 130, 146, 236, 134);
+    ctx.bezierCurveTo(352, 122, 408, 224, 356, 326);
+    ctx.bezierCurveTo(312, 404, 198, 396, 194, 314);
+    ctx.bezierCurveTo(190, 260, 264, 244, 286, 284);
     ctx.stroke();
 
-    ctx.strokeStyle = "#fff0ba";
-    ctx.lineWidth = 10;
-    ctx.setLineDash([12, 10]);
+    // Bright gold thread coiled body
+    const bodyGrad = ctx.createLinearGradient(120, 120, 390, 390);
+    bodyGrad.addColorStop(0, "#fae298");
+    bodyGrad.addColorStop(0.5, "#e0ae49");
+    bodyGrad.addColorStop(1, "#f7d67a");
+    ctx.strokeStyle = bodyGrad;
+    ctx.lineWidth = 30;
+    ctx.stroke();
+
+    // Embroidered scale ridges along dragon spine
+    ctx.strokeStyle = "#fff1bc";
+    ctx.lineWidth = 6;
+    ctx.setLineDash([8, 9]);
     ctx.stroke();
     ctx.setLineDash([]);
 
-    ctx.fillStyle = "#f2cc72";
+    // Imperial Dragon Head (facing forward-majestic, classical Korean gold thread style)
+    ctx.fillStyle = "#ebc05c";
     ctx.beginPath();
-    ctx.ellipse(256, 210, 56, 44, 0, 0, Math.PI * 2);
+    ctx.ellipse(256, 196, 44, 34, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#8a5a14";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Dragon Antlers / Horns & Mane Crest
+    ctx.strokeStyle = "#f9de90";
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(230, 168);
+    ctx.quadraticCurveTo(202, 126, 222, 102);
+    ctx.moveTo(282, 168);
+    ctx.quadraticCurveTo(310, 126, 290, 102);
+    ctx.stroke();
+
+    // Flowing Imperial Whiskers (용수염)
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.moveTo(222, 206);
+    ctx.bezierCurveTo(176, 204, 156, 232, 134, 218);
+    ctx.moveTo(290, 206);
+    ctx.bezierCurveTo(336, 204, 356, 232, 378, 218);
+    ctx.stroke();
+
+    // Fierce narrow embroidered dragon eyes & brow ridge (authentic stylized gold embroidery)
+    ctx.fillStyle = "#4d100c";
+    ctx.beginPath();
+    ctx.ellipse(239, 190, 9, 4.5, 0.22, 0, Math.PI * 2);
+    ctx.ellipse(273, 190, 9, 4.5, -0.22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#fff5d2";
+    ctx.beginPath();
+    ctx.arc(240, 189, 2.6, 0, Math.PI * 2);
+    ctx.arc(272, 189, 2.6, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = "#ffffff";
+    // Flaming Sacred Pearl (여의주) below dragon jaws
+    const pearlGrad = ctx.createRadialGradient(256, 266, 3, 256, 266, 20);
+    pearlGrad.addColorStop(0, "#fff8d6");
+    pearlGrad.addColorStop(0.6, "#f2bf49");
+    pearlGrad.addColorStop(1, "#b86b18");
+    ctx.fillStyle = pearlGrad;
     ctx.beginPath();
-    ctx.arc(236, 202, 9, 0, Math.PI * 2);
-    ctx.arc(276, 202, 9, 0, Math.PI * 2);
+    ctx.arc(256, 266, 17, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = "#1b1410";
-    ctx.beginPath();
-    ctx.arc(236, 202, 4.5, 0, Math.PI * 2);
-    ctx.arc(276, 202, 4.5, 0, Math.PI * 2);
-    ctx.fill();
+
+    // 4 Stylized Claw Clusters reaching around the medallion
+    ctx.strokeStyle = "#f4cf72";
+    ctx.lineWidth = 5;
+    const claws: Array<[number, number, number]> = [
+      [166, 224, -2.4],
+      [346, 224, -0.7],
+      [182, 336, 2.3],
+      [330, 336, 0.8],
+    ];
+    for (const [x, y, ang] of claws) {
+      for (let c = -2; c <= 2; c++) {
+        const ca = ang + c * 0.24;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + Math.cos(ca) * 20, y + Math.sin(ca) * 20);
+        ctx.stroke();
+      }
+    }
 
     return configureTexture(canvas, true);
   }

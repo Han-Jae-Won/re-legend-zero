@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import React, { useEffect, useMemo, useRef } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { getHeroChapter } from "@/data/chapters";
 import { CHRONO_RIFTS_BY_HERO } from "@/data/chronoLegacy";
@@ -48,34 +48,34 @@ interface BiomeTheme {
 }
 
 const BIOME_THEMES: Record<HeroId, BiomeTheme> = {
-  // 1. 세종대왕 — 황금빛 경복궁 (따뜻한 아침 햇살과 푸른 하늘 그라데이션)
+  // 1. 세종대왕 — 황금빛 아침 안개와 역광 햇살의 경복궁 (시네마틱 골든아워)
   sejong: {
-    sky: "#d6b99c",
-    skyZenith: "#5a82ad",
-    skyHorizon: "#ecd2b2",
-    fog: "#e0c8ad",
-    sunColor: "#ffdcad",
-    sunIntensity: 2.15,
-    ambientIntensity: 0.72,
-    hemiSky: "#cfe3ff",
-    hemiGround: "#7a6855",
-    rimColor: "#ffe4bd",
-    groundColor: "#cbc1b1",
-    pathColor: "#ded6c8",
-    pathCenterColor: "#ece4d6",
-    wallColor: "#dfd6c7",
-    roofColor: "#464d56",
-    pillarColor: "#9e2d24",
-    eaveColor: "#2b6557",
-    mountainColor: "#5e726b",
-    mountainFarColor: "#8ea09c",
-    treeLeaf1: "#2a5238",
-    treeLeaf2: "#386847",
-    treeLeaf3: "#21422c",
-    particleColor: "#ffe4a1",
-    particleFallSpeed: 0.25,
-    bannerColor1: "#b93a2e",
-    bannerColor2: "#2f668c",
+    sky: "#dfd4bc",
+    skyZenith: "#8ea8b8",
+    skyHorizon: "#f6e7c8",
+    fog: "#e5d6bc",
+    sunColor: "#ffe0a6",
+    sunIntensity: 2.55,
+    ambientIntensity: 0.62,
+    hemiSky: "#f2e6cf",
+    hemiGround: "#7e674d",
+    rimColor: "#ffe5b0",
+    groundColor: "#bfa787",
+    pathColor: "#cbc0ab",
+    pathCenterColor: "#dad0be",
+    wallColor: "#d1c6b4",
+    roofColor: "#363e47",
+    pillarColor: "#8c241d",
+    eaveColor: "#285c4e",
+    mountainColor: "#757f73",
+    mountainFarColor: "#aab2a6",
+    treeLeaf1: "#4f6838",
+    treeLeaf2: "#6f8849",
+    treeLeaf3: "#394d29",
+    particleColor: "#ffe7b0",
+    particleFallSpeed: 0.22,
+    bannerColor1: "#9d2420",
+    bannerColor2: "#d8a83e",
   },
   // 2. 충무공 이순신 — 푸른 남해 바다 위의 한산도 통제영
   yisunsin: {
@@ -84,8 +84,8 @@ const BIOME_THEMES: Record<HeroId, BiomeTheme> = {
     skyHorizon: "#bdd8ec",
     fog: "#a6c7de",
     sunColor: "#fff1d9",
-    sunIntensity: 2.25,
-    ambientIntensity: 0.76,
+    sunIntensity: 2.35,
+    ambientIntensity: 0.72,
     hemiSky: "#c4e4ff",
     hemiGround: "#3b596b",
     rimColor: "#d6f0ff",
@@ -98,9 +98,9 @@ const BIOME_THEMES: Record<HeroId, BiomeTheme> = {
     eaveColor: "#275466",
     mountainColor: "#4b6b7d",
     mountainFarColor: "#7e9fb3",
-    treeLeaf1: "#234f44",
-    treeLeaf2: "#306457",
-    treeLeaf3: "#1c3f36",
+    treeLeaf1: "#2d5d4e",
+    treeLeaf2: "#3d7463",
+    treeLeaf3: "#20473c",
     particleColor: "#e6f6ff",
     particleFallSpeed: 0.35,
     bannerColor1: "#1f2730",
@@ -114,12 +114,12 @@ const BIOME_THEMES: Record<HeroId, BiomeTheme> = {
     skyHorizon: "#eda678",
     fog: "#d89c78",
     sunColor: "#ffc282",
-    sunIntensity: 2.3,
-    ambientIntensity: 0.7,
+    sunIntensity: 2.45,
+    ambientIntensity: 0.68,
     hemiSky: "#ffd9ba",
     hemiGround: "#6c4c3f",
     rimColor: "#ffb87a",
-    groundColor: "#9fa3aa",
+    groundColor: "#b59d88",
     pathColor: "#babec4",
     pathCenterColor: "#d0d4da",
     wallColor: "#8b929d",
@@ -144,8 +144,8 @@ const BIOME_THEMES: Record<HeroId, BiomeTheme> = {
     skyHorizon: "#8fa2b8",
     fog: "#74869c",
     sunColor: "#ffd9b0",
-    sunIntensity: 1.95,
-    ambientIntensity: 0.72,
+    sunIntensity: 2.1,
+    ambientIntensity: 0.7,
     hemiSky: "#b8d2f0",
     hemiGround: "#47505c",
     rimColor: "#c9e0ff",
@@ -176,8 +176,8 @@ const BIOME_THEMES: Record<HeroId, BiomeTheme> = {
     skyHorizon: "#f2e1e6",
     fog: "#e4dfe6",
     sunColor: "#fff4e4",
-    sunIntensity: 2.15,
-    ambientIntensity: 0.84,
+    sunIntensity: 2.25,
+    ambientIntensity: 0.8,
     hemiSky: "#e0f0ff",
     hemiGround: "#87745e",
     rimColor: "#ffe3ec",
@@ -201,6 +201,155 @@ const BIOME_THEMES: Record<HeroId, BiomeTheme> = {
   },
 };
 
+/**
+ * Procedural PMREM Sky-Ground Environment IBL so gold embroidery, curved giwa roofs,
+ * lacquered red pillars, and sun-worn granite flagstones catch realistic physical reflections.
+ */
+function CinematicEnvironmentIBL({ theme }: { theme: BiomeTheme }) {
+  const gl = useThree((s) => s.gl);
+  const anchorRef = useRef<THREE.Group>(null);
+
+  useEffect(() => {
+    let root: THREE.Object3D | null = anchorRef.current;
+    while (root?.parent) {
+      root = root.parent;
+    }
+    if (!(root instanceof THREE.Scene)) return;
+    const rootScene = root;
+
+    const pmrem = new THREE.PMREMGenerator(gl);
+    pmrem.compileEquirectangularShader();
+
+    const envScene = new THREE.Scene();
+    const skyGeo = new THREE.SphereGeometry(20, 24, 16);
+    const canvas = document.createElement("canvas");
+    canvas.width = 64;
+    canvas.height = 128;
+    const ctx = canvas.getContext("2d");
+    if (ctx) {
+      const g = ctx.createLinearGradient(0, 0, 0, 128);
+      g.addColorStop(0.0, theme.skyZenith);
+      g.addColorStop(0.42, theme.skyHorizon);
+      g.addColorStop(0.52, theme.sunColor);
+      g.addColorStop(0.62, theme.groundColor);
+      g.addColorStop(1.0, "#3a2e22");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 64, 128);
+    }
+    const envTex = new THREE.CanvasTexture(canvas);
+    envTex.colorSpace = THREE.SRGBColorSpace;
+    const skyMat = new THREE.MeshBasicMaterial({
+      map: envTex,
+      side: THREE.BackSide,
+    });
+    envScene.add(new THREE.Mesh(skyGeo, skyMat));
+
+    // Bright golden sun disc inside the IBL sphere for crisp metallic/stone specular glints
+    const sunGeo = new THREE.SphereGeometry(2.6, 12, 12);
+    const sunMat = new THREE.MeshBasicMaterial({ color: "#fff6dc" });
+    const sunMesh = new THREE.Mesh(sunGeo, sunMat);
+    sunMesh.position.set(-10, 7, -11);
+    envScene.add(sunMesh);
+
+    const rt = pmrem.fromScene(envScene, 0.04);
+    rootScene.environment = rt.texture;
+
+    return () => {
+      rootScene.environment = null;
+      rt.dispose();
+      envTex.dispose();
+      skyGeo.dispose();
+      skyMat.dispose();
+      sunGeo.dispose();
+      sunMat.dispose();
+      pmrem.dispose();
+    };
+  }, [gl, theme.groundColor, theme.skyHorizon, theme.skyZenith, theme.sunColor]);
+
+  return <group ref={anchorRef} />;
+}
+
+/**
+ * Authentic Sweeping Curved Korean Hip-and-Gable Palace Roof (팔작지붕 처마 곡선)
+ * Replaces flat triangular pyramids with concave slopes & gracefully upturned wing corners (추녀).
+ */
+function createCurvedPalaceRoofGeometry(
+  width: number,
+  depth: number,
+  height: number,
+  ridgeWidth: number
+): THREE.BufferGeometry {
+  const segX = 24;
+  const segZ = 16;
+  const geo = new THREE.PlaneGeometry(width, depth, segX, segZ);
+  geo.rotateX(-Math.PI / 2);
+
+  const pos = geo.attributes.position;
+  const halfW = width * 0.5;
+  const halfD = depth * 0.5;
+  const halfRidge = ridgeWidth * 0.5;
+
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    const ax = Math.abs(x);
+    const az = Math.abs(z);
+
+    // Distance from central hip-ridge segment (0 at ridge, 1 at outer eaves)
+    const dxRidge = Math.max(0, ax - halfRidge) / Math.max(0.01, halfW - halfRidge);
+    const dzRidge = az / halfD;
+    const d = Math.min(1, Math.max(dxRidge, dzRidge));
+
+    // Classic concave sweeping Joseon roof curve (graceful swoop down to flat-upturned eaves)
+    const slope = Math.pow(1 - d, 1.55) * height;
+    // Signature upturned roof corners (추녀 반전)
+    const cornerWeight = Math.pow((ax / halfW) * (az / halfD), 1.9);
+    const eaveLift = cornerWeight * (height * 0.24);
+    // Subtle outer eave gentle flare along front/back edge
+    const edgeFlare = Math.pow(d, 4) * (height * 0.045);
+
+    pos.setY(i, slope + eaveLift + edgeFlare);
+  }
+
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Custom craggy faceted Korean granite mountain peak geometry (Bugaksan / Paldalsan).
+ */
+function createMountainPeakGeometry(
+  width: number,
+  height: number,
+  depth: number,
+  seed: number
+): THREE.BufferGeometry {
+  const geo = new THREE.ConeGeometry(1, 1, 28, 10, true);
+  geo.translate(0, 0.5, 0);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i); // 0 at base, 1 at summit
+    const z = pos.getZ(i);
+    const ang = Math.atan2(z, x);
+    const ridgeNoise =
+      Math.sin(ang * 3 + seed) * 0.22 +
+      Math.cos(ang * 5 - seed * 1.4) * 0.14 +
+      Math.sin(ang * 8 + y * 4.5 + seed) * 0.07;
+    const spread = 1 + ridgeNoise * (1 - y * 0.55);
+    // Asymmetric natural peak lean like Bugaksan
+    const leanX = y * 0.18 * Math.sin(seed);
+    pos.setXYZ(
+      i,
+      (x * spread + leanX) * width,
+      Math.pow(y, 0.92) * height,
+      z * spread * depth
+    );
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
 function NaturalSkyDome({ theme }: { theme: BiomeTheme }) {
   const skyTexture = useMemo(() => {
     const c = document.createElement("canvas");
@@ -210,8 +359,8 @@ function NaturalSkyDome({ theme }: { theme: BiomeTheme }) {
     if (ctx) {
       const grad = ctx.createLinearGradient(0, 0, 0, 256);
       grad.addColorStop(0.0, theme.skyZenith);
-      grad.addColorStop(0.45, theme.sky);
-      grad.addColorStop(0.68, theme.skyHorizon);
+      grad.addColorStop(0.4, theme.sky);
+      grad.addColorStop(0.66, theme.skyHorizon);
       grad.addColorStop(1.0, theme.fog);
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, 64, 256);
@@ -224,21 +373,31 @@ function NaturalSkyDome({ theme }: { theme: BiomeTheme }) {
   return (
     <group>
       <mesh scale={[-1, 1, 1]}>
-        <sphereGeometry args={[145, 28, 20]} />
+        <sphereGeometry args={[148, 28, 20]} />
         <meshBasicMaterial map={skyTexture} side={THREE.BackSide} depthWrite={false} fog={false} />
       </mesh>
-      {/* Warm Sun Disc & Soft Atmospheric Halo */}
-      <group position={[55, 52, -75]}>
+      {/* Low Golden-Hour Backlighting Sun Disc & Luminous Atmospheric Bloom Halo */}
+      <group position={[-48, 34, -84]}>
         <mesh>
-          <sphereGeometry args={[4.5, 16, 16]} />
-          <meshBasicMaterial color={theme.sunColor} fog={false} />
+          <sphereGeometry args={[5.5, 16, 16]} />
+          <meshBasicMaterial color="#fff8e4" fog={false} />
         </mesh>
         <mesh>
-          <sphereGeometry args={[11, 16, 16]} />
+          <sphereGeometry args={[16, 16, 16]} />
           <meshBasicMaterial
             color={theme.sunColor}
             transparent
-            opacity={0.18}
+            opacity={0.22}
+            depthWrite={false}
+            fog={false}
+          />
+        </mesh>
+        <mesh>
+          <sphereGeometry args={[32, 16, 16]} />
+          <meshBasicMaterial
+            color={theme.skyHorizon}
+            transparent
+            opacity={0.11}
             depthWrite={false}
             fog={false}
           />
@@ -248,11 +407,116 @@ function NaturalSkyDome({ theme }: { theme: BiomeTheme }) {
   );
 }
 
+/**
+ * Volumetric Golden-Hour Sun Shafts (God Rays) & Low Courtyard Morning Mist
+ * streaming diagonally from the upper-left tree canopy across the royal plaza.
+ */
+function VolumetricSunRays({ theme }: { theme: BiomeTheme }) {
+  const raysRef = useRef<THREE.Group>(null);
+  const rayTexture = useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = 128;
+    c.height = 256;
+    const ctx = c.getContext("2d");
+    if (ctx) {
+      const g = ctx.createLinearGradient(0, 0, 0, 256);
+      g.addColorStop(0.0, "rgba(255, 240, 198, 0.34)");
+      g.addColorStop(0.45, "rgba(255, 232, 180, 0.16)");
+      g.addColorStop(1.0, "rgba(255, 224, 160, 0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 128, 256);
+      // Soft horizontal feathered edge mask
+      ctx.globalCompositeOperation = "destination-in";
+      const h = ctx.createLinearGradient(0, 0, 128, 0);
+      h.addColorStop(0.0, "rgba(255,255,255,0)");
+      h.addColorStop(0.32, "rgba(255,255,255,0.85)");
+      h.addColorStop(0.5, "rgba(255,255,255,1)");
+      h.addColorStop(0.68, "rgba(255,255,255,0.85)");
+      h.addColorStop(1.0, "rgba(255,255,255,0)");
+      ctx.fillStyle = h;
+      ctx.fillRect(0, 0, 128, 256);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }, []);
+
+  const mistTexture = useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = 256;
+    c.height = 128;
+    const ctx = c.getContext("2d");
+    if (ctx) {
+      const g = ctx.createRadialGradient(128, 64, 12, 128, 64, 122);
+      g.addColorStop(0.0, "rgba(246, 234, 210, 0.38)");
+      g.addColorStop(0.55, "rgba(240, 226, 198, 0.16)");
+      g.addColorStop(1.0, "rgba(240, 226, 198, 0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 256, 128);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }, []);
+
+  useFrame(({ clock }) => {
+    if (raysRef.current) {
+      const t = clock.getElapsedTime();
+      raysRef.current.position.x = Math.sin(t * 0.25) * 0.6;
+    }
+  });
+
+  return (
+    <group>
+      {/* Diagonal Volumetric Sun Shafts */}
+      <group ref={raysRef}>
+        {[
+          [-12, 10.5, -2, 8.5, 22, -0.42],
+          [-6, 11.2, 4, 7.2, 21, -0.38],
+          [-16, 10.0, 10, 9.0, 20, -0.45],
+        ].map(([x, y, z, w, h, rz], idx) => (
+          <mesh key={`ray-${idx}`} position={[x, y, z]} rotation={[0, 0.12, rz]}>
+            <planeGeometry args={[w, h]} />
+            <meshBasicMaterial
+              map={rayTexture}
+              color={theme.sunColor}
+              transparent
+              opacity={0.42}
+              blending={THREE.AdditiveBlending}
+              depthWrite={false}
+              side={THREE.DoubleSide}
+            />
+          </mesh>
+        ))}
+      </group>
+
+      {/* Low Atmospheric Morning Mist Veil hugging the Palace Forecourt */}
+      {[
+        [-8, 2.2, -9.5, 28, 7.5],
+        [7, 2.0, -10.5, 28, 7.0],
+        [0, 1.8, -5.5, 24, 5.5],
+      ].map(([x, y, z, w, h], idx) => (
+        <mesh key={`mist-${idx}`} position={[x, y, z]}>
+          <planeGeometry args={[w, h]} />
+          <meshBasicMaterial
+            map={mistTexture}
+            color={theme.skyHorizon}
+            transparent
+            opacity={0.34}
+            depthWrite={false}
+            side={THREE.DoubleSide}
+          />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 function DriftingClouds({ theme }: { theme: BiomeTheme }) {
   const cloudsRef = useRef<THREE.Group>(null);
   useFrame((_, dt) => {
     if (cloudsRef.current) {
-      cloudsRef.current.rotation.y += dt * 0.008;
+      cloudsRef.current.rotation.y += dt * 0.006;
     }
   });
 
@@ -261,38 +525,18 @@ function DriftingClouds({ theme }: { theme: BiomeTheme }) {
     [34, 40, -62, 1.5],
     [-12, 44, -75, 1.2],
     [58, 34, -20, 1.1],
-    [-58, 35, 15, 1.25],
-    [22, 38, 52, 1.15],
   ];
 
   return (
     <group ref={cloudsRef}>
       {cloudPositions.map(([x, y, z, s], idx) => (
         <group key={idx} position={[x, y, z]} scale={s}>
-          <mesh position={[0, 0, 0]} scale={[2.4, 0.72, 1.25]}>
-            <sphereGeometry args={[4.2, 12, 10]} />
+          <mesh position={[0, 0, 0]} scale={[2.6, 0.55, 1.2]}>
+            <sphereGeometry args={[4.4, 12, 10]} />
             <meshBasicMaterial
               color={theme.skyHorizon}
               transparent
-              opacity={0.34}
-              depthWrite={false}
-            />
-          </mesh>
-          <mesh position={[4.2, -0.4, 0.6]} scale={[1.8, 0.62, 1.1]}>
-            <sphereGeometry args={[3.4, 12, 10]} />
-            <meshBasicMaterial
-              color="#ffffff"
-              transparent
-              opacity={0.26}
-              depthWrite={false}
-            />
-          </mesh>
-          <mesh position={[-3.8, -0.3, -0.5]} scale={[1.7, 0.58, 1.0]}>
-            <sphereGeometry args={[3.2, 12, 10]} />
-            <meshBasicMaterial
-              color="#ffffff"
-              transparent
-              opacity={0.24}
+              opacity={0.22}
               depthWrite={false}
             />
           </mesh>
@@ -303,44 +547,54 @@ function DriftingClouds({ theme }: { theme: BiomeTheme }) {
 }
 
 function OrganicMountainRange({ theme }: { theme: BiomeTheme }) {
-  return (
-    <group position={[0, -2, -72]}>
-      {/* Far Misty Horizon Mountain Layer */}
-      {[
-        [-58, 9, -28, 34, 24, 18],
-        [-14, 13, -34, 42, 31, 22],
-        [36, 11, -30, 38, 28, 20],
-        [72, 8, -22, 32, 22, 18],
-      ].map(([x, y, z, sx, sy, sz], idx) => (
-        <mesh key={`mtn-far-${idx}`} position={[x, y, z]} scale={[sx, sy, sz]}>
-          <icosahedronGeometry args={[1, 2]} />
-          <meshStandardMaterial color={theme.mountainFarColor} roughness={0.98} />
-        </mesh>
-      ))}
+  const peakGeos = useMemo(
+    () => ({
+      bugaksan: createMountainPeakGeometry(24, 31, 18, 1.4),
+      inwangsan: createMountainPeakGeometry(28, 22, 18, 3.2),
+      eastRidge: createMountainPeakGeometry(32, 18, 19, 5.1),
+      farLeft: createMountainPeakGeometry(36, 25, 22, 2.3),
+      farRight: createMountainPeakGeometry(38, 21, 22, 4.7),
+    }),
+    []
+  );
 
-      {/* Foreground Sculpted Korean Ridge (Bugaksan / Baekdu / Paldalsan) */}
-      {[
-        [-42, 7, -8, 26, 18, 16],
-        [0, 11, -12, 32, 25, 19],
-        [44, 8, -9, 28, 20, 17],
-      ].map(([x, y, z, sx, sy, sz], idx) => (
-        <group key={`mtn-near-${idx}`} position={[x, y, z]}>
-          <mesh scale={[sx, sy, sz]}>
-            <icosahedronGeometry args={[1, 2]} />
-            <meshStandardMaterial color={theme.mountainColor} roughness={0.96} />
-          </mesh>
-          {theme.snowCap && (
-            <mesh position={[0, sy * 0.42, 0]} scale={[sx * 0.62, sy * 0.52, sz * 0.62]}>
-              <icosahedronGeometry args={[1, 2]} />
-              <meshStandardMaterial color="#e8f1f8" roughness={0.86} />
-            </mesh>
-          )}
-        </group>
-      ))}
+  return (
+    <group position={[0, -2.5, -66]}>
+      {/* Far Misty Mountain Ridges (Atmospheric Aerial Perspective) */}
+      <mesh geometry={peakGeos.farLeft} position={[-46, 0, -28]}>
+        <meshStandardMaterial color={theme.mountainFarColor} roughness={0.98} />
+      </mesh>
+      <mesh geometry={peakGeos.farRight} position={[34, 0, -24]}>
+        <meshStandardMaterial color={theme.mountainFarColor} roughness={0.98} />
+      </mesh>
+
+      {/* Iconic Asymmetric Bugaksan Peak rising left-center behind Geunjeongjeon! */}
+      <mesh geometry={peakGeos.bugaksan} position={[-15, 0, -10]}>
+        <meshStandardMaterial color={theme.mountainColor} roughness={0.96} />
+      </mesh>
+      <mesh geometry={peakGeos.inwangsan} position={[-44, 0, -6]}>
+        <meshStandardMaterial color={theme.mountainColor} roughness={0.96} />
+      </mesh>
+      <mesh geometry={peakGeos.eastRidge} position={[26, 0, -11]}>
+        <meshStandardMaterial color={theme.mountainFarColor} roughness={0.97} />
+      </mesh>
+
+      {theme.snowCap && (
+        <mesh
+          geometry={peakGeos.bugaksan}
+          position={[-15, 11, -10]}
+          scale={[0.58, 0.62, 0.58]}
+        >
+          <meshStandardMaterial color="#e8f1f8" roughness={0.86} />
+        </mesh>
+      )}
     </group>
   );
 }
 
+/**
+ * Lacy Alpha-Card Sunlit Korean Pine / Zelkova Tree (realistic leaves, zero blocky spheres!)
+ */
 function BiomeTree({
   position,
   scale = 1,
@@ -356,57 +610,151 @@ function BiomeTree({
   useFrame(({ clock }) => {
     if (canopyRef.current) {
       const t = clock.getElapsedTime();
-      canopyRef.current.rotation.z = Math.sin(t * 1.1 + position[0]) * 0.028;
-      canopyRef.current.rotation.x = Math.cos(t * 0.85 + position[2]) * 0.018;
+      canopyRef.current.rotation.z = Math.sin(t * 1.05 + position[0]) * 0.025;
+      canopyRef.current.rotation.x = Math.cos(t * 0.8 + position[2]) * 0.016;
     }
   });
 
+  const leafClusters: Array<{
+    pos: [number, number, number];
+    size: number;
+    rotY: number;
+    tilt: number;
+    color: string;
+  }> = [
+    { pos: [0, 4.1, 0], size: 3.4, rotY: 0.2, tilt: 0.2, color: theme.treeLeaf1 },
+    { pos: [0.1, 4.2, 0.1], size: 3.2, rotY: 1.75, tilt: -0.18, color: theme.treeLeaf2 },
+    { pos: [1.35, 3.65, 0.45], size: 2.7, rotY: 0.7, tilt: 0.25, color: theme.treeLeaf2 },
+    { pos: [1.3, 3.55, 0.4], size: 2.5, rotY: 2.25, tilt: -0.22, color: theme.treeLeaf1 },
+    { pos: [-1.3, 3.5, -0.3], size: 2.7, rotY: 0.45, tilt: -0.25, color: theme.treeLeaf3 },
+    { pos: [-1.2, 3.45, -0.2], size: 2.5, rotY: 2.0, tilt: 0.2, color: theme.treeLeaf1 },
+    { pos: [0.45, 4.85, -0.45], size: 2.6, rotY: 1.1, tilt: 0.15, color: theme.treeLeaf2 },
+    { pos: [-0.5, 4.35, 0.95], size: 2.5, rotY: 2.6, tilt: -0.15, color: theme.treeLeaf1 },
+    { pos: [0.9, 4.45, 1.1], size: 2.2, rotY: 0.15, tilt: 0.28, color: theme.treeLeaf2 },
+  ];
+
   return (
     <group position={position} scale={scale}>
-      {/* Ground Contact Shadow under Tree */}
       <mesh position={[0, 0.028, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[4.4, 4.4]} />
+        <planeGeometry args={[5.4, 5.4]} />
         <meshBasicMaterial
           map={textures.contactShadow}
           transparent
-          opacity={0.62}
+          opacity={0.58}
           depthWrite={false}
         />
       </mesh>
-      <mesh position={[0, 1.4, 0]} rotation={[0.05, 0, 0.07]} castShadow>
-        <cylinderGeometry args={[0.2, 0.38, 2.9, 10]} />
-        <meshStandardMaterial map={textures.bark} color="#7d5e48" roughness={0.94} />
+      {/* Organic Tapered Trunk & Spread Limbs */}
+      <mesh position={[0, 1.75, 0]} rotation={[0.04, 0, 0.06]} castShadow>
+        <cylinderGeometry args={[0.18, 0.36, 3.6, 10]} />
+        <meshStandardMaterial map={textures.bark} color="#634b38" roughness={0.95} />
       </mesh>
-      <mesh position={[0.48, 2.55, 0.12]} rotation={[0, 0, -0.52]} castShadow>
-        <cylinderGeometry args={[0.1, 0.18, 1.65, 8]} />
-        <meshStandardMaterial map={textures.bark} color="#7d5e48" roughness={0.94} />
+      <mesh position={[0.68, 3.05, 0.2]} rotation={[0.06, 0, -0.58]} castShadow>
+        <cylinderGeometry args={[0.08, 0.16, 2.0, 8]} />
+        <meshStandardMaterial map={textures.bark} color="#634b38" roughness={0.95} />
       </mesh>
-      <mesh position={[-0.42, 2.38, -0.15]} rotation={[0.1, 0, 0.5]} castShadow>
-        <cylinderGeometry args={[0.09, 0.16, 1.55, 8]} />
-        <meshStandardMaterial map={textures.bark} color="#7d5e48" roughness={0.94} />
+      <mesh position={[-0.64, 2.9, -0.16]} rotation={[-0.08, 0, 0.56]} castShadow>
+        <cylinderGeometry args={[0.08, 0.15, 1.9, 8]} />
+        <meshStandardMaterial map={textures.bark} color="#634b38" roughness={0.95} />
       </mesh>
-      {/* Smooth Multi-Clustered Organic Canopy with Gentle Breeze Sway */}
+      {/* Layered Alpha-Card Foliage Canopy */}
       <group ref={canopyRef}>
-        <mesh position={[0, 3.35, 0]} scale={[1.2, 0.78, 1.15]} castShadow>
-          <icosahedronGeometry args={[1.38, 2]} />
-          <meshStandardMaterial color={theme.treeLeaf1} roughness={0.88} />
-        </mesh>
-        <mesh position={[1.15, 2.95, 0.25]} scale={[1.15, 0.65, 1.05]} castShadow>
-          <icosahedronGeometry args={[1.05, 2]} />
-          <meshStandardMaterial color={theme.treeLeaf2} roughness={0.86} />
-        </mesh>
-        <mesh position={[-1.1, 2.8, -0.25]} scale={[1.1, 0.62, 1.0]} castShadow>
-          <icosahedronGeometry args={[0.98, 2]} />
-          <meshStandardMaterial color={theme.treeLeaf3} roughness={0.88} />
-        </mesh>
-        <mesh position={[0.35, 3.85, -0.35]} scale={[1.0, 0.68, 0.95]} castShadow>
-          <icosahedronGeometry args={[0.95, 2]} />
-          <meshStandardMaterial color={theme.treeLeaf2} roughness={0.85} />
-        </mesh>
-        <mesh position={[-0.4, 3.45, 0.75]} scale={[0.95, 0.6, 0.95]} castShadow>
-          <icosahedronGeometry args={[0.88, 2]} />
-          <meshStandardMaterial color={theme.treeLeaf1} roughness={0.87} />
-        </mesh>
+        {leafClusters.map((lc, i) => (
+          <mesh
+            key={i}
+            position={lc.pos}
+            rotation={[lc.tilt, lc.rotY, 0]}
+            castShadow
+          >
+            <planeGeometry args={[lc.size, lc.size]} />
+            <meshStandardMaterial
+              map={textures.foliageLeaf}
+              color={lc.color}
+              alphaTest={0.34}
+              roughness={0.86}
+              side={THREE.DoubleSide}
+            />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  );
+}
+
+/**
+ * Graceful Korean Weeping Willow Tree (수양버들) flanking the right palace courtyard.
+ */
+function WeepingWillowTree({
+  position,
+  scale = 1,
+  theme,
+  textures,
+}: {
+  position: [number, number, number];
+  scale?: number;
+  theme: BiomeTheme;
+  textures: WorldTextureBundle;
+}) {
+  const frondsRef = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    if (frondsRef.current) {
+      const t = clock.getElapsedTime();
+      frondsRef.current.rotation.z = Math.sin(t * 1.15 + position[2]) * 0.035;
+    }
+  });
+
+  const curtainAngles = [0, 0.55, 1.1, 1.65, 2.2, 2.75, 3.3, 3.85, 4.4, 4.95, 5.5];
+
+  return (
+    <group position={position} scale={scale}>
+      <mesh position={[0, 0.028, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[5.8, 5.8]} />
+        <meshBasicMaterial
+          map={textures.contactShadow}
+          transparent
+          opacity={0.55}
+          depthWrite={false}
+        />
+      </mesh>
+      <mesh position={[0, 1.85, 0]} rotation={[0.04, 0, -0.08]} castShadow>
+        <cylinderGeometry args={[0.2, 0.4, 3.8, 10]} />
+        <meshStandardMaterial map={textures.bark} color="#5e4936" roughness={0.95} />
+      </mesh>
+      <group ref={frondsRef} position={[0, 4.4, 0]}>
+        {/* Upper Crown Foliage */}
+        {[0, 1.05, 2.1].map((ry, i) => (
+          <mesh key={`wtop-${i}`} position={[0, 0.4, 0]} rotation={[0.15, ry, 0]} castShadow>
+            <planeGeometry args={[4.4, 3.2]} />
+            <meshStandardMaterial
+              map={textures.foliageLeaf}
+              color={theme.treeLeaf2}
+              alphaTest={0.32}
+              roughness={0.86}
+              side={THREE.DoubleSide}
+            />
+          </mesh>
+        ))}
+        {/* Cascading Weeping Willow Leaf Curtains */}
+        {curtainAngles.map((ang, idx) => {
+          const r = idx % 2 === 0 ? 1.55 : 1.05;
+          return (
+            <mesh
+              key={`curtain-${idx}`}
+              position={[Math.cos(ang) * r, -1.35, Math.sin(ang) * r]}
+              rotation={[0, -ang + Math.PI / 2, 0]}
+              castShadow
+            >
+              <planeGeometry args={[1.65, 3.8]} />
+              <meshStandardMaterial
+                map={textures.willowFrond}
+                color={idx % 2 === 0 ? theme.treeLeaf2 : theme.treeLeaf1}
+                alphaTest={0.32}
+                roughness={0.86}
+                side={THREE.DoubleSide}
+              />
+            </mesh>
+          );
+        })}
       </group>
     </group>
   );
@@ -509,44 +857,134 @@ function RoyalBanner({
   position,
   color,
   isTaegeukgi,
+  variant = "red",
+  rotationY = 0,
 }: {
   position: [number, number, number];
   color: string;
   isTaegeukgi?: boolean;
+  variant?: "red" | "gold" | "white";
+  rotationY?: number;
 }) {
   const clothRef = useRef<THREE.Group>(null);
   const textures = useMemo(() => getWorldTextures(), []);
   useFrame(({ clock }) => {
     if (clothRef.current) {
-      clothRef.current.rotation.y =
-        Math.sin(clock.getElapsedTime() * 2.2 + position[0]) * 0.18;
+      const t = clock.getElapsedTime();
+      clothRef.current.rotation.y = Math.sin(t * 2.0 + position[0] * 0.7 + position[2] * 0.4) * 0.14;
+      clothRef.current.rotation.x = Math.cos(t * 1.5 + position[2] * 0.5) * 0.045;
     }
   });
+
+  const bannerTexture = isTaegeukgi
+    ? textures.taegeukgiFlag
+    : variant === "gold"
+      ? textures.royalStandardGold
+      : variant === "white"
+        ? textures.royalStandardWhite
+        : textures.royalStandardRed;
+
   return (
-    <group position={position}>
-      <mesh position={[0, 2.3, 0]} castShadow>
-        <cylinderGeometry args={[0.055, 0.07, 4.6, 8]} />
+    <group position={position} rotation={[0, rotationY, 0]}>
+      {/* Timber Cross-Base Ceremonial Stand (의장기 받침대) */}
+      <mesh position={[0, 0.1, 0]} castShadow receiveShadow>
+        <boxGeometry args={[1.05, 0.18, 0.24]} />
         <meshStandardMaterial
           map={textures.lacqueredWood}
           bumpMap={textures.lacqueredWoodBump}
           bumpScale={0.04}
-          color="#5c3e2a"
+          color="#463222"
+          roughness={0.78}
+        />
+      </mesh>
+      <mesh position={[0, 0.1, 0]} castShadow receiveShadow>
+        <boxGeometry args={[0.24, 0.18, 1.05]} />
+        <meshStandardMaterial
+          map={textures.lacqueredWood}
+          bumpMap={textures.lacqueredWoodBump}
+          bumpScale={0.04}
+          color="#463222"
+          roughness={0.78}
+        />
+      </mesh>
+      {/* Diagonal Timber Braces */}
+      {([-0.34, 0.34] as const).map((dx) => (
+        <mesh
+          key={`brace-x-${dx}`}
+          position={[dx * 0.65, 0.42, 0]}
+          rotation={[0, 0, dx > 0 ? 0.52 : -0.52]}
+          castShadow
+        >
+          <boxGeometry args={[0.09, 0.76, 0.09]} />
+          <meshStandardMaterial color="#3c2a1c" roughness={0.8} />
+        </mesh>
+      ))}
+      {([-0.34, 0.34] as const).map((dz) => (
+        <mesh
+          key={`brace-z-${dz}`}
+          position={[0, 0.42, dz * 0.65]}
+          rotation={[dz > 0 ? -0.52 : 0.52, 0, 0]}
+          castShadow
+        >
+          <boxGeometry args={[0.09, 0.76, 0.09]} />
+          <meshStandardMaterial color="#3c2a1c" roughness={0.8} />
+        </mesh>
+      ))}
+
+      {/* Vertical Timber Flagpole */}
+      <mesh position={[0, 2.55, 0]} castShadow>
+        <cylinderGeometry args={[0.052, 0.072, 5.1, 10]} />
+        <meshStandardMaterial
+          map={textures.lacqueredWood}
+          bumpMap={textures.lacqueredWoodBump}
+          bumpScale={0.04}
+          color="#4d3320"
           roughness={0.68}
         />
       </mesh>
-      <mesh position={[0, 4.65, 0]}>
-        <sphereGeometry args={[0.12, 10, 10]} />
-        <meshStandardMaterial color="#c99b49" metalness={0.75} roughness={0.28} />
+      {/* Gilded Spearhead Finial (창촉) */}
+      <mesh position={[0, 5.22, 0]}>
+        <coneGeometry args={[0.09, 0.34, 8]} />
+        <meshStandardMaterial color="#d8a848" metalness={0.78} roughness={0.26} />
       </mesh>
-      <group ref={clothRef} position={[0.62, 3.65, 0]}>
-        <mesh castShadow>
-          <boxGeometry args={[isTaegeukgi ? 1.32 : 1.05, isTaegeukgi ? 0.9 : 1.25, 0.035]} />
+      <mesh position={[0, 5.04, 0]}>
+        <sphereGeometry args={[0.085, 10, 10]} />
+        <meshStandardMaterial color="#c9953c" metalness={0.76} roughness={0.28} />
+      </mesh>
+
+      {/* Top Crossbar + Hanging Silk Standard */}
+      <group ref={clothRef} position={[0, 4.78, 0]}>
+        <mesh rotation={[0, 0, Math.PI / 2]} castShadow>
+          <cylinderGeometry args={[0.032, 0.032, isTaegeukgi ? 1.48 : 1.24, 8]} />
+          <meshStandardMaterial color="#4a301e" roughness={0.66} />
+        </mesh>
+        {/* Crossbar Gold Caps */}
+        <mesh position={[isTaegeukgi ? -0.76 : -0.64, 0, 0]}>
+          <sphereGeometry args={[0.05, 8, 8]} />
+          <meshStandardMaterial color="#d4a243" metalness={0.75} roughness={0.28} />
+        </mesh>
+        <mesh position={[isTaegeukgi ? 0.76 : 0.64, 0, 0]}>
+          <sphereGeometry args={[0.05, 8, 8]} />
+          <meshStandardMaterial color="#d4a243" metalness={0.75} roughness={0.28} />
+        </mesh>
+        {/* Main Banner Cloth */}
+        <mesh position={[0, isTaegeukgi ? -0.58 : -1.16, 0.02]} castShadow>
+          <planeGeometry args={[isTaegeukgi ? 1.38 : 1.12, isTaegeukgi ? 0.96 : 2.15]} />
           <meshStandardMaterial
-            map={isTaegeukgi ? textures.taegeukgiFlag : textures.silkBanner}
-            color={isTaegeukgi ? "#ffffff" : color}
-            roughness={0.72}
+            map={bannerTexture}
+            color={isTaegeukgi ? "#ffffff" : "#f7efe0"}
+            roughness={0.7}
+            metalness={0.05}
+            side={THREE.DoubleSide}
           />
         </mesh>
+        {/* Bottom Red/Gold Tassel Bar */}
+        {!isTaegeukgi && (
+          <mesh position={[0, -2.26, 0.02]}>
+            <boxGeometry args={[1.14, 0.07, 0.035]} />
+            <meshStandardMaterial color={color || "#b43426"} roughness={0.62} />
+          </mesh>
+        )}
       </group>
     </group>
   );
@@ -559,6 +997,19 @@ function ProceduralMainHall({
   theme: BiomeTheme;
   textures: WorldTextureBundle;
 }) {
+  const lowerRoofGeo = useMemo(
+    () => createCurvedPalaceRoofGeometry(24.8, 14.2, 2.75, 11.4),
+    []
+  );
+  const upperRoofGeo = useMemo(
+    () => createCurvedPalaceRoofGeometry(18.6, 10.6, 3.2, 8.2),
+    []
+  );
+  const cloisterRoofGeo = useMemo(
+    () => createCurvedPalaceRoofGeometry(21.0, 5.4, 1.85, 17.5),
+    []
+  );
+
   return (
     <group position={[0, 0, -20]}>
       {/* Lower Woldae Dressed Masonry Base + Granite Flagstone Top Deck */}
@@ -806,17 +1257,17 @@ function ProceduralMainHall({
         </React.Fragment>
       ))}
 
-      {/* Dancheong Painted Eaves & Fluted Giwa Roof Tiers */}
+      {/* Dancheong Painted Eaves & Sweeping Curved Korean Giwa Roof Tiers (팔작지붕) */}
       <mesh position={[0, 7.35, -1.2]} castShadow>
-        <boxGeometry args={[19.2, 0.65, 10.6]} />
+        <boxGeometry args={[19.8, 0.65, 10.8]} />
         <meshStandardMaterial
           map={textures.dancheongEave}
-          color="#e8ece9"
-          roughness={0.66}
+          color="#e4e6e1"
+          roughness={0.68}
         />
       </mesh>
       <mesh position={[0, 7.0, -1.2]}>
-        <boxGeometry args={[18.9, 0.22, 10.3]} />
+        <boxGeometry args={[19.4, 0.22, 10.5]} />
         <meshStandardMaterial
           map={textures.lacqueredWood}
           bumpMap={textures.lacqueredWoodBump}
@@ -825,18 +1276,27 @@ function ProceduralMainHall({
           roughness={0.58}
         />
       </mesh>
-      <mesh position={[0, 8.55, -1.2]} rotation={[0, Math.PI / 4, 0]} castShadow>
-        <coneGeometry args={[16.2, 2.35, 4]} />
+      {/* Lower Curved Paljak-jibung Eave Tier */}
+      <mesh
+        geometry={lowerRoofGeo}
+        position={[0, 7.62, -1.2]}
+        castShadow
+        receiveShadow
+      >
         <meshStandardMaterial
           map={textures.giwaRoof}
           bumpMap={textures.giwaBump}
-          bumpScale={0.11}
+          bumpScale={0.12}
           color={theme.roofColor}
-          roughness={0.66}
+          roughness={0.62}
+          metalness={0.08}
+          side={THREE.DoubleSide}
         />
       </mesh>
-      <mesh position={[0, 10.15, -1.2]} castShadow>
-        <boxGeometry args={[12.8, 2.4, 6.4]} />
+
+      {/* Upper Pavilion Story */}
+      <mesh position={[0, 10.3, -1.2]} castShadow>
+        <boxGeometry args={[13.2, 2.5, 6.6]} />
         <meshStandardMaterial
           map={textures.lacqueredWood}
           bumpMap={textures.lacqueredWoodBump}
@@ -845,50 +1305,141 @@ function ProceduralMainHall({
           roughness={0.6}
         />
       </mesh>
-      <mesh position={[0, 11.45, -1.2]} castShadow>
-        <boxGeometry args={[14.0, 0.55, 7.6]} />
+      <mesh position={[0, 11.62, -1.2]} castShadow>
+        <boxGeometry args={[14.4, 0.56, 7.8]} />
         <meshStandardMaterial
           map={textures.dancheongEave}
-          color="#e8ece9"
-          roughness={0.66}
-        />
-      </mesh>
-      <mesh position={[0, 9.75, 2.15]} castShadow>
-        <boxGeometry args={[2.9, 1.15, 0.18]} />
-        <meshStandardMaterial color="#1f1a17" roughness={0.42} />
-      </mesh>
-      <mesh position={[0, 9.75, 2.25]}>
-        <boxGeometry args={[2.6, 0.85, 0.04]} />
-        <meshStandardMaterial color="#e0b357" metalness={0.75} roughness={0.26} />
-      </mesh>
-      <mesh position={[0, 13.05, -1.2]} rotation={[0, Math.PI / 4, 0]} castShadow>
-        <coneGeometry args={[12.2, 3.0, 4]} />
-        <meshStandardMaterial
-          map={textures.giwaRoof}
-          bumpMap={textures.giwaBump}
-          bumpScale={0.11}
-          color={theme.roofColor}
-          roughness={0.64}
-        />
-      </mesh>
-      <mesh position={[0, 14.5, -1.2]} castShadow>
-        <boxGeometry args={[8.4, 0.42, 0.52]} />
-        <meshStandardMaterial
-          map={textures.carvedGranite}
-          color="#67707c"
-          roughness={0.58}
+          color="#e4e6e1"
+          roughness={0.68}
         />
       </mesh>
 
+      {/* Ornate Ebony & Gold Calligraphic Plaque (勤 政 殿) */}
+      <mesh position={[0, 9.85, 2.2]} castShadow>
+        <boxGeometry args={[3.35, 1.24, 0.22]} />
+        <meshStandardMaterial color="#18120e" roughness={0.44} />
+      </mesh>
+      <mesh position={[0, 9.85, 2.32]}>
+        <planeGeometry args={[3.05, 1.02]} />
+        <meshStandardMaterial
+          map={textures.palacePlaque}
+          metalness={0.38}
+          roughness={0.34}
+        />
+      </mesh>
+
+      {/* Upper Sweeping Curved Paljak-jibung Roof */}
+      <mesh
+        geometry={upperRoofGeo}
+        position={[0, 11.82, -1.2]}
+        castShadow
+        receiveShadow
+      >
+        <meshStandardMaterial
+          map={textures.giwaRoof}
+          bumpMap={textures.giwaBump}
+          bumpScale={0.12}
+          color={theme.roofColor}
+          roughness={0.6}
+          metalness={0.1}
+          side={THREE.DoubleSide}
+        />
+      </mesh>
+      {/* Main Roof Ridge (용마루) + End Finials (치미) */}
+      <mesh position={[0, 15.08, -1.2]} castShadow>
+        <boxGeometry args={[8.5, 0.44, 0.56]} />
+        <meshStandardMaterial
+          map={textures.carvedGranite}
+          color="#565e68"
+          roughness={0.56}
+        />
+      </mesh>
+      {([-4.28, 4.28] as const).map((rx) => (
+        <mesh key={`chimi-${rx}`} position={[rx, 15.46, -1.2]} castShadow>
+          <boxGeometry args={[0.42, 0.72, 0.52]} />
+          <meshStandardMaterial color="#515a64" roughness={0.52} metalness={0.14} />
+        </mesh>
+      ))}
+
+      {/* Flanking Joseon Palace Cloister Corridors (동·서 행각) matching horizontal palace horizon */}
+      {!theme.hasOceanSurround &&
+        ([-22.5, 22.5] as const).map((cx) => (
+          <group key={`cloister-${cx}`} position={[cx, 0, 5.2]}>
+            {/* Dressed Stone Plinth */}
+            <mesh position={[0, 0.45, 0]} receiveShadow castShadow>
+              <boxGeometry args={[19.5, 0.9, 4.2]} />
+              <meshStandardMaterial
+                map={textures.stoneWall}
+                bumpMap={textures.stoneWallBump}
+                bumpScale={0.055}
+                color={theme.wallColor}
+                roughness={0.88}
+              />
+            </mesh>
+            {/* Cloister Back Wall & Recessed Lattice Corridor */}
+            <mesh position={[0, 2.55, -0.55]} castShadow receiveShadow>
+              <boxGeometry args={[18.8, 3.4, 2.2]} />
+              <meshStandardMaterial
+                map={textures.hanjiWindow}
+                color="#7c5d48"
+                roughness={0.76}
+              />
+            </mesh>
+            {/* Row of Vermilion Cloister Columns */}
+            {[-8.2, -5.0, -1.8, 1.4, 4.6, 7.8].map((px) => (
+              <mesh key={`cl-col-${cx}-${px}`} position={[px, 2.55, 1.35]} castShadow>
+                <cylinderGeometry args={[0.16, 0.18, 3.4, 10]} />
+                <meshStandardMaterial
+                  map={textures.lacqueredWood}
+                  color={theme.pillarColor}
+                  roughness={0.58}
+                />
+              </mesh>
+            ))}
+            {/* Dancheong Cloister Eave Beam */}
+            <mesh position={[0, 4.35, 0.2]} castShadow>
+              <boxGeometry args={[19.8, 0.42, 4.3]} />
+              <meshStandardMaterial
+                map={textures.dancheongEave}
+                color="#e2e4de"
+                roughness={0.68}
+              />
+            </mesh>
+            {/* Continuous Curved Giwa Cloister Roof */}
+            <mesh
+              geometry={cloisterRoofGeo}
+              position={[0, 4.5, 0.2]}
+              castShadow
+              receiveShadow
+            >
+              <meshStandardMaterial
+                map={textures.giwaRoof}
+                bumpMap={textures.giwaBump}
+                bumpScale={0.1}
+                color={theme.roofColor}
+                roughness={0.64}
+                side={THREE.DoubleSide}
+              />
+            </mesh>
+            {/* Cloister Roof Ridge */}
+            <mesh position={[0, 6.42, 0.2]} castShadow>
+              <boxGeometry args={[17.8, 0.28, 0.36]} />
+              <meshStandardMaterial color="#58606a" roughness={0.58} />
+            </mesh>
+          </group>
+        ))}
+
       <RoyalBanner
-        position={[-6.8, 2.0, 5.2]}
+        position={[-7.6, 2.0, 5.2]}
         color={theme.bannerColor1}
         isTaegeukgi={theme.hasTaegeukgiFlags}
+        variant="red"
       />
       <RoyalBanner
-        position={[6.8, 2.0, 5.2]}
+        position={[7.6, 2.0, 5.2]}
         color={theme.bannerColor2}
         isTaegeukgi={theme.hasTaegeukgiFlags}
+        variant="gold"
       />
     </group>
   );
@@ -1809,54 +2360,56 @@ export function GyeongbokgungWorld() {
   return (
     <group>
       <color attach="background" args={[theme.fog]} />
-      <fog attach="fog" args={[theme.fog, 46, 132]} />
+      <fog attach="fog" args={[theme.fog, 38, 124]} />
 
-      {/* Atmospheric Gradient Sky Dome + Sun Halo + Drifting Clouds */}
+      {/* Photorealistic Golden-Hour Environment IBL + Atmospheric Sky + God Rays */}
+      <CinematicEnvironmentIBL theme={theme} />
       <NaturalSkyDome theme={theme} />
+      <VolumetricSunRays theme={theme} />
       <DriftingClouds theme={theme} />
 
-      {/* 3-Point Natural Outdoor Lighting: Key Sun + Biome Hemisphere + Rim Back-Fill */}
-      <ambientLight intensity={theme.ambientIntensity * 0.72} color="#fff7ea" />
-      <hemisphereLight args={[theme.hemiSky, theme.hemiGround, 0.85]} />
+      {/* Golden-Hour 3-Point Cinema Lighting: Diagonal Back-Left Key Sun + Warm Silk Rim Fill */}
+      <ambientLight intensity={theme.ambientIntensity * 0.65} color="#fff5e0" />
+      <hemisphereLight args={[theme.hemiSky, theme.hemiGround, 0.92]} />
       <directionalLight
-        position={[30, 34, 18]}
-        intensity={theme.sunIntensity}
+        position={[-34, 24, -36]}
+        intensity={theme.sunIntensity * 1.15}
         color={theme.sunColor}
         castShadow
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-44}
         shadow-camera-right={44}
         shadow-camera-top={44}
         shadow-camera-bottom={-44}
         shadow-camera-near={4}
-        shadow-camera-far={120}
+        shadow-camera-far={135}
         shadow-bias={-0.0004}
         shadow-normalBias={0.04}
-        shadow-radius={4}
+        shadow-radius={3}
       />
-      {/* Subtle Rim / Back Fill Light so character backs & royal robes gleam naturally */}
+      {/* Warm Front-Right Bounce Fill so Sejong's crimson back silk & gold dragon gleam warmly */}
       <directionalLight
-        position={[-24, 18, -28]}
-        intensity={0.62}
+        position={[24, 16, 28]}
+        intensity={0.72}
         color={theme.rimColor}
       />
       {/* Warm Courtyard Lantern / Brazier Light Pools */}
       <pointLight
-        position={[-9.5, 2.5, 12.0]}
-        intensity={theme.hasWarBraziers ? 6.5 : 3.2}
-        distance={16}
+        position={[-4.6, 2.3, 12.2]}
+        intensity={theme.hasWarBraziers ? 6.5 : 2.8}
+        distance={14}
         decay={2}
         color={theme.hasWarBraziers ? "#ff7b2e" : "#ffd082"}
       />
       <pointLight
-        position={[9.5, 2.5, 12.0]}
-        intensity={theme.hasWarBraziers ? 6.5 : 3.2}
-        distance={16}
+        position={[4.6, 2.3, 12.2]}
+        intensity={theme.hasWarBraziers ? 6.5 : 2.8}
+        distance={14}
         decay={2}
         color={theme.hasWarBraziers ? "#ff7b2e" : "#ffd082"}
       />
 
-      {/* Surrounding Ocean for Yi Sun-sin OR Textured Granite Courtyard Ground */}
+      {/* Surrounding Ocean for Yi Sun-sin OR Warm Courtyard Masato Sand Ground */}
       {theme.hasOceanSurround ? (
         <>
           <SurroundingOceanForYiSunSin textures={textures} />
@@ -1876,64 +2429,71 @@ export function GyeongbokgungWorld() {
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
           <planeGeometry args={[160, 160]} />
           <meshStandardMaterial
-            map={textures.graniteGround}
-            bumpMap={textures.graniteBump}
-            bumpScale={0.075}
+            map={textures.courtyardSand}
+            bumpMap={textures.courtyardSandBump}
+            bumpScale={0.06}
             color={theme.groundColor}
-            roughness={0.88}
+            roughness={0.94}
+            metalness={0.02}
           />
         </mesh>
       )}
 
-      {/* Central Pathway / Weathered Wooden Pier / Ceremonial Flagstone Lane */}
-      <mesh position={[0, 0.025, 10.2]} receiveShadow>
-        <boxGeometry args={[6.4, 0.05, 36.5]} />
-        <meshStandardMaterial
-          map={theme.hasOceanSurround ? textures.woodDeck : textures.granitePath}
-          bumpMap={
-            theme.hasOceanSurround ? textures.woodDeckBump : textures.graniteBump
-          }
-          bumpScale={0.055}
-          color={theme.pathColor}
-          roughness={0.82}
-        />
-      </mesh>
-      <mesh position={[0, 0.04, 10.2]} receiveShadow>
-        <boxGeometry args={[2.0, 0.04, 36.5]} />
+      {/* Central Royal Granite Flagstone Walkway (어도) with Specular Sun-Worn Stone PBR & Curbs */}
+      <mesh position={[0, 0.028, 10.2]} receiveShadow>
+        <boxGeometry args={[6.8, 0.056, 36.8]} />
         <meshStandardMaterial
           map={theme.hasOceanSurround ? textures.woodDeck : textures.granitePath}
           bumpMap={
             theme.hasOceanSurround
               ? textures.woodDeckBump
-              : textures.carvedGraniteBump
+              : textures.granitePathBump
           }
-          bumpScale={0.045}
-          color={theme.pathCenterColor}
-          roughness={0.78}
+          roughnessMap={
+            theme.hasOceanSurround ? undefined : textures.granitePathRoughness
+          }
+          bumpScale={0.068}
+          color={theme.pathColor}
+          roughness={theme.hasOceanSurround ? 0.82 : 0.92}
+          metalness={theme.hasOceanSurround ? 0.04 : 0.08}
         />
       </mesh>
-
-      {/* Courtyard Rank Stones / Bollards */}
-      {[-3, 1, 5, 9, 13, 17].map((z, idx) => (
-        <React.Fragment key={`rank-stone-${z}`}>
-          <mesh position={[-5.2, 0.62, z]} castShadow receiveShadow>
-            <boxGeometry args={[0.48, 1.24, 0.34]} />
+      {/* Chiseled Granite Border Curbs lining the Royal Path */}
+      {!theme.hasOceanSurround &&
+        ([-3.54, 3.54] as const).map((cx) => (
+          <mesh key={`curb-${cx}`} position={[cx, 0.048, 10.2]} receiveShadow castShadow>
+            <boxGeometry args={[0.32, 0.095, 36.8]} />
             <meshStandardMaterial
               map={textures.carvedGranite}
               bumpMap={textures.carvedGraniteBump}
-              bumpScale={0.055}
-              color={idx === 2 ? "#e2d4b5" : theme.wallColor}
-              roughness={0.84}
+              bumpScale={0.05}
+              color="#c8bcab"
+              roughness={0.86}
             />
           </mesh>
-          <mesh position={[5.2, 0.62, z]} castShadow receiveShadow>
-            <boxGeometry args={[0.48, 1.24, 0.34]} />
+        ))}
+
+      {/* Subtle Historical Rank Stones (품계석) set gently beside the Royal Walkway */}
+      {[-4.5, 6.2].map((z) => (
+        <React.Fragment key={`rank-stone-${z}`}>
+          <mesh position={[-5.4, 0.44, z]} castShadow receiveShadow>
+            <boxGeometry args={[0.42, 0.88, 0.28]} />
             <meshStandardMaterial
               map={textures.carvedGranite}
               bumpMap={textures.carvedGraniteBump}
               bumpScale={0.055}
               color={theme.wallColor}
-              roughness={0.84}
+              roughness={0.86}
+            />
+          </mesh>
+          <mesh position={[5.4, 0.44, z]} castShadow receiveShadow>
+            <boxGeometry args={[0.42, 0.88, 0.28]} />
+            <meshStandardMaterial
+              map={textures.carvedGranite}
+              bumpMap={textures.carvedGraniteBump}
+              bumpScale={0.055}
+              color={theme.wallColor}
+              roughness={0.86}
             />
           </mesh>
         </React.Fragment>
@@ -2108,38 +2668,98 @@ export function GyeongbokgungWorld() {
         </mesh>
       </group>
 
-      {/* Organic Multi-Layered Distant Mountain Ridges */}
+      {/* Organic Multi-Layered Distant Mountain Ridges (Bugaksan Peak) */}
       <OrganicMountainRange theme={theme} />
 
-      {/* Lanterns OR Blazing War Braziers */}
+      {/* Carved Granite Stone Lanterns (석등) OR Blazing War Braziers lining the Royal Walkway */}
       <StoneLanternOrBrazier
-        position={[-9.5, 0, -7.0]}
+        position={[-4.5, 0, 12.0]}
         isBrazier={theme.hasWarBraziers}
       />
       <StoneLanternOrBrazier
-        position={[9.5, 0, -7.0]}
+        position={[4.5, 0, 12.0]}
         isBrazier={theme.hasWarBraziers}
       />
       <StoneLanternOrBrazier
-        position={[-9.5, 0, 12.0]}
+        position={[-4.5, 0, 1.6]}
         isBrazier={theme.hasWarBraziers}
       />
       <StoneLanternOrBrazier
-        position={[9.5, 0, 12.0]}
+        position={[4.5, 0, 1.6]}
         isBrazier={theme.hasWarBraziers}
       />
 
-      {/* Taegeukgi Flags lining the 1919 Market Square */}
-      {theme.hasTaegeukgiFlags && (
-        <>
-          <RoyalBanner position={[-9.5, 0, 2.0]} color="#fff" isTaegeukgi />
-          <RoyalBanner position={[9.5, 0, 2.0]} color="#fff" isTaegeukgi />
-          <RoyalBanner position={[-9.5, 0, 21.0]} color="#fff" isTaegeukgi />
-          <RoyalBanner position={[9.5, 0, 21.0]} color="#fff" isTaegeukgi />
-        </>
-      )}
+      {/* Ceremonial Joseon Royal Standards (의장기) on Timber Stands framing the Royal Courtyard */}
+      <RoyalBanner
+        position={[-7.8, 0, 13.8]}
+        color={theme.bannerColor1}
+        isTaegeukgi={theme.hasTaegeukgiFlags}
+        variant="red"
+        rotationY={0.18}
+      />
+      <RoyalBanner
+        position={[7.8, 0, 13.8]}
+        color={theme.bannerColor2}
+        isTaegeukgi={theme.hasTaegeukgiFlags}
+        variant="gold"
+        rotationY={-0.18}
+      />
+      <RoyalBanner
+        position={[-9.8, 0, 6.6]}
+        color="#d4ccb8"
+        isTaegeukgi={theme.hasTaegeukgiFlags}
+        variant="white"
+        rotationY={0.14}
+      />
+      <RoyalBanner
+        position={[9.8, 0, 6.6]}
+        color={theme.bannerColor1}
+        isTaegeukgi={theme.hasTaegeukgiFlags}
+        variant="red"
+        rotationY={-0.14}
+      />
+      <RoyalBanner
+        position={[-11.6, 0, -0.6]}
+        color={theme.bannerColor1}
+        isTaegeukgi={theme.hasTaegeukgiFlags}
+        variant="red"
+        rotationY={0.1}
+      />
+      <RoyalBanner
+        position={[11.6, 0, -0.6]}
+        color="#d4ccb8"
+        isTaegeukgi={theme.hasTaegeukgiFlags}
+        variant="white"
+        rotationY={-0.1}
+      />
 
-      {/* Biome-Specific Organic Trees (Pines / Crimson Maples / Snowy Firs / Pink Cherry Blossoms) */}
+      {/* Foreground Left Overhanging Foliage & Right Cascading Weeping Willows (수양버들) */}
+      <BiomeTree
+        position={[-9.6, 0, 15.8]}
+        scale={1.42}
+        theme={theme}
+        textures={textures}
+      />
+      <BiomeTree
+        position={[-14.8, 0, 7.2]}
+        scale={1.32}
+        theme={theme}
+        textures={textures}
+      />
+      <WeepingWillowTree
+        position={[11.8, 0, 10.2]}
+        scale={1.24}
+        theme={theme}
+        textures={textures}
+      />
+      <WeepingWillowTree
+        position={[16.2, 0, 16.5]}
+        scale={1.18}
+        theme={theme}
+        textures={textures}
+      />
+
+      {/* Background Framing Palace Courtyard Trees */}
       <BiomeTree position={[-24.0, 0, -17.5]} scale={1.25} theme={theme} textures={textures} />
       <BiomeTree position={[-19.5, 0, -23.0]} scale={1.05} theme={theme} textures={textures} />
       <BiomeTree position={[22.5, 0, -18.5]} scale={1.2} theme={theme} textures={textures} />

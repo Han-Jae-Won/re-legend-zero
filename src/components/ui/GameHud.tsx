@@ -10,6 +10,7 @@ import {
   Gamepad2,
   HardDriveDownload,
   Home,
+  Map as MapIcon,
   Mic,
   MicOff,
   ScrollText,
@@ -18,7 +19,6 @@ import {
   Users,
   Volume2,
   VolumeX,
-  X,
   Zap,
 } from "lucide-react";
 import { getHeroChapter } from "@/data/chapters";
@@ -30,14 +30,21 @@ import {
 import { soundEngine } from "@/lib/audio/soundEngine";
 import { UI_COPY } from "@/lib/i18n";
 import { useGameStore } from "@/store/gameStore";
-import type { KingdomStats } from "@/types/game";
-import { LivingHeroPortrait } from "./LivingHeroPortrait";
+import type { HeroId, KingdomStats } from "@/types/game";
 
-const STAT_CLASSES: Record<keyof KingdomStats, string> = {
-  people: "people",
-  scholarship: "scholarship",
-  science: "science",
-  authority: "authority",
+const STAT_KEYS: (keyof KingdomStats)[] = [
+  "people",
+  "scholarship",
+  "science",
+  "authority",
+];
+
+const LEGACY_GLYPH: Record<HeroId, string> = {
+  sejong: "훈",
+  yisunsin: "학",
+  jeongjo: "거",
+  gwanggaeto: "광",
+  yugwansun: "만",
 };
 
 function worldToMap(x: number, z: number): { mx: number; my: number } {
@@ -64,7 +71,7 @@ function PalaceMinimap() {
 
   return (
     <div
-      className="royal-panel minimap-box hud-interactive"
+      className="aaa-minimap-card hud-interactive"
       aria-label="지도 안내도"
     >
       <div className="minimap-header">
@@ -78,8 +85,8 @@ function PalaceMinimap() {
           width="128"
           height="128"
           rx="4"
-          fill="#221e19"
-          stroke="rgba(213,169,86,0.28)"
+          fill="#1b1713"
+          stroke="rgba(213,169,86,0.3)"
           strokeWidth="1"
         />
         <rect
@@ -142,7 +149,6 @@ function PalaceMinimap() {
             <circle key={npc.id} cx={p.mx} cy={p.my} r="2.6" fill="#8fe0cf" />
           );
         })}
-        {/* Active 3D Chrono-Rift combat markers */}
         {activeRifts.map((rift) => {
           const p = worldToMap(rift.position[0], rift.position[2]);
           return (
@@ -205,14 +211,14 @@ function TouchDirectionPad() {
   };
 
   return (
-    <div className="touch-pad-wrap hud-interactive" aria-label="터치 이동 패드">
-      <div className="dpad-cluster">
-        <div className="dpad-grid">
+    <div className="aaa-dpad-wrap hud-interactive" aria-label="터치 이동 패드">
+      <div className="aaa-dpad-box">
+        <div className="aaa-dpad-grid">
           <div />
           <button
             id="dpad-up"
             type="button"
-            className={`dpad-btn ${activeDir === "up" ? "active" : ""}`}
+            className={`aaa-dpad-btn ${activeDir === "up" ? "active" : ""}`}
             aria-label="앞으로 이동"
             onPointerDown={() => press("up", 0, -1)}
             onPointerUp={release}
@@ -226,7 +232,7 @@ function TouchDirectionPad() {
           <button
             id="dpad-left"
             type="button"
-            className={`dpad-btn ${activeDir === "left" ? "active" : ""}`}
+            className={`aaa-dpad-btn ${activeDir === "left" ? "active" : ""}`}
             aria-label="왼쪽으로 이동"
             onPointerDown={() => press("left", -1, 0)}
             onPointerUp={release}
@@ -238,24 +244,19 @@ function TouchDirectionPad() {
           <button
             id="dpad-interact"
             type="button"
-            className="dpad-center"
+            className={`aaa-dpad-center ${nearbyInteractable ? "ready" : ""}`}
             aria-label="상호작용"
             onClick={() => {
               soundEngine.unlock();
               triggerNearbyInteraction();
             }}
-            style={
-              nearbyInteractable
-                ? { background: "var(--royal-gold)", color: "#161412" }
-                : undefined
-            }
           >
             {nearbyInteractable ? t.dpadTalk : t.dpadMove}
           </button>
           <button
             id="dpad-right"
             type="button"
-            className={`dpad-btn ${activeDir === "right" ? "active" : ""}`}
+            className={`aaa-dpad-btn ${activeDir === "right" ? "active" : ""}`}
             aria-label="오른쪽으로 이동"
             onPointerDown={() => press("right", 1, 0)}
             onPointerUp={release}
@@ -269,7 +270,7 @@ function TouchDirectionPad() {
           <button
             id="dpad-down"
             type="button"
-            className={`dpad-btn ${activeDir === "down" ? "active" : ""}`}
+            className={`aaa-dpad-btn ${activeDir === "down" ? "active" : ""}`}
             aria-label="뒤로 이동"
             onPointerDown={() => press("down", 0, 1)}
             onPointerUp={release}
@@ -280,23 +281,23 @@ function TouchDirectionPad() {
           </button>
           <div />
         </div>
-
-        <button
-          id="btn-touch-dash"
-          type="button"
-          className={`dash-toggle-btn ${touchSprint ? "active" : ""}`}
-          aria-label="질주 전환"
-          aria-pressed={touchSprint}
-          onClick={() => {
-            soundEngine.unlock();
-            soundEngine.playClick();
-            setTouchSprint(!touchSprint);
-          }}
-        >
-          <Zap size={14} />
-          <span>{touchSprint ? t.dashOn : t.dashOff}</span>
-        </button>
       </div>
+
+      <button
+        id="btn-touch-dash"
+        type="button"
+        className={`aaa-dash-btn ${touchSprint ? "active" : ""}`}
+        aria-label="질주 전환"
+        aria-pressed={touchSprint}
+        onClick={() => {
+          soundEngine.unlock();
+          soundEngine.playClick();
+          setTouchSprint(!touchSprint);
+        }}
+      >
+        <Zap size={13} />
+        <span>{touchSprint ? "질주" : "걷기"}</span>
+      </button>
     </div>
   );
 }
@@ -313,13 +314,10 @@ export function GameHud() {
   const toasts = useGameStore((s) => s.toasts);
   const audioMuted = useGameStore((s) => s.audioMuted);
   const voiceEnabled = useGameStore((s) => s.voiceEnabled);
-  const completedQuestIds = useGameStore((s) => s.completedQuestIds);
-  const completedSceneIds = useGameStore((s) => s.completedSceneIds);
   const unlockedAchievementIds = useGameStore((s) => s.unlockedAchievementIds);
   const unlockedLegacyIds = useGameStore((s) => s.unlockedLegacyIds);
   const purifiedRiftIds = useGameStore((s) => s.purifiedRiftIds);
   const miniGameRecords = useGameStore((s) => s.miniGameRecords);
-  const onboardingDismissed = useGameStore((s) => s.onboardingDismissed);
 
   const setActiveDrawer = useGameStore((s) => s.setActiveDrawer);
   const returnToTitle = useGameStore((s) => s.returnToTitle);
@@ -334,12 +332,11 @@ export function GameHud() {
   const castLegacySkill = useGameStore((s) => s.castLegacySkill);
   const castChronoWave = useGameStore((s) => s.castChronoWave);
   const respawnChapterRifts = useGameStore((s) => s.respawnChapterRifts);
-  const dismissOnboarding = useGameStore((s) => s.dismissOnboarding);
 
-  // Start collapsed on narrow mobile screens so 85%+ of the 3D viewport is unobstructed
-  const [hudExpanded, setHudExpanded] = useState<boolean>(() =>
-    typeof window !== "undefined" ? window.innerWidth > 900 : true
+  const [objectiveExpanded, setObjectiveExpanded] = useState<boolean>(() =>
+    typeof window !== "undefined" ? window.innerWidth > 680 : true
   );
+  const [showMinimap, setShowMinimap] = useState<boolean>(false);
 
   if (!hasStarted) return null;
 
@@ -372,16 +369,24 @@ export function GameHud() {
     teleportPlayer([rx, ry, rz + 2.6], Math.PI);
   };
 
-  const showOnboarding =
-    !onboardingDismissed &&
-    !activeDialogue &&
-    activeDrawer === "none" &&
-    completedSceneIds.length === 0 &&
-    clearedRiftCount === 0;
+  const handlePrimaryInteract = () => {
+    soundEngine.unlock();
+    if (nearbyInteractable) {
+      triggerNearbyInteraction();
+    } else if (activeScene) {
+      openCurrentStoryScene();
+    } else {
+      setActiveDrawer("ending");
+    }
+  };
+
+  const actTitle = activeScene
+    ? activeScene.title
+    : `${chapter.heroName} · 자유 탐색`;
 
   return (
     <>
-      <div className="toast-stack" aria-live="polite">
+      <div className="toast-stack aaa-toast-stack" aria-live="polite">
         {toasts.map((t) => (
           <div key={t.id} className="toast-item">
             {t.text}
@@ -389,481 +394,336 @@ export function GameHud() {
         ))}
       </div>
 
-      {/* Hide main HUD panels while Dialogue is open to eliminate any visual overlap */}
+      {/* Ultra-Clean AAA Minimalist Cinematic HUD — leaves ~90% viewport open 3D world */}
       {!activeDialogue && (
-        <div className="hud-layer">
-          <div className="hud-top">
-            {/* Top-Left: Collapsible Status Pill + Expandable Stats & Objective */}
-            <div className="hud-top-left">
-              <div className="royal-panel chapter-card hud-interactive">
-                <div className="hud-header-with-avatar">
+        <div className="aaa-hud-layer">
+          {/* 1. Slim Obsidian Top Bar: 5 Legacy Skills (Left) | Inline Stats (Center) | Utility Icons (Right) */}
+          <header className="aaa-top-bar hud-interactive">
+            <div
+              className="aaa-top-skills"
+              aria-label="5대 위인 시대 계승 스킬 (단축키 1~5)"
+            >
+              {CHRONO_LEGACY_ORDER.map((heroId) => {
+                const skill = CHRONO_LEGACY_SKILLS[heroId];
+                const unlocked = unlockedLegacyIds.includes(heroId);
+                const isCurrentHero = heroId === selectedHeroId;
+                return (
                   <button
+                    key={heroId}
+                    id={`btn-legacy-skill-${heroId}`}
                     type="button"
-                    className="hud-sejong-avatar"
-                    title="위인 도감 · 다른 위인으로 전환"
-                    onClick={() => setActiveDrawer("heroes")}
+                    className={`aaa-skill-tile ${unlocked ? "unlocked" : "locked"} ${
+                      isCurrentHero ? "active-hero" : ""
+                    }`}
+                    title={
+                      unlocked
+                        ? `[${skill.keyNum}] ${skill.name} — ${skill.worldEffect}`
+                        : `🔒 [${skill.keyNum}] ${skill.name} (${skill.unlockHint})`
+                    }
+                    onClick={() => {
+                      soundEngine.unlock();
+                      castLegacySkill(heroId);
+                    }}
                   >
-                    <LivingHeroPortrait
-                      src={chapter.heroPortrait}
-                      alt={chapter.heroName}
-                      heroId={selectedHeroId}
-                      variant="hud"
-                      isActive
-                    />
+                    <span className="aaa-skill-glyph">
+                      {unlocked ? LEGACY_GLYPH[heroId] : "·"}
+                    </span>
+                    <span className="aaa-skill-num">{skill.keyNum}</span>
                   </button>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div className="chapter-meta">
-                      <span className="chapter-year-text">
-                        {activeScene
-                          ? activeScene.yearLabel
-                          : `${chapter.heroName} · 완결`}
-                      </span>
-                      <span className="chapter-act-pill">
-                        {currentAct >= 5 ? "4/4" : `${currentAct}/4장`}
-                      </span>
-                    </div>
-                    <div className="chapter-title-row">
-                      <h2 className="chapter-title">
-                        {activeScene
-                          ? activeScene.title
-                          : `${chapter.heroName} · 자유 탐색`}
-                      </h2>
-                    </div>
+                );
+              })}
+            </div>
+
+            {/* Inline Kingdom Stats (Zero bulky boxes) */}
+            <div className="aaa-top-stats" aria-label="국정 능력치">
+              {STAT_KEYS.map((key) => (
+                <span key={key} className="aaa-stat-pill">
+                  <span className={`aaa-stat-dot ${key}`} />
+                  <span className="aaa-stat-name">{chapter.statLabels[key]}</span>
+                  <strong className="aaa-stat-val">{stats[key]}</strong>
+                </span>
+              ))}
+            </div>
+
+            {/* Crisp Minimal Utility Icon Cluster */}
+            <div className="aaa-top-utils">
+              {lastSavedAt && (
+                <span
+                  className="aaa-save-dot aaa-hide-xs"
+                  title="IndexedDB 자동 저장 활성"
+                  aria-label="자동 저장 활성"
+                />
+              )}
+              <button
+                id="btn-return-title"
+                type="button"
+                className="aaa-icon-btn"
+                title="메인 페이지로"
+                aria-label="메인 페이지로"
+                onClick={returnToTitle}
+              >
+                <Home size={14} />
+              </button>
+              <button
+                id="btn-open-heroes"
+                type="button"
+                className="aaa-icon-btn accent-gold"
+                title="위인 도감 · 다른 위인으로 전환"
+                aria-label="위인 도감"
+                onClick={() => setActiveDrawer("heroes")}
+              >
+                <Users size={14} />
+              </button>
+              <button
+                id="btn-open-arcade"
+                type="button"
+                className="aaa-icon-btn has-badge"
+                title={`미니게임 아케이드 · 업적 (${unlockedAchievementIds.length}/12)`}
+                aria-label="미니게임 및 업적"
+                onClick={() => setActiveDrawer("arcade")}
+              >
+                <Trophy size={14} />
+                {unlockedAchievementIds.length > 0 && (
+                  <span className="aaa-badge-dot" />
+                )}
+              </button>
+              <button
+                id="btn-open-quests"
+                type="button"
+                className="aaa-icon-btn"
+                title="퀘스트 (Q)"
+                aria-label="퀘스트"
+                onClick={() => setActiveDrawer("quests")}
+              >
+                <ScrollText size={14} />
+              </button>
+              <button
+                id="btn-open-chronicle"
+                type="button"
+                className="aaa-icon-btn aaa-hide-xs"
+                title="역사 실록"
+                aria-label="역사 실록"
+                onClick={() => setActiveDrawer("chronicle")}
+              >
+                <BookMarked size={14} />
+              </button>
+              <button
+                id="btn-open-storage"
+                type="button"
+                className="aaa-icon-btn aaa-hide-xs"
+                title="저장 / 백업"
+                aria-label="저장 및 백업"
+                onClick={() => setActiveDrawer("storage")}
+              >
+                <HardDriveDownload size={14} />
+              </button>
+              {currentAct >= 5 && (
+                <button
+                  id="btn-open-ending"
+                  type="button"
+                  className="aaa-icon-btn accent-gold"
+                  title="엔딩 평가"
+                  aria-label="엔딩 평가"
+                  onClick={() => setActiveDrawer("ending")}
+                >
+                  <Award size={14} />
+                </button>
+              )}
+              <button
+                id="btn-toggle-minimap"
+                type="button"
+                className={`aaa-icon-btn ${showMinimap ? "is-active" : ""}`}
+                title={showMinimap ? "안내도 숨기기" : "궁궐 안내도 보기"}
+                aria-label="안내도 토글"
+                onClick={() => setShowMinimap((v) => !v)}
+              >
+                <MapIcon size={14} />
+              </button>
+              <button
+                id="btn-toggle-voice"
+                type="button"
+                className={`aaa-icon-btn aaa-hide-xs ${
+                  voiceEnabled && !audioMuted ? "is-active" : ""
+                }`}
+                title={voiceEnabled ? "캐릭터 음성 끄기" : "캐릭터 음성 켜기"}
+                aria-label="음성 토글"
+                onClick={() => {
+                  soundEngine.unlock();
+                  toggleVoiceEnabled();
+                }}
+              >
+                {voiceEnabled && !audioMuted ? (
+                  <Mic size={14} />
+                ) : (
+                  <MicOff size={14} />
+                )}
+              </button>
+              <button
+                id="btn-toggle-audio"
+                type="button"
+                className="aaa-icon-btn"
+                title={audioMuted ? "음향 켜기" : "음향 끄기"}
+                aria-label="음향 토글"
+                onClick={() => {
+                  soundEngine.unlock();
+                  toggleAudioMuted();
+                }}
+              >
+                {audioMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+              </button>
+            </div>
+          </header>
+
+          {/* 2. Floating Sub-Header: Bare Serif Chapter Title (Left) + Sleek Translucent Objective Badge (Right) */}
+          <div className="aaa-sub-header">
+            <div className="aaa-floating-chapter">
+              <h1 className="aaa-chapter-heading">{actTitle}</h1>
+              <div className="aaa-chapter-subline">
+                <span>
+                  {activeScene
+                    ? activeScene.yearLabel
+                    : `${chapter.eraLabel} · 완결`}
+                </span>
+                <span className="aaa-dot-sep">·</span>
+                <span>{chapter.heroName}</span>
+                <span className="aaa-dot-sep">·</span>
+                <span>{currentAct >= 5 ? "4/4장" : `${currentAct}/4장`}</span>
+              </div>
+            </div>
+
+            <div className="aaa-right-stack">
+              <div className="aaa-objective-card hud-interactive">
+                <div className="aaa-objective-head">
+                  <span className="aaa-objective-diamond" aria-hidden="true">
+                    ◆
+                  </span>
+                  <div className="aaa-objective-meta">
+                    <span className="aaa-objective-kicker">현재 목표</span>
+                    <span className="aaa-objective-loc">
+                      {activeScene
+                        ? activeScene.locationName
+                        : "역사 실록 엔딩 확인"}
+                    </span>
                   </div>
                   <button
                     id="btn-toggle-hud-panel"
                     type="button"
-                    className="btn-ghost hud-collapse-btn"
-                    aria-label={hudExpanded ? "상태창 접기" : "상태창 펼치기"}
-                    title={hudExpanded ? "상태창 접기" : "상태창 펼치기"}
-                    onClick={() => setHudExpanded((v) => !v)}
+                    className="aaa-obj-toggle"
+                    aria-label={objectiveExpanded ? "목표 접기" : "목표 펼치기"}
+                    onClick={() => setObjectiveExpanded((v) => !v)}
                   >
-                    {hudExpanded ? (
-                      <ChevronUp size={15} />
+                    {objectiveExpanded ? (
+                      <ChevronUp size={14} />
                     ) : (
-                      <ChevronDown size={15} />
+                      <ChevronDown size={14} />
                     )}
                   </button>
                 </div>
 
-                {hudExpanded && (
-                  <div className="stats-grid">
-                    {(Object.keys(STAT_CLASSES) as (keyof KingdomStats)[]).map(
-                      (key) => (
-                        <div key={key} className="stat-item">
-                          <div className="stat-label-row">
-                            <span>{chapter.statLabels[key]}</span>
-                            <span className="stat-value">{stats[key]}</span>
-                          </div>
-                          <div className="stat-track">
-                            <div
-                              className={`stat-fill ${STAT_CLASSES[key]}`}
-                              style={{ width: `${stats[key]}%` }}
-                            />
-                          </div>
-                        </div>
-                      )
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {hudExpanded && (
-                <div className="royal-panel quest-tracker hud-interactive">
-                  <div className="quest-tracker-header">
-                    <span>현재 목표</span>
-                    <span className="rift-counter-badge">
-                      🌀 균열 정화 {clearedRiftCount}/{chapterRifts.length} · 퀘스트{" "}
-                      {completedQuestIds.length}/{chapter.quests.length}
-                    </span>
-                  </div>
-                  <div className="quest-tracker-title">
-                    {activeScene
-                      ? activeScene.locationName
-                      : "역사 실록 엔딩 확인"}
-                  </div>
-                  <p className="quest-tracker-desc">
-                    {activeScene
-                      ? activeScene.objectiveSummary
-                      : `${chapter.heroName} 챕터를 완수했습니다. 자유롭게 탐험하거나 다른 위인 챕터를 시작해 보세요.`}
-                  </p>
-                  <div className="quest-actions-row">
-                    <button
-                      id="btn-hud-fast-travel"
-                      type="button"
-                      className="quest-action-link"
-                      onClick={handleFastTravelToObjective}
-                    >
-                      <Compass size={13} />
-                      {activeScene ? "목표 이동" : "엔딩 평가서"}
-                    </button>
-                    <button
-                      id="btn-hud-rift-track"
-                      type="button"
-                      className="quest-action-link"
-                      onClick={handleFastTravelToRift}
-                      style={{ color: "#ff7eb8" }}
-                    >
-                      <Sparkles size={13} />
-                      {nextActiveRift ? "3D 균열 추적" : "균열 재소환"}
-                    </button>
-                    {activeScene && (
-                      <button
-                        id="btn-hud-start-scene"
-                        type="button"
-                        className="quest-action-link"
-                        onClick={openCurrentStoryScene}
-                        style={{ color: "#8fe0cf" }}
-                      >
-                        <BookMarked size={13} />
-                        장면 진행
-                      </button>
-                    )}
-                    <button
-                      id="btn-hud-minigame"
-                      type="button"
-                      className="quest-action-link"
-                      onClick={() => openMiniGame(selectedHeroId)}
-                      style={{ color: "#ffb86c" }}
-                    >
-                      <Gamepad2 size={13} />
-                      미니게임
-                      {miniGameRecords[selectedHeroId]
-                        ? ` (${miniGameRecords[selectedHeroId]?.bestRank})`
-                        : ""}
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {!hudExpanded && (
-                <div className="hud-mini-quick-row hud-interactive">
-                  <button
-                    id="btn-hud-rift-track"
-                    type="button"
-                    className="mini-quick-chip rift"
-                    onClick={handleFastTravelToRift}
-                  >
-                    <Sparkles size={12} />
-                    균열 {clearedRiftCount}/{chapterRifts.length}
-                  </button>
-                  {activeScene && (
-                    <>
+                {objectiveExpanded && (
+                  <div className="aaa-objective-body">
+                    <p className="aaa-objective-desc">
+                      {activeScene
+                        ? activeScene.objectiveSummary
+                        : `${chapter.heroName} 챕터를 완수했습니다.`}
+                    </p>
+                    <div className="aaa-objective-chips">
                       <button
                         id="btn-hud-fast-travel"
                         type="button"
-                        className="mini-quick-chip"
+                        className="aaa-obj-chip"
                         onClick={handleFastTravelToObjective}
                       >
-                        <Compass size={12} />
-                        목표 이동
+                        <Compass size={11} />
+                        {activeScene ? "목표 이동" : "엔딩"}
                       </button>
                       <button
-                        id="btn-hud-start-scene"
+                        id="btn-hud-rift-track"
                         type="button"
-                        className="mini-quick-chip accent"
-                        onClick={openCurrentStoryScene}
+                        className="aaa-obj-chip rift"
+                        onClick={handleFastTravelToRift}
                       >
-                        <BookMarked size={12} />
-                        스토리
+                        <Sparkles size={11} />
+                        균열 {clearedRiftCount}/{chapterRifts.length}
                       </button>
-                    </>
-                  )}
-                  <button
-                    id="btn-hud-minigame"
-                    type="button"
-                    className="mini-quick-chip arcade"
-                    onClick={() => openMiniGame(selectedHeroId)}
-                  >
-                    <Gamepad2 size={12} />
-                    미니게임
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* Top-Right: Single-Row Non-Overlapping Toolbar + Desktop Minimap */}
-            <div className="hud-top-right">
-              <div className="royal-panel hud-toolbar hud-interactive">
-                {lastSavedAt && (
-                  <span className="save-badge" title="IndexedDB 자동 저장 활성">
-                    <span className="save-dot" />
-                    <span className="toolbar-label toolbar-label-wide">자동저장</span>
-                  </span>
+                      {activeScene && (
+                        <button
+                          id="btn-hud-start-scene"
+                          type="button"
+                          className="aaa-obj-chip accent"
+                          onClick={openCurrentStoryScene}
+                        >
+                          <BookMarked size={11} />
+                          장면 진행
+                        </button>
+                      )}
+                      <button
+                        id="btn-hud-minigame"
+                        type="button"
+                        className="aaa-obj-chip arcade"
+                        onClick={() => openMiniGame(selectedHeroId)}
+                      >
+                        <Gamepad2 size={11} />
+                        미니게임
+                        {miniGameRecords[selectedHeroId]
+                          ? ` ${miniGameRecords[selectedHeroId]?.bestRank}`
+                          : ""}
+                      </button>
+                    </div>
+                  </div>
                 )}
-                <button
-                  id="btn-return-title"
-                  type="button"
-                  className="btn-ghost toolbar-btn"
-                  title="메인 페이지로"
-                  onClick={returnToTitle}
-                >
-                  <Home size={15} />
-                  <span className="toolbar-label toolbar-label-wide">메인</span>
-                </button>
-                <button
-                  id="btn-open-heroes"
-                  type="button"
-                  className="btn-ghost toolbar-btn"
-                  title="위인 도감"
-                  style={{
-                    borderColor: "rgba(213, 169, 86, 0.45)",
-                    color: "var(--royal-gold)",
-                  }}
-                  onClick={() => setActiveDrawer("heroes")}
-                >
-                  <Users size={15} />
-                  <span className="toolbar-label">위인</span>
-                </button>
-                <button
-                  id="btn-open-arcade"
-                  type="button"
-                  className="btn-ghost toolbar-btn"
-                  title={`아케이드 · 업적 (${unlockedAchievementIds.length}/12)`}
-                  style={{
-                    borderColor: "rgba(255, 184, 108, 0.45)",
-                    color: "#ffb86c",
-                  }}
-                  onClick={() => setActiveDrawer("arcade")}
-                >
-                  <Trophy size={15} />
-                  <span className="toolbar-label">
-                    시연·업적 {unlockedAchievementIds.length}/12
-                  </span>
-                </button>
-                <button
-                  id="btn-open-quests"
-                  type="button"
-                  className="btn-ghost toolbar-btn"
-                  title="퀘스트"
-                  onClick={() => setActiveDrawer("quests")}
-                >
-                  <ScrollText size={15} />
-                  <span className="toolbar-label">퀘스트</span>
-                </button>
-                <button
-                  id="btn-open-chronicle"
-                  type="button"
-                  className="btn-ghost toolbar-btn"
-                  title="실록"
-                  onClick={() => setActiveDrawer("chronicle")}
-                >
-                  <BookMarked size={15} />
-                  <span className="toolbar-label toolbar-label-wide">실록</span>
-                </button>
-                <button
-                  id="btn-open-storage"
-                  type="button"
-                  className="btn-ghost toolbar-btn"
-                  title="저장/백업"
-                  onClick={() => setActiveDrawer("storage")}
-                >
-                  <HardDriveDownload size={15} />
-                  <span className="toolbar-label toolbar-label-wide">저장</span>
-                </button>
-                {currentAct >= 5 && (
-                  <button
-                    id="btn-open-ending"
-                    type="button"
-                    className="btn-ghost toolbar-btn"
-                    title="엔딩 평가"
-                    style={{
-                      borderColor: "var(--royal-gold)",
-                      color: "var(--royal-gold)",
-                    }}
-                    onClick={() => setActiveDrawer("ending")}
-                  >
-                    <Award size={15} />
-                    <span className="toolbar-label">엔딩</span>
-                  </button>
-                )}
-                <button
-                  id="btn-toggle-voice"
-                  type="button"
-                  className="btn-ghost toolbar-btn"
-                  title={voiceEnabled ? "캐릭터 음성 끄기" : "캐릭터 음성 켜기"}
-                  aria-label={voiceEnabled ? "캐릭터 음성 끄기" : "캐릭터 음성 켜기"}
-                  style={
-                    voiceEnabled && !audioMuted
-                      ? {
-                          borderColor: "rgba(143, 224, 207, 0.42)",
-                          color: "#8fe0cf",
-                        }
-                      : undefined
-                  }
-                  onClick={() => {
-                    soundEngine.unlock();
-                    toggleVoiceEnabled();
-                  }}
-                >
-                  {voiceEnabled && !audioMuted ? (
-                    <Mic size={15} />
-                  ) : (
-                    <MicOff size={15} />
-                  )}
-                </button>
-                <button
-                  id="btn-toggle-audio"
-                  type="button"
-                  className="btn-ghost toolbar-btn"
-                  title={audioMuted ? "음향 켜기" : "음향 끄기"}
-                  aria-label={audioMuted ? "소리 켜기" : "소리 끄기"}
-                  onClick={() => {
-                    soundEngine.unlock();
-                    toggleAudioMuted();
-                  }}
-                >
-                  {audioMuted ? <VolumeX size={15} /> : <Volume2 size={15} />}
-                </button>
               </div>
 
-              <PalaceMinimap />
+              {showMinimap && <PalaceMinimap />}
             </div>
           </div>
 
-          {showOnboarding && (
-            <div className="onboarding-strip hud-interactive" role="status">
-              <span className="onboarding-text">
-                ⚡ <strong>3D 현장 RPG 가이드:</strong> 바닥 클릭/WASD 이동 → 빛나는{" "}
-                <strong>시간 균열(🌀)</strong> 근처에서 <strong>F / 시공 파동</strong>으로 정화 → NPC와 대화(E)!
-              </span>
-              <button
-                id="btn-dismiss-onboarding"
-                type="button"
-                className="onboarding-close-btn"
-                aria-label="가이드 닫기"
-                onClick={dismissOnboarding}
-              >
-                <X size={13} />
-              </button>
+          {/* 3. Minimalist Bottom Dock: Smoked-Glass D-Pad/Key Legend (Left) + Stacked Action Pills (Right) */}
+          <div className="aaa-bottom-dock">
+            <div className="aaa-bottom-left">
+              <TouchDirectionPad />
+              <div className="aaa-desktop-hint">
+                <span>클릭 · WASD 이동</span>
+                <span>드래그 시점</span>
+                <span>1~5 계승 스킬</span>
+              </div>
             </div>
-          )}
 
-          {/* Bottom HUD: Clean 3-zone non-overlapping bar */}
-          <div className="hud-bottom">
-            <TouchDirectionPad />
-
-            <div className="hud-bottom-center">
-              {/* Desktop Interact Prompt neatly stacked ABOVE the skill bar — never overlaps */}
-              {nearbyInteractable && activeDrawer === "none" && (
+            {activeDrawer === "none" && (
+              <div className="aaa-action-stack hud-interactive">
                 <button
                   id="btn-interact-prompt"
                   type="button"
-                  className="interact-prompt-inline hud-interactive"
-                  onClick={triggerNearbyInteraction}
+                  className={`aaa-action-pill dark ${
+                    nearbyInteractable ? "is-ready" : ""
+                  }`}
+                  onClick={handlePrimaryInteract}
                 >
-                  <span className="interact-key">E</span>
-                  <span className="interact-label">{nearbyInteractable.label}</span>
+                  <span className="aaa-action-key">E</span>
+                  <span className="aaa-action-label">
+                    {nearbyInteractable
+                      ? nearbyInteractable.label
+                      : activeScene
+                        ? "장면 대화"
+                        : "엔딩 확인"}
+                  </span>
                 </button>
-              )}
 
-              {/* 3D Action Wave + 5-Hero Chrono-Legacy Skill Bar */}
-              <div
-                className="royal-panel legacy-skill-bar hud-interactive"
-                aria-label="3D 시공 파동 및 5대 위인 계승 스킬 바"
-              >
                 <button
                   id="btn-cast-chrono-wave"
                   type="button"
-                  className="legacy-skill-btn wave-primary"
+                  className="aaa-action-pill crimson"
                   title="3D 시공 파동 발동 (단축키 F) — 주변 시간 균열 정화!"
                   onClick={() => {
                     soundEngine.unlock();
                     castChronoWave();
                   }}
                 >
-                  <span className="legacy-key-badge">F</span>
-                  <span className="legacy-skill-icon">⚡</span>
-                  <span className="legacy-skill-name">시공 파동</span>
+                  <span className="aaa-action-key crimson">F</span>
+                  <span className="aaa-action-label">균열 정화</span>
                 </button>
-
-                <span className="legacy-bar-divider" aria-hidden="true" />
-
-                {CHRONO_LEGACY_ORDER.map((heroId) => {
-                  const skill = CHRONO_LEGACY_SKILLS[heroId];
-                  const unlocked = unlockedLegacyIds.includes(heroId);
-                  return (
-                    <button
-                      key={heroId}
-                      id={`btn-legacy-skill-${heroId}`}
-                      type="button"
-                      className={`legacy-skill-btn ${unlocked ? "unlocked" : "locked"}`}
-                      title={
-                        unlocked
-                          ? `[${skill.keyNum}] ${skill.name}: ${skill.worldEffect}`
-                          : `🔒 ${skill.name} 미해금 (${skill.unlockHint})`
-                      }
-                      style={
-                        unlocked
-                          ? ({
-                              "--skill-accent": skill.color,
-                            } as React.CSSProperties)
-                          : undefined
-                      }
-                      onClick={() => {
-                        soundEngine.unlock();
-                        castLegacySkill(heroId);
-                      }}
-                    >
-                      <span className="legacy-key-badge">{skill.keyNum}</span>
-                      <span className="legacy-skill-icon">
-                        {unlocked ? skill.icon : "🔒"}
-                      </span>
-                      <span className="legacy-skill-name">
-                        {skill.name.split(" ")[0]}
-                      </span>
-                    </button>
-                  );
-                })}
               </div>
-
-              <div className="royal-panel controls-hint-bar">
-                <span>
-                  <span className="kbd">클릭 / WASD</span> 이동
-                </span>
-                <span>
-                  <span className="kbd">F</span> 3D 균열 정화
-                </span>
-                <span>
-                  <span className="kbd">1~5</span> 계승 스킬
-                </span>
-                <span>
-                  <span className="kbd">E</span> 대화 · 조사
-                </span>
-                <span>
-                  <span className="kbd">드래그 / 휠</span> 시점
-                </span>
-              </div>
-            </div>
-
-            {/* Mobile-only right-side action cluster (never collides with left D-pad!) */}
-            <div className="mobile-action-stack hud-interactive">
-              {nearbyInteractable && activeDrawer === "none" && (
-                <button
-                  id="btn-interact-prompt-mobile"
-                  type="button"
-                  className="mobile-interact-btn"
-                  onClick={triggerNearbyInteraction}
-                >
-                  <span className="interact-key">E</span>
-                  <span className="mobile-interact-text">
-                    {nearbyInteractable.label}
-                  </span>
-                </button>
-              )}
-              <button
-                id="btn-mobile-chrono-wave"
-                type="button"
-                className="mobile-wave-btn"
-                onClick={() => {
-                  soundEngine.unlock();
-                  castChronoWave();
-                }}
-              >
-                <Zap size={15} />
-                <span>균열 정화</span>
-              </button>
-            </div>
+            )}
           </div>
         </div>
       )}

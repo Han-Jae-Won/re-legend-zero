@@ -850,12 +850,18 @@ export function RealisticJoseonCharacter({
               }
             />
           </mesh>
-          {/* Crisp layered under-robe / cotton slip hem (속치마 / 창의) */}
+          {/* Crisp layered under-robe / cotton slip hem (속치마 / 창의) tucked cleanly inside */}
           <mesh position={[0, 0.02, 0]}>
-            <cylinderGeometry args={[0.365, 0.386, 0.052, 28]} />
+            <cylinderGeometry args={[0.325, 0.342, 0.044, 24]} />
             <meshStandardMaterial
               color={
-                isArmored ? "#3a251c" : isYuGwanSun ? "#f5f1e8" : "#efe7d8"
+                isArmored
+                  ? "#3a251c"
+                  : isRoyalKing
+                    ? "#5e1114"
+                    : isYuGwanSun
+                      ? "#f5f1e8"
+                      : "#efe7d8"
               }
               roughness={0.82}
             />
@@ -948,10 +954,11 @@ export function RealisticJoseonCharacter({
           <meshPhysicalMaterial
             map={textures.robe.map}
             bumpMap={textures.robe.bumpMap}
-            bumpScale={isArmored ? 0.036 : 0.018}
-            roughness={isCarpenter ? 0.88 : isArmored ? 0.44 : 0.58}
-            metalness={isArmored ? 0.3 : 0.04}
-            sheen={0.42}
+            bumpScale={isArmored ? 0.036 : 0.02}
+            roughness={isCarpenter ? 0.88 : isArmored ? 0.44 : isRoyalKing ? 0.5 : 0.58}
+            metalness={isArmored ? 0.3 : isRoyalKing ? 0.06 : 0.04}
+            sheen={isRoyalKing ? 0.62 : 0.42}
+            sheenColor={isRoyalKing ? "#ffb090" : "#ffffff"}
           />
         </mesh>
 
@@ -1196,46 +1203,69 @@ export function RealisticJoseonCharacter({
         {/* Royal 4 Dragon Roundels (보 - Sejong & Jeongjo) */}
         {isRoyalKing && textures.emblemMap && (
           <group>
-            <mesh position={[0, 0.305, 0.226]} rotation={[-0.08, 0, 0]}>
-              <circleGeometry args={[0.122, 28]} />
+            {/* Front Chest Dragon Medallion */}
+            <mesh position={[0, 0.305, 0.228]} rotation={[-0.08, 0, 0]}>
+              <circleGeometry args={[0.142, 32]} />
               <meshStandardMaterial
                 map={textures.emblemMap}
                 transparent
-                roughness={0.36}
-                metalness={0.48}
+                roughness={0.3}
+                metalness={0.56}
+                emissive="#4a2e08"
+                emissiveIntensity={0.16}
               />
             </mesh>
-            <mesh position={[0, 0.31, -0.222]} rotation={[0.06, Math.PI, 0]}>
-              <circleGeometry args={[0.122, 28]} />
+            {/* Prominent Heroic Back Dragon Medallion (등 보) + Gold Embroidered Rim */}
+            <group position={[0, 0.315, -0.224]} rotation={[0.06, Math.PI, 0]}>
+              <mesh>
+                <circleGeometry args={[0.162, 36]} />
+                <meshStandardMaterial
+                  map={textures.emblemMap}
+                  transparent
+                  roughness={0.28}
+                  metalness={0.58}
+                  emissive="#523309"
+                  emissiveIntensity={0.2}
+                />
+              </mesh>
+              <mesh position={[0, 0, 0.002]}>
+                <ringGeometry args={[0.156, 0.168, 36]} />
+                <meshStandardMaterial
+                  color="#eac46c"
+                  metalness={0.78}
+                  roughness={0.26}
+                  emissive="#4b3008"
+                  emissiveIntensity={0.18}
+                />
+              </mesh>
+            </group>
+            {/* Left & Right Shoulder Dragon Medallions (어깨 보) */}
+            <mesh
+              position={[-0.274, 0.448, 0.015]}
+              rotation={[0, -Math.PI / 2, -0.48]}
+            >
+              <circleGeometry args={[0.088, 28]} />
               <meshStandardMaterial
                 map={textures.emblemMap}
                 transparent
-                roughness={0.36}
-                metalness={0.48}
+                roughness={0.3}
+                metalness={0.56}
+                emissive="#4a2e08"
+                emissiveIntensity={0.16}
               />
             </mesh>
             <mesh
-              position={[-0.272, 0.445, 0.015]}
-              rotation={[0, -Math.PI / 2, -0.52]}
+              position={[0.274, 0.448, 0.015]}
+              rotation={[0, Math.PI / 2, 0.48]}
             >
-              <circleGeometry args={[0.072, 24]} />
+              <circleGeometry args={[0.088, 28]} />
               <meshStandardMaterial
                 map={textures.emblemMap}
                 transparent
-                roughness={0.36}
-                metalness={0.48}
-              />
-            </mesh>
-            <mesh
-              position={[0.272, 0.445, 0.015]}
-              rotation={[0, Math.PI / 2, 0.52]}
-            >
-              <circleGeometry args={[0.072, 24]} />
-              <meshStandardMaterial
-                map={textures.emblemMap}
-                transparent
-                roughness={0.36}
-                metalness={0.48}
+                roughness={0.3}
+                metalness={0.56}
+                emissive="#4a2e08"
+                emissiveIntensity={0.16}
               />
             </mesh>
           </group>

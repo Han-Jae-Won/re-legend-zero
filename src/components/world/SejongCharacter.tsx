@@ -42,8 +42,8 @@ function ProceduralHeroMesh({
       </mesh>
       {/* Subtle ground presence ring under active hero */}
       <mesh position={[0, 0.032, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[0.42, 0.52, 28]} />
-        <meshBasicMaterial color="#e0b861" transparent opacity={0.32} depthWrite={false} />
+        <ringGeometry args={[0.44, 0.52, 28]} />
+        <meshBasicMaterial color="#e0b861" transparent opacity={0.12} depthWrite={false} />
       </mesh>
       <RealisticJoseonCharacter
         archetype={chapter.heroArchetype}
@@ -325,8 +325,8 @@ export function SejongController() {
 
   // Camera spherical orbit state (yaw = 0 looks from +Z toward -Z Geunjeongjeon)
   const camYawRef = useRef(0);
-  const camPitchRef = useRef(0.28);
-  const camDistanceRef = useRef(6.8);
+  const camPitchRef = useRef(0.08);
+  const camDistanceRef = useRef(4.85);
   const isDraggingRef = useRef(false);
   const pointerLastRef = useRef({ x: 0, y: 0 });
   const pointerMovedDistRef = useRef(0);
@@ -341,7 +341,7 @@ export function SejongController() {
   const raycasterRef = useRef(new THREE.Raycaster());
 
   // Cinematic camera look-at smoother & impact camera shake
-  const smoothLookAtRef = useRef(new THREE.Vector3(0, 1.75, 20));
+  const smoothLookAtRef = useRef(new THREE.Vector3(0, 1.88, 20));
   const shakeTimerRef = useRef(0);
   const lastMissionFxIdRef = useRef<number | null>(null);
   const lastSkillPulseIdRef = useRef<number | null>(null);
@@ -365,7 +365,7 @@ export function SejongController() {
     posRef.current.set(safe.x, safe.y, safe.z);
     rotYRef.current = playerRotationY;
     clickTargetRef.current = null;
-    smoothLookAtRef.current.set(safe.x, safe.y + 1.75, safe.z);
+    smoothLookAtRef.current.set(safe.x, safe.y + 1.88, safe.z);
     if (groupRef.current) {
       groupRef.current.position.copy(posRef.current);
       groupRef.current.rotation.y = rotYRef.current;
@@ -461,8 +461,8 @@ export function SejongController() {
       if (pointerMovedDistRef.current >= 4) {
         camYawRef.current -= dx * 0.0065;
         camPitchRef.current = Math.max(
-          0.16,
-          Math.min(0.95, camPitchRef.current + dy * 0.0055)
+          0.08,
+          Math.min(0.92, camPitchRef.current + dy * 0.0055)
         );
       }
     };
@@ -752,7 +752,7 @@ export function SejongController() {
     } else {
       targetLookAt.set(
         posRef.current.x,
-        posRef.current.y + 1.75,
+        posRef.current.y + 1.88,
         posRef.current.z
       );
       const dist = camDistanceRef.current;
@@ -767,7 +767,7 @@ export function SejongController() {
     }
 
     // Keep camera above ground
-    desiredCamPos.y = Math.max(posRef.current.y + 1.2, desiredCamPos.y);
+    desiredCamPos.y = Math.max(posRef.current.y + 0.92, desiredCamPos.y);
 
     // Apply decaying impact camera shake on mission choice / mini-game victory
     if (shakeTimerRef.current > 0) {

@@ -178,8 +178,8 @@ export const CHRONO_RIFTS_BY_HERO: Record<HeroId, ChronoRiftNode[]> = {
     {
       id: "rift-sejong-3",
       name: "어좌 앞 침묵의 균열",
-      subtitle: "조정 중앙 어도 · 역사 망각 파동",
-      position: [0.0, 0, 5.2],
+      subtitle: "근정전 월대 서쪽 계단 · 역사 망각 파동",
+      position: [-6.8, 0, -2.5],
       rewardStats: { people: 5, scholarship: 4, science: 4 },
     },
   ],
