@@ -472,6 +472,49 @@ class SoundEngine {
       }
     }
   }
+
+  /** Wooden palace double-door creak & low resonant latch SFX */
+  public playDoorOpen() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // Low wooden creak glide
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(118, now);
+    osc.frequency.exponentialRampToValueAtTime(178, now + 0.24);
+    osc.frequency.exponentialRampToValueAtTime(132, now + 0.52);
+
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(420, now);
+    filter.Q.setValueAtTime(4.5, now);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.055, now + 0.08);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.56);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.6);
+
+    // Subtle heavy timber thump
+    this.playTone(76, 0.22, "sine", 0.075, 0.02);
+  }
+
+  /** Movie-style historical cutscene deep Korean buk drum & golden harmonic swell */
+  public playCutsceneHit() {
+    this.playTone(62, 0.95, "sine", 0.14, 0);
+    this.playTone(124, 0.72, "triangle", 0.08, 0.04);
+    this.playTone(220, 1.1, "sine", 0.06, 0.12);
+    this.playTone(329.63, 1.25, "triangle", 0.055, 0.22);
+    this.playTone(440, 1.35, "sine", 0.05, 0.34);
+  }
 }
 
 export const soundEngine = new SoundEngine();
+

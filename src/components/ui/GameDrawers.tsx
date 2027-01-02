@@ -63,6 +63,15 @@ export function GameDrawers() {
   const importSavePayload = useGameStore((s) => s.importSavePayload);
   const resetAllProgress = useGameStore((s) => s.resetAllProgress);
   const pushToast = useGameStore((s) => s.pushToast);
+  const lightingMode = useGameStore((s) => s.lightingMode);
+  const weatherMode = useGameStore((s) => s.weatherMode);
+  const graphicsQuality = useGameStore((s) => s.graphicsQuality);
+  const setLightingMode = useGameStore((s) => s.setLightingMode);
+  const setWeatherMode = useGameStore((s) => s.setWeatherMode);
+  const setGraphicsQuality = useGameStore((s) => s.setGraphicsQuality);
+  const triggerHistoricalCutscene = useGameStore(
+    (s) => s.triggerHistoricalCutscene
+  );
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -258,6 +267,96 @@ export function GameDrawers() {
                   >
                     ✨ 5대 시대 계승 능력 전체 체험 해금 (1~5 스킬 즉시 발동)
                   </button>
+                </div>
+
+                {/* 2.5D + Low-Spec 3D + Cinematic Cutscene + Lighting & 4-Type Weather Studio */}
+                <div className="atmosphere-studio-card">
+                  <div
+                    className="section-heading"
+                    style={{ marginBottom: "2px", color: "#8fe0cf" }}
+                  >
+                    🎬 2.5D + 저사양 3D + 시네마틱 연출 · 조명 · 날씨 실시간 시연
+                  </div>
+
+                  <div className="atmosphere-row">
+                    <span className="atmosphere-row-label">조명 연출</span>
+                    {(
+                      [
+                        ["auto", "시대 자동"],
+                        ["dawn", "🌅 새벽 햇살"],
+                        ["day", "☀️ 낮"],
+                        ["sunset", "🌇 노을"],
+                        ["night", "🕯️ 야간 촛불"],
+                      ] as const
+                    ).map(([id, label]) => (
+                      <button
+                        key={id}
+                        id={`btn-light-${id}`}
+                        type="button"
+                        className={`atmosphere-chip ${lightingMode === id ? "active" : ""}`}
+                        onClick={() => setLightingMode(id)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="atmosphere-row">
+                    <span className="atmosphere-row-label">날씨 효과</span>
+                    {(
+                      [
+                        ["auto", "시대 기본"],
+                        ["rain", "🌧️ 비"],
+                        ["snow", "❄️ 눈"],
+                        ["fog", "🌫️ 안개"],
+                        ["wind", "🍃 바람"],
+                        ["clear", "☀️ 맑음"],
+                      ] as const
+                    ).map(([id, label]) => (
+                      <button
+                        key={id}
+                        id={`btn-weather-${id}`}
+                        type="button"
+                        className={`atmosphere-chip ${weatherMode === id ? "active" : ""}`}
+                        onClick={() => setWeatherMode(id)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="atmosphere-row">
+                    <span className="atmosphere-row-label">그래픽·컷신</span>
+                    <button
+                      id="btn-gfx-low"
+                      type="button"
+                      className={`atmosphere-chip ${graphicsQuality === "low" ? "active" : ""}`}
+                      onClick={() => setGraphicsQuality("low")}
+                    >
+                      ⚡ 저사양 3D 모드
+                    </button>
+                    <button
+                      id="btn-gfx-high"
+                      type="button"
+                      className={`atmosphere-chip ${graphicsQuality === "high" ? "active" : ""}`}
+                      onClick={() => setGraphicsQuality("high")}
+                    >
+                      ✨ 고화질 3D
+                    </button>
+                    <button
+                      id="btn-demo-cutscene"
+                      type="button"
+                      className="atmosphere-chip"
+                      style={{
+                        borderColor: "rgba(245, 204, 102, 0.6)",
+                        color: "#ffe49a",
+                        background: "rgba(213, 169, 86, 0.16)",
+                      }}
+                      onClick={() => triggerHistoricalCutscene(selectedHeroId)}
+                    >
+                      🎬 역사 사건 시네마 컷신 재생
+                    </button>
+                  </div>
                 </div>
               </div>
               <div className="arcade-progress-banner">

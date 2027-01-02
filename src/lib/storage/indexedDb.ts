@@ -12,6 +12,14 @@ function openDatabase(): Promise<IDBDatabase> {
       return;
     }
 
+    let settled = false;
+    const timer = window.setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        reject(new Error("IndexedDB open timed out."));
+      }
+    }, 1200);
+
     const request = window.indexedDB.open(DB_NAME, DB_VERSION);
 
     request.onupgradeneeded = () => {
@@ -21,9 +29,30 @@ function openDatabase(): Promise<IDBDatabase> {
       }
     };
 
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () =>
+    request.onblocked = () => {
+      if (!settled) {
+        settled = true;
+        window.clearTimeout(timer);
+        reject(new Error("IndexedDB open blocked."));
+      }
+    };
+
+    request.onsuccess = () => {
+      if (settled) {
+        request.result.close();
+        return;
+      }
+      settled = true;
+      window.clearTimeout(timer);
+      resolve(request.result);
+    };
+
+    request.onerror = () => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
       reject(request.error ?? new Error("Failed to open IndexedDB."));
+    };
   });
 }
 
@@ -31,31 +60,37 @@ export async function saveToIndexedDb(
   payload: SavePayloadV1,
   slotKey: string = AUTOSAVE_KEY
 ): Promise<void> {
+  // Always mirror lightweight JSON to localStorage as instant resilient fallback
+  try {
+    window.localStorage.setItem(
+      `${DB_NAME}:${slotKey}`,
+      JSON.stringify(payload)
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+
   try {
     const db = await openDatabase();
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, "readwrite");
       const store = tx.objectStore(STORE_NAME);
-      const req = store.put(payload, slotKey);
-      req.onsuccess = () => resolve();
-      req.onerror = () =>
-        reject(req.error ?? new Error("IndexedDB write failed."));
-      tx.oncomplete = () => db.close();
+      store.put(payload, slotKey);
+      tx.oncomplete = () => {
+        db.close();
+        resolve();
+      };
       tx.onerror = () => {
         db.close();
         reject(tx.error ?? new Error("IndexedDB transaction failed."));
       };
+      tx.onabort = () => {
+        db.close();
+        reject(tx.error ?? new Error("IndexedDB transaction aborted."));
+      };
     });
   } catch {
-    // Graceful fallback to localStorage if IndexedDB is blocked
-    try {
-      window.localStorage.setItem(
-        `${DB_NAME}:${slotKey}`,
-        JSON.stringify(payload)
-      );
-    } catch {
-      // Ignore storage quota errors
-    }
+    // Already safely mirrored to localStorage above
   }
 }
 
@@ -69,11 +104,22 @@ export async function loadFromIndexedDb(
         const tx = db.transaction(STORE_NAME, "readonly");
         const store = tx.objectStore(STORE_NAME);
         const req = store.get(slotKey);
-        req.onsuccess = () =>
-          resolve((req.result as SavePayloadV1 | undefined) ?? null);
-        req.onerror = () =>
-          reject(req.error ?? new Error("IndexedDB read failed."));
-        tx.oncomplete = () => db.close();
+        let value: SavePayloadV1 | null = null;
+        req.onsuccess = () => {
+          value = (req.result as SavePayloadV1 | undefined) ?? null;
+        };
+        tx.oncomplete = () => {
+          db.close();
+          resolve(value);
+        };
+        tx.onerror = () => {
+          db.close();
+          reject(tx.error ?? new Error("IndexedDB read failed."));
+        };
+        tx.onabort = () => {
+          db.close();
+          reject(tx.error ?? new Error("IndexedDB read aborted."));
+        };
       }
     );
     if (result) return result;
@@ -94,22 +140,30 @@ export async function clearIndexedDb(
   slotKey: string = AUTOSAVE_KEY
 ): Promise<void> {
   try {
-    const db = await openDatabase();
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, "readwrite");
-      const store = tx.objectStore(STORE_NAME);
-      const req = store.delete(slotKey);
-      req.onsuccess = () => resolve();
-      req.onerror = () =>
-        reject(req.error ?? new Error("IndexedDB delete failed."));
-      tx.oncomplete = () => db.close();
-    });
+    window.localStorage.removeItem(`${DB_NAME}:${slotKey}`);
   } catch {
     // Ignore
   }
 
   try {
-    window.localStorage.removeItem(`${DB_NAME}:${slotKey}`);
+    const db = await openDatabase();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, "readwrite");
+      const store = tx.objectStore(STORE_NAME);
+      store.delete(slotKey);
+      tx.oncomplete = () => {
+        db.close();
+        resolve();
+      };
+      tx.onerror = () => {
+        db.close();
+        reject(tx.error ?? new Error("IndexedDB delete failed."));
+      };
+      tx.onabort = () => {
+        db.close();
+        reject(tx.error ?? new Error("IndexedDB delete aborted."));
+      };
+    });
   } catch {
     // Ignore
   }

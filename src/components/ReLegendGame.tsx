@@ -8,6 +8,7 @@ import { GameDrawers } from "@/components/ui/GameDrawers";
 import { GameHud } from "@/components/ui/GameHud";
 import { HeroMiniGameModal } from "@/components/ui/HeroMiniGameModal";
 import { HeroQuizModal } from "@/components/ui/HeroQuizModal";
+import { HistoricalCutsceneOverlay } from "@/components/ui/HistoricalCutsceneOverlay";
 import { IntroSequence } from "@/components/ui/IntroSequence";
 import { MissionFxOverlay } from "@/components/ui/MissionFxOverlay";
 import { Relic3DViewerModal } from "@/components/ui/Relic3DViewerModal";
@@ -72,11 +73,12 @@ export function ReLegendGame() {
 
   return (
     <main className="game-shell">
-      <GameCanvas />
+      {hasStarted && <GameCanvas />}
       {showIntro && <IntroSequence />}
       <TitleScreen />
       <GameHud />
       <MissionFxOverlay />
+      <HistoricalCutsceneOverlay />
       <AchievementBanner />
       <DialogueModal />
       <GameDrawers />

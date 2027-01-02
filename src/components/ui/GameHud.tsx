@@ -398,7 +398,11 @@ export function GameHud() {
       {!activeDialogue && (
         <div className="aaa-hud-layer">
           {/* 1. Slim Obsidian Top Bar: 5 Legacy Skills (Left) | Inline Stats (Center) | Utility Icons (Right) */}
-          <header className="aaa-top-bar hud-interactive">
+          <header
+            className="aaa-top-bar hud-interactive"
+            onPointerDown={(e) => e.stopPropagation()}
+            onMouseDown={(e) => e.stopPropagation()}
+          >
             <div
               className="aaa-top-skills"
               aria-label="5대 위인 시대 계승 스킬 (단축키 1~5)"
@@ -460,7 +464,10 @@ export function GameHud() {
                 className="aaa-icon-btn"
                 title="메인 페이지로"
                 aria-label="메인 페이지로"
-                onClick={returnToTitle}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  returnToTitle();
+                }}
               >
                 <Home size={14} />
               </button>

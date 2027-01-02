@@ -5,11 +5,16 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { getHeroChapter } from "@/data/chapters";
 import { CHRONO_RIFTS_BY_HERO } from "@/data/chronoLegacy";
+import { soundEngine } from "@/lib/audio/soundEngine";
 import {
   getWorldTextures,
   type WorldTextureBundle,
 } from "@/lib/textures/worldTextures";
-import { useGameStore } from "@/store/gameStore";
+import {
+  useGameStore,
+  type LightingMode,
+  type WeatherMode,
+} from "@/store/gameStore";
 import type { HeroId } from "@/types/game";
 import { OptionalGlbModel } from "./OptionalGlbModel";
 
@@ -2216,37 +2221,116 @@ function LotusPondOrBasin({
   );
 }
 
-function BiomeWeatherParticles({ theme }: { theme: BiomeTheme }) {
-  const count = 110;
+function BiomeWeatherParticles({
+  theme,
+  weatherMode,
+  isLowSpec,
+}: {
+  theme: BiomeTheme;
+  weatherMode: WeatherMode;
+  isLowSpec: boolean;
+}) {
+  const maxCount = isLowSpec ? 56 : 160;
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const seeds = useMemo(
     () =>
-      Array.from({ length: count }, (_, i) => ({
+      Array.from({ length: maxCount }, (_, i) => ({
         x: ((i * 19.3) % 68) - 34,
-        y: ((i * 7.1) % 12) + 0.5,
+        y: ((i * 7.1) % 14) + 0.4,
         z: ((i * 23.7) % 62) - 30,
-        speed: 0.4 + (i % 5) * 0.12,
+        speed: 0.55 + (i % 6) * 0.14,
         phase: i * 1.13,
       })),
-    []
+    [maxCount]
   );
+
+  const effectiveWeather = weatherMode === "auto" ? "biome" : weatherMode;
+
+  const particleColor =
+    effectiveWeather === "rain"
+      ? "#b9daf4"
+      : effectiveWeather === "snow"
+        ? "#f4f8ff"
+        : effectiveWeather === "fog"
+          ? "#e6eaef"
+          : effectiveWeather === "wind"
+            ? "#f7ead0"
+            : theme.particleColor;
+
+  const particleOpacity =
+    effectiveWeather === "clear"
+      ? 0
+      : effectiveWeather === "rain"
+        ? 0.72
+        : effectiveWeather === "fog"
+          ? 0.34
+          : effectiveWeather === "wind"
+            ? 0.62
+            : 0.78;
 
   useFrame(({ clock }) => {
     if (!meshRef.current) return;
+    if (effectiveWeather === "clear") {
+      meshRef.current.visible = false;
+      return;
+    }
+    meshRef.current.visible = true;
     const t = clock.getElapsedTime();
-    for (let i = 0; i < count; i++) {
+
+    for (let i = 0; i < maxCount; i++) {
       const s = seeds[i];
-      const y =
-        ((s.y - t * theme.particleFallSpeed * s.speed) % 12 + 12) % 12 + 0.4;
-      dummy.position.set(
-        s.x + Math.sin(t * s.speed + s.phase) * 1.1,
-        y,
-        s.z + Math.cos(t * s.speed + s.phase) * 0.9
-      );
-      dummy.rotation.set(t + s.phase, t * 0.8, s.phase);
-      const scale = 0.075 + Math.sin(t * 2 + s.phase) * 0.02;
-      dummy.scale.set(scale, scale * 0.5, scale);
+      if (effectiveWeather === "rain") {
+        // Fast angled diagonal 3D raindrop streaks
+        const y = ((s.y - t * 11.5 * s.speed) % 14 + 14) % 14 + 0.2;
+        const x = ((s.x - t * 2.2 * s.speed + 34) % 68 + 68) % 68 - 34;
+        dummy.position.set(x, y, s.z);
+        dummy.rotation.set(0, 0, -0.18);
+        dummy.scale.set(0.022, 0.42, 0.022);
+      } else if (effectiveWeather === "snow") {
+        // Gentle swirling 3D snowflakes
+        const y = ((s.y - t * 1.65 * s.speed) % 13 + 13) % 13 + 0.3;
+        dummy.position.set(
+          s.x + Math.sin(t * 0.9 * s.speed + s.phase) * 1.8,
+          y,
+          s.z + Math.cos(t * 0.7 * s.speed + s.phase) * 1.5
+        );
+        dummy.rotation.set(t * 0.8 + s.phase, t * 0.6, s.phase);
+        const sc = 0.075 + Math.sin(t * 2 + s.phase) * 0.02;
+        dummy.scale.set(sc, sc, sc);
+      } else if (effectiveWeather === "fog") {
+        // Low-lying drifting mist puffs
+        const x = ((s.x + t * 0.85 * s.speed + 34) % 68 + 68) % 68 - 34;
+        dummy.position.set(
+          x,
+          0.9 + (i % 4) * 0.95 + Math.sin(t * 0.4 + s.phase) * 0.3,
+          s.z + Math.cos(t * 0.3 + s.phase) * 1.4
+        );
+        dummy.rotation.set(0, t * 0.15 + s.phase, 0);
+        dummy.scale.set(1.45, 0.32, 1.45);
+      } else if (effectiveWeather === "wind") {
+        // Sweeping horizontal wind-ribbon streaks
+        const x = ((s.x + t * 12.5 * s.speed + 34) % 68 + 68) % 68 - 34;
+        dummy.position.set(
+          x,
+          1.1 + (i % 7) * 1.2 + Math.sin(t * 2.8 + s.phase) * 0.45,
+          s.z + Math.sin(t * 1.5 + s.phase) * 1.2
+        );
+        dummy.rotation.set(0, 0.08, Math.sin(t * 2 + s.phase) * 0.12);
+        dummy.scale.set(0.85, 0.026, 0.035);
+      } else {
+        // Default biome ambient particles (petals / dust / snow / embers)
+        const y =
+          ((s.y - t * theme.particleFallSpeed * s.speed) % 12 + 12) % 12 + 0.4;
+        dummy.position.set(
+          s.x + Math.sin(t * s.speed + s.phase) * 1.1,
+          y,
+          s.z + Math.cos(t * s.speed + s.phase) * 0.9
+        );
+        dummy.rotation.set(t + s.phase, t * 0.8, s.phase);
+        const scale = 0.075 + Math.sin(t * 2 + s.phase) * 0.02;
+        dummy.scale.set(scale, scale * 0.5, scale);
+      }
       dummy.updateMatrix();
       meshRef.current.setMatrixAt(i, dummy.matrix);
     }
@@ -2254,10 +2338,261 @@ function BiomeWeatherParticles({ theme }: { theme: BiomeTheme }) {
   });
 
   return (
-    <instancedMesh ref={meshRef} args={[undefined, undefined, count]}>
+    <instancedMesh
+      key={`${effectiveWeather}-${maxCount}`}
+      ref={meshRef}
+      args={[undefined, undefined, maxCount]}
+    >
       <dodecahedronGeometry args={[1, 0]} />
-      <meshBasicMaterial color={theme.particleColor} transparent opacity={0.78} />
+      <meshBasicMaterial
+        color={particleColor}
+        transparent
+        opacity={particleOpacity}
+        depthWrite={false}
+      />
     </instancedMesh>
+  );
+}
+
+/** Organic flickering candlelight & palace lantern pools (amplified in Dawn & Night modes) */
+function FlickeringCandleLights({
+  isNight,
+  isDawn,
+  hasWarBraziers,
+}: {
+  isNight: boolean;
+  isDawn: boolean;
+  hasWarBraziers?: boolean;
+}) {
+  const leftRef = useRef<THREE.PointLight>(null);
+  const rightRef = useRef<THREE.PointLight>(null);
+  const hallRef = useRef<THREE.PointLight>(null);
+
+  const baseIntensity = isNight
+    ? 11.5
+    : isDawn
+      ? 6.2
+      : hasWarBraziers
+        ? 6.5
+        : 3.2;
+  const color = hasWarBraziers ? "#ff7b2e" : isNight ? "#ffaa44" : "#ffd082";
+
+  useFrame(({ clock }) => {
+    const t = clock.getElapsedTime();
+    const flickerA = 1 + Math.sin(t * 9.3) * 0.08 + Math.sin(t * 17.1) * 0.05;
+    const flickerB = 1 + Math.cos(t * 8.7) * 0.08 + Math.sin(t * 14.3) * 0.05;
+    if (leftRef.current) leftRef.current.intensity = baseIntensity * flickerA;
+    if (rightRef.current) rightRef.current.intensity = baseIntensity * flickerB;
+    if (hallRef.current) {
+      hallRef.current.intensity = (isNight ? 9.0 : isDawn ? 4.5 : 2.0) * flickerA;
+    }
+  });
+
+  return (
+    <group>
+      <pointLight
+        ref={leftRef}
+        position={[-9.5, 2.5, 12.0]}
+        intensity={baseIntensity}
+        distance={isNight ? 24 : 16}
+        decay={2}
+        color={color}
+      />
+      <pointLight
+        ref={rightRef}
+        position={[9.5, 2.5, 12.0]}
+        intensity={baseIntensity}
+        distance={isNight ? 24 : 16}
+        decay={2}
+        color={color}
+      />
+      <pointLight
+        ref={hallRef}
+        position={[0, 3.8, -11.5]}
+        intensity={isNight ? 9.0 : 2.5}
+        distance={22}
+        decay={2}
+        color="#ffbe66"
+      />
+    </group>
+  );
+}
+
+/** Interactive 3D Palace Double Doors (문 열기 animation on proximity or click) */
+function InteractivePalaceGateDoors({
+  textures,
+}: {
+  textures: WorldTextureBundle;
+}) {
+  const leftDoorRef = useRef<THREE.Group>(null);
+  const rightDoorRef = useRef<THREE.Group>(null);
+  const manualToggleRef = useRef(false);
+  const wasOpenRef = useRef(false);
+
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05);
+    const [px, , pz] = useGameStore.getState().playerPosition;
+    const dist = Math.hypot(px, pz - 30.2);
+    const shouldOpen = dist < 10.5 || manualToggleRef.current;
+
+    if (shouldOpen && !wasOpenRef.current) {
+      soundEngine.playDoorOpen();
+      if (useGameStore.getState().hasStarted) {
+        useGameStore.getState().pushToast("🚪 궁궐 남문이 장엄하게 열립니다.");
+      }
+    }
+    wasOpenRef.current = shouldOpen;
+
+    const targetAngle = shouldOpen ? 1.32 : 0;
+    if (leftDoorRef.current) {
+      leftDoorRef.current.rotation.y = THREE.MathUtils.lerp(
+        leftDoorRef.current.rotation.y,
+        -targetAngle,
+        Math.min(1, dt * 3.4)
+      );
+    }
+    if (rightDoorRef.current) {
+      rightDoorRef.current.rotation.y = THREE.MathUtils.lerp(
+        rightDoorRef.current.rotation.y,
+        targetAngle,
+        Math.min(1, dt * 3.4)
+      );
+    }
+  });
+
+  const handleToggle = (e: { stopPropagation: () => void }) => {
+    e.stopPropagation();
+    manualToggleRef.current = !manualToggleRef.current;
+    soundEngine.playDoorOpen();
+    useGameStore
+      .getState()
+      .pushToast(
+        manualToggleRef.current
+          ? "🚪 궁궐 대문을 활짝 열었습니다."
+          : "🚪 궁궐 대문을 닫았습니다."
+      );
+  };
+
+  return (
+    <group onClick={handleToggle}>
+      {/* Left Palace Leaf Door hinged at x = -3.65 */}
+      <group ref={leftDoorRef} position={[-3.65, 0, 0]}>
+        <mesh position={[1.8, 2.25, 0]} castShadow receiveShadow>
+          <boxGeometry args={[3.55, 4.45, 0.24]} />
+          <meshStandardMaterial
+            map={textures.lacqueredWood}
+            bumpMap={textures.lacqueredWoodBump}
+            bumpScale={0.05}
+            color="#8a2c24"
+            roughness={0.56}
+          />
+        </mesh>
+        {/* Golden Door Ring Knocker & Horizontal Brass Bands */}
+        <mesh position={[3.15, 2.1, 0.16]}>
+          <torusGeometry args={[0.18, 0.035, 8, 18]} />
+          <meshStandardMaterial color="#e0b45c" metalness={0.78} roughness={0.28} />
+        </mesh>
+        <mesh position={[3.15, 2.1, -0.16]}>
+          <torusGeometry args={[0.18, 0.035, 8, 18]} />
+          <meshStandardMaterial color="#e0b45c" metalness={0.78} roughness={0.28} />
+        </mesh>
+        {[0.8, 2.2, 3.6].map((by) => (
+          <mesh key={`lband-${by}`} position={[1.8, by, 0]}>
+            <boxGeometry args={[3.58, 0.12, 0.28]} />
+            <meshStandardMaterial color="#c99b42" metalness={0.68} roughness={0.35} />
+          </mesh>
+        ))}
+      </group>
+
+      {/* Right Palace Leaf Door hinged at x = +3.65 */}
+      <group ref={rightDoorRef} position={[3.65, 0, 0]}>
+        <mesh position={[-1.8, 2.25, 0]} castShadow receiveShadow>
+          <boxGeometry args={[3.55, 4.45, 0.24]} />
+          <meshStandardMaterial
+            map={textures.lacqueredWood}
+            bumpMap={textures.lacqueredWoodBump}
+            bumpScale={0.05}
+            color="#8a2c24"
+            roughness={0.56}
+          />
+        </mesh>
+        <mesh position={[-3.15, 2.1, 0.16]}>
+          <torusGeometry args={[0.18, 0.035, 8, 18]} />
+          <meshStandardMaterial color="#e0b45c" metalness={0.78} roughness={0.28} />
+        </mesh>
+        <mesh position={[-3.15, 2.1, -0.16]}>
+          <torusGeometry args={[0.18, 0.035, 8, 18]} />
+          <meshStandardMaterial color="#e0b45c" metalness={0.78} roughness={0.28} />
+        </mesh>
+        {[0.8, 2.2, 3.6].map((by) => (
+          <mesh key={`rband-${by}`} position={[-1.8, by, 0]}>
+            <boxGeometry args={[3.58, 0.12, 0.28]} />
+            <meshStandardMaterial color="#c99b42" metalness={0.68} roughness={0.35} />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  );
+}
+
+/** Hanyang Street (한양 저잣거리) market stalls & Cheongsachorong lanterns outside South Gate */
+function HanyangStreetVista({
+  textures,
+  isNight,
+}: {
+  textures: WorldTextureBundle;
+  isNight: boolean;
+}) {
+  const stalls: Array<{ x: number; z: number; awningColor: string; rotY: number }> = [
+    { x: -10.5, z: 36.8, awningColor: "#315375", rotY: 0.18 },
+    { x: 10.5, z: 36.8, awningColor: "#8b3a2e", rotY: -0.18 },
+    { x: -12.5, z: 43.2, awningColor: "#5a6b48", rotY: 0.12 },
+    { x: 12.5, z: 43.2, awningColor: "#6e4d2e", rotY: -0.12 },
+  ];
+
+  return (
+    <group>
+      {/* Stone-paved Hanyang avenue extending beyond South Gate */}
+      <mesh position={[0, 0.02, 39.5]} receiveShadow>
+        <boxGeometry args={[8.5, 0.04, 18]} />
+        <meshStandardMaterial
+          map={textures.granitePath}
+          color="#b9aa92"
+          roughness={0.86}
+        />
+      </mesh>
+
+      {stalls.map((st, idx) => (
+        <group key={`hanyang-stall-${idx}`} position={[st.x, 0, st.z]} rotation={[0, st.rotY, 0]}>
+          {/* Timber stall counter & pillars */}
+          <mesh position={[0, 0.55, 0]} castShadow receiveShadow>
+            <boxGeometry args={[3.4, 1.1, 1.6]} />
+            <meshStandardMaterial color="#6e4b30" roughness={0.82} />
+          </mesh>
+          {[-1.5, 1.5].map((px) => (
+            <mesh key={`p-${px}`} position={[px, 1.55, -0.65]} castShadow>
+              <cylinderGeometry args={[0.09, 0.1, 3.1, 8]} />
+              <meshStandardMaterial color="#583923" roughness={0.8} />
+            </mesh>
+          ))}
+          {/* Sloped fabric/giwa shop awning */}
+          <mesh position={[0, 2.95, 0.05]} rotation={[0.16, 0, 0]} castShadow>
+            <boxGeometry args={[4.0, 0.16, 2.5]} />
+            <meshStandardMaterial color={st.awningColor} roughness={0.78} />
+          </mesh>
+          {/* Hanging Cheongsachorong (청사초롱) glowing lantern */}
+          <mesh position={[idx % 2 === 0 ? 1.55 : -1.55, 2.35, 1.05]}>
+            <cylinderGeometry args={[0.16, 0.16, 0.42, 10]} />
+            <meshStandardMaterial
+              color="#e65045"
+              emissive="#ff9f43"
+              emissiveIntensity={isNight ? 2.2 : 0.9}
+              roughness={0.4}
+            />
+          </mesh>
+        </group>
+      ))}
+    </group>
   );
 }
 
@@ -2354,28 +2689,113 @@ function WorldRelicsAndObjectiveBeam() {
 
 export function GyeongbokgungWorld() {
   const selectedHeroId = useGameStore((s) => s.selectedHeroId);
-  const theme = BIOME_THEMES[selectedHeroId] ?? BIOME_THEMES.sejong;
+  const currentAct = useGameStore((s) => s.currentAct);
+  const lightingMode = useGameStore((s) => s.lightingMode);
+  const weatherMode = useGameStore((s) => s.weatherMode);
+  const graphicsQuality = useGameStore((s) => s.graphicsQuality);
+  const isLowSpec = graphicsQuality === "low";
+
+  const baseTheme = BIOME_THEMES[selectedHeroId] ?? BIOME_THEMES.sejong;
+  const chapter = getHeroChapter(selectedHeroId);
+  const activeScene = chapter.scenes.find((s) => s.actNumber === currentAct);
+
+  // Resolve effective lighting from explicit lightingMode OR active scene skyMood
+  const resolvedLighting: Exclude<LightingMode, "auto"> =
+    lightingMode !== "auto"
+      ? lightingMode
+      : activeScene?.skyMood === "dawn"
+        ? "dawn"
+        : activeScene?.skyMood === "golden"
+          ? "sunset"
+          : "day";
+
+  const isNight = resolvedLighting === "night";
+  const isDawn = resolvedLighting === "dawn";
+  const isSunset = resolvedLighting === "sunset";
+
+  const theme = useMemo<BiomeTheme>(() => {
+    if (isNight) {
+      return {
+        ...baseTheme,
+        skyZenith: "#070c1a",
+        sky: "#101a32",
+        skyHorizon: "#23304d",
+        fog: "#162038",
+        sunColor: "#9eb8e8",
+        sunIntensity: 0.48,
+        ambientIntensity: 0.36,
+        hemiSky: "#2a3e6b",
+        hemiGround: "#181410",
+        rimColor: "#ffba66",
+      };
+    }
+    if (isDawn) {
+      return {
+        ...baseTheme,
+        skyZenith: "#3a4c7a",
+        sky: "#c88974",
+        skyHorizon: "#f7c79c",
+        fog: "#dfb49a",
+        sunColor: "#ffd0a1",
+        sunIntensity: baseTheme.sunIntensity * 0.92,
+        ambientIntensity: baseTheme.ambientIntensity * 0.88,
+        hemiSky: "#f4b995",
+        hemiGround: "#6f5946",
+      };
+    }
+    if (isSunset) {
+      return {
+        ...baseTheme,
+        skyZenith: "#35284c",
+        sky: "#c26b4e",
+        skyHorizon: "#f5b070",
+        fog: "#d89872",
+        sunColor: "#ffb874",
+        sunIntensity: baseTheme.sunIntensity * 1.04,
+        ambientIntensity: baseTheme.ambientIntensity * 0.9,
+      };
+    }
+    return baseTheme;
+  }, [baseTheme, isNight, isDawn, isSunset]);
+
   const textures = useMemo(() => getWorldTextures(), []);
+
+  const fogNear =
+    weatherMode === "fog" ? 12 : weatherMode === "rain" ? 28 : 46;
+  const fogFar =
+    weatherMode === "fog" ? 56 : weatherMode === "rain" ? 88 : 132;
+  const sunPos: [number, number, number] = isDawn
+    ? [38, 16, 22]
+    : isSunset
+      ? [-34, 15, 16]
+      : isNight
+        ? [-26, 36, -18]
+        : [-34, 24, -36];
 
   return (
     <group>
       <color attach="background" args={[theme.fog]} />
-      <fog attach="fog" args={[theme.fog, 38, 124]} />
+      <fog attach="fog" args={[theme.fog, fogNear, fogFar]} />
 
       {/* Photorealistic Golden-Hour Environment IBL + Atmospheric Sky + God Rays */}
       <CinematicEnvironmentIBL theme={theme} />
       <NaturalSkyDome theme={theme} />
-      <VolumetricSunRays theme={theme} />
-      <DriftingClouds theme={theme} />
+      {!isLowSpec && !isNight && <VolumetricSunRays theme={theme} />}
+      {!isLowSpec && <DriftingClouds theme={theme} />}
 
-      {/* Golden-Hour 3-Point Cinema Lighting: Diagonal Back-Left Key Sun + Warm Silk Rim Fill */}
-      <ambientLight intensity={theme.ambientIntensity * 0.65} color="#fff5e0" />
-      <hemisphereLight args={[theme.hemiSky, theme.hemiGround, 0.92]} />
+      {/* Golden-Hour 3-Point Cinema Lighting: Dynamic Sun + Biome Hemisphere + Warm Silk Rim Fill */}
+      <ambientLight
+        intensity={theme.ambientIntensity * 0.68}
+        color={isNight ? "#a9c0e8" : "#fff5e0"}
+      />
+      <hemisphereLight
+        args={[theme.hemiSky, theme.hemiGround, isNight ? 0.52 : 0.92]}
+      />
       <directionalLight
-        position={[-34, 24, -36]}
-        intensity={theme.sunIntensity * 1.15}
+        position={sunPos}
+        intensity={isNight ? theme.sunIntensity : theme.sunIntensity * 1.15}
         color={theme.sunColor}
-        castShadow
+        castShadow={!isLowSpec}
         shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-44}
         shadow-camera-right={44}
@@ -2390,23 +2810,14 @@ export function GyeongbokgungWorld() {
       {/* Warm Front-Right Bounce Fill so Sejong's crimson back silk & gold dragon gleam warmly */}
       <directionalLight
         position={[24, 16, 28]}
-        intensity={0.72}
+        intensity={isNight ? 0.45 : 0.72}
         color={theme.rimColor}
       />
-      {/* Warm Courtyard Lantern / Brazier Light Pools */}
-      <pointLight
-        position={[-4.6, 2.3, 12.2]}
-        intensity={theme.hasWarBraziers ? 6.5 : 2.8}
-        distance={14}
-        decay={2}
-        color={theme.hasWarBraziers ? "#ff7b2e" : "#ffd082"}
-      />
-      <pointLight
-        position={[4.6, 2.3, 12.2]}
-        intensity={theme.hasWarBraziers ? 6.5 : 2.8}
-        distance={14}
-        decay={2}
-        color={theme.hasWarBraziers ? "#ff7b2e" : "#ffd082"}
+      {/* Organic Flickering Candlelight / Palace Lantern / Brazier Light Pools */}
+      <FlickeringCandleLights
+        isNight={isNight}
+        isDawn={isDawn}
+        hasWarBraziers={theme.hasWarBraziers}
       />
 
       {/* Surrounding Ocean for Yi Sun-sin OR Warm Courtyard Masato Sand Ground */}
@@ -2666,7 +3077,14 @@ export function GyeongbokgungWorld() {
             roughness={0.68}
           />
         </mesh>
+        {/* Interactive Wooden Palace Double Doors (문 열기 animation) */}
+        <InteractivePalaceGateDoors textures={textures} />
       </group>
+
+      {/* Hanyang Street (한양 저잣거리) Market Stalls & Cheongsachorong Lanterns beyond South Gate */}
+      {!theme.hasOceanSurround && (
+        <HanyangStreetVista textures={textures} isNight={isNight} />
+      )}
 
       {/* Organic Multi-Layered Distant Mountain Ridges (Bugaksan Peak) */}
       <OrganicMountainRange theme={theme} />
@@ -2766,7 +3184,11 @@ export function GyeongbokgungWorld() {
       <BiomeTree position={[26.5, 0, 14.5]} scale={1.3} theme={theme} textures={textures} />
       <BiomeTree position={[20.0, 0, 21.0]} scale={1.1} theme={theme} textures={textures} />
 
-      <BiomeWeatherParticles theme={theme} />
+      <BiomeWeatherParticles
+        theme={theme}
+        weatherMode={weatherMode}
+        isLowSpec={isLowSpec}
+      />
       <WorldRelicsAndObjectiveBeam />
       <ChronoRiftField />
     </group>
